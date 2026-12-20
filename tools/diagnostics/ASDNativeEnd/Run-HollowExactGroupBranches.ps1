@@ -118,6 +118,7 @@ param(
     [switch]$RespectMaterialProbeOrder,
     [switch]$PreferCloserMaterialOnContraction,
     [switch]$AdvanceNearbyMaterialOnSlowdown,
+    [switch]$CurrentNearbyMaterialOrder,
     [switch]$AdvanceNearbyMaterialAtFirstDecline,
     [switch]$RequireMeasuredMaterialStepScale,
     [switch]$ReuseStockResidual,
@@ -392,6 +393,9 @@ if (($PreferCloserMaterialOnContraction -or $AdvanceNearbyMaterialOnSlowdown) -a
 if (($AdvanceNearbyMaterialAtFirstDecline -or $RequireMeasuredMaterialStepScale) -and !$AdvanceNearbyMaterialOnSlowdown) {
     throw 'Дополнительные признаки требуют ранней смены координаты после замедления.'
 }
+if ($CurrentNearbyMaterialOrder -and (!$UseCurrentColdPhaseCore -or !$AdvanceNearbyMaterialOnSlowdown)) {
+    throw 'Сравнение с текущей очередностью требует штатной ветви и ранней материальной пробы.'
+}
 if ($ReuseStockResidual -and !$ProfileStockField) { throw 'Проверка кэша силовой невязки требует профиля штатных шагов.' }
 if ($ReserveLinearization -and !$KeepStockPostTargetOrder) { throw 'Сравнение касательной резерва требует штатных модулей решателя.' }
 if ($ProfileTangentReuse -and !$ProfileStockField) { throw 'Профиль повторов касательной требует профиля штатных шагов.' }
@@ -524,7 +528,8 @@ if ($UseCurrentSolverSources) {
     # Диагностический ньютоновский модуль обращается к тестовому интерфейсу проекции.
     $codes['CCoupledProjectedEquations'] = Read-Code (Join-Path $DiagnosticSources 'CCoupledProjectedEquations.cls')
 }
-$materialOrderRevision = if ($PreferCloserMaterialOnContraction -or $AdvanceNearbyMaterialOnSlowdown) { '120bfc6' } else { $null }
+$materialOrderRevision = if (!$CurrentNearbyMaterialOrder -and
+    ($PreferCloserMaterialOnContraction -or $AdvanceNearbyMaterialOnSlowdown)) { '120bfc6' } else { $null }
 $widthOrderRevision = if ($PreferRecentStockWidth -and !$materialOrderRevision) { 'a0e29fd' } else { $null }
 $tensileTrialRevision = if ($PreferHalfTensilePhase) { '9e98932' } else { $null }
 if ($UseCurrentColdPhaseCore) {
@@ -1085,8 +1090,8 @@ if ($TerminalWitness -or ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEnt
         $order = @'
     ' Сравниваем два измеренных наклона и длину шага до перебора широких поправок.
     ' Если соседние материальные цели не приняты, выполняются все отложенные фазовые пробы.
-    Dim testTangentBeforeMaterial As Long: testTangentBeforeMaterial = middleCut
-    If interleave And mFields.Count >= mVariableStart + 2 And (factor > previousLoad Or {FIRST_DECLINE}) Then
+{BOUNDARY_DECLARATION}
+    If interleave And {BOUNDARY} > 1 And mFields.Count >= mVariableStart + 2 And (factor > previousLoad Or {FIRST_DECLINE}) Then
         Dim testEarlierLoad As Double, testEarlierFraction As Double, testOlder() As Double, testPrevious() As Double
         Dim testRecentLength As Double, testPriorLength As Double
         testPrevious = mFields(mFields.Count - 1): testOlder = mFields(mFields.Count - 2)
@@ -1097,14 +1102,26 @@ if ($TerminalWitness -or ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEnt
             If {SHORT_STEP} Or _
                     ({BEFORE_SLOPE}STEP_GROWTH * Abs(factor - previousLoad) * testPriorLength <= _
                     (previousLoad - testEarlierLoad) * testRecentLength) Then
-                testTangentBeforeMaterial = 1
+                Dim testOrderFile As Long: testOrderFile = FreeFile
+                Open ThisWorkbook.Path & "\TestEarlyMaterialOrder.tsv" For Append As #testOrderFile
+                Print #testOrderFile, mFields.Count & vbTab & factor & vbTab & {BOUNDARY} & vbTab & _
+                    testRecentLength & vbTab & testPriorLength & vbTab & mBudget.ElapsedSeconds
+                Close #testOrderFile
+                {BOUNDARY} = 1
             End If
         End If
     End If
 '@
-        if ($continuation.Split([string[]]@($site), [StringSplitOptions]::None).Length -ne 2) {
+        $originalCut = if ($CurrentNearbyMaterialOrder) { 'lastTangentCut' } else { 'middleCut' }
+        $testCut = if ($CurrentNearbyMaterialOrder) { 'lastTangentCut' } else { 'testTangentBeforeMaterial' }
+        $tangentCase = "Case fsTangent: lastAttempt = $originalCut"
+        $remainingCase = "Case fsRemainingTangent: firstAttempt = $originalCut + 1"
+        if ($continuation.Split([string[]]@($site), [StringSplitOptions]::None).Length -ne 2 -or
+                !$continuation.Contains($tangentCase) -or !$continuation.Contains($remainingCase)) {
             throw 'Изменилась точка перехода между фазовыми и материальными пробами.'
         }
+        $declaration = if ($CurrentNearbyMaterialOrder) { '' } else { '    Dim testTangentBeforeMaterial As Long: testTangentBeforeMaterial = middleCut' }
+        $order = $order.Replace('{BOUNDARY_DECLARATION}', $declaration).Replace('{BOUNDARY}', $testCut)
         $order = $order.Replace('{FIRST_DECLINE}', $(if ($AdvanceNearbyMaterialAtFirstDecline) { 'factor < previousLoad' } else { 'False' }))
         $short = 'STEP_GROWTH * testRecentLength <= nominal'
         $beforeSlope = ''
@@ -1115,9 +1132,10 @@ if ($TerminalWitness -or ($FollowPhase -and !$ProbeYieldTurn -and !$ColdYieldEnt
         }
         $order = $order.Replace('{SHORT_STEP}', $short).Replace('{BEFORE_SLOPE}', $beforeSlope)
         $continuation = $continuation.Replace($site, $order.Replace("`r`n", "`n") + "`n" + $site)
-        $continuation = $continuation.Replace('Case fsTangent: lastAttempt = middleCut',
-            'Case fsTangent: lastAttempt = testTangentBeforeMaterial').Replace('Case fsRemainingTangent: firstAttempt = middleCut + 1',
-            'Case fsRemainingTangent: firstAttempt = testTangentBeforeMaterial + 1')
+        if (!$CurrentNearbyMaterialOrder) {
+            $continuation = $continuation.Replace($tangentCase, "Case fsTangent: lastAttempt = $testCut")
+            $continuation = $continuation.Replace($remainingCase, "Case fsRemainingTangent: firstAttempt = $testCut + 1")
+        }
     }
     if ($ProfileTangentReuse) {
         $marker = 'TestReportFieldStep initialCount, initialLambda, factor, advanceStarted, advanced'
@@ -1637,6 +1655,7 @@ try {
         RecentWidthRejectionLookback = $RecentWidthRejectionLookback
         PreferCloserMaterialOnContraction = [bool]$PreferCloserMaterialOnContraction
         AdvanceNearbyMaterialOnSlowdown = [bool]$AdvanceNearbyMaterialOnSlowdown
+        CurrentNearbyMaterialOrder = [bool]$CurrentNearbyMaterialOrder
         AdvanceNearbyMaterialAtFirstDecline = [bool]$AdvanceNearbyMaterialAtFirstDecline
         RequireMeasuredMaterialStepScale = [bool]$RequireMeasuredMaterialStepScale
         MaterialOrderReferenceRevision = $materialOrderRevision

@@ -19,6 +19,8 @@ OpenSees повторно проверил 385 полей по материал�
 
 Две диагностические попытки на более ранних версиях класса продолжения воспроизвели первые 42 поля побайтно и завершились по времени при λ = 146,690853. В первой перестановка фазовых ширин по недавнему дроблению не сработала. Во второй проверялся ранний переход к материальной цели. Измерения частично перекрывались с другими расчётами. [Архив опытов](../../tests/fixtures/CoupledAnnulusMask49WidthProbes20261220.zip), SHA-256 `e640fc17dcfb7b1d36a6b63be67efc6b6a291c3eafb40193521f6212dea24312`.
 
+Повтор раннего перехода с параметром `-CurrentNearbyMaterialOrder` использовал текущий класс продолжения. Порядок изменился один раз, на поле 20 при λ = 2. На трудном переходе 42→43 условие перестановки не выполнилось. Все 44 поля совпали с исходным быстрым поиском побайтно и прошли повтор OpenSees. Статус `TimeOut` при достигнутом λ = 147,880638 сохранился. [Архив повтора](../../tests/fixtures/CoupledAnnulusMask49CurrentEarlyMaterial20261220.zip), SHA-256 `306a7e08ecb62d0649b60fc11e77636e60c4a37cef5bfc9f7a9ff030c5f78a29`.
+
 ```powershell
 python -B -X utf8 tools/diagnostics/Test-CoupledAnnulusMaskedMatrix.py tests/fixtures/CoupledAnnulusMaskBatchH20261220.zip
 python -B -X utf8 tools/diagnostics/Test-CoupledAnnulusMaterialReplay.py --masked-cold-archive tests/fixtures/CoupledAnnulusMask49WidthProbes20261220.zip
