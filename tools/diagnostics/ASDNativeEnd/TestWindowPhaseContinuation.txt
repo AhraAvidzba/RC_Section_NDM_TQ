@@ -139,7 +139,7 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
             If mBudget.IsExpired Then Exit Function
             field = forecast: current = 0#: moved = 0#: forward = 0#: use = 0#: errorUse = 0#
             mSolver.DiscardStep
-            accepted = TestSolveWindowPhase(mode, phase, coordinate, width, guess, factor, current, field, calls)
+            accepted = TestSolveWindowPhase(mode, phase, coordinate, width, guess, factor, current, field, calls, phaseSpan)
             If {ADAPTIVE_ARC_ORDER} And mode <> 1 Then
                 mSolver.TestReadWindowArcWork trialCalls, trialNorm
                 arcCalls = arcCalls + trialCalls
@@ -381,7 +381,8 @@ End Function
 ' Использует одну фазовую плоскость для штатной метрической поправки и минимаксного резерва.
 Private Function TestSolveWindowPhase(ByVal mode As Long, ByRef phase() As Double, _
         ByVal coordinate As Double, ByVal width As Double, ByVal guess As Double, _
-        ByVal factor As Double, ByRef current As Double, ByRef field() As Double, ByVal maximumCalls As Long) As Boolean
+        ByVal factor As Double, ByRef current As Double, ByRef field() As Double, ByVal maximumCalls As Long, _
+        Optional ByVal phaseSpan As Double = 1#) As Boolean
     If mode = 1 Then
         TestSolveWindowPhase = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _
             width, mAbsolute, mRelative, 18, fullSectionCorrection:=True, useStrainMetric:=True, balanceLinearPhase:=True)
@@ -389,6 +390,7 @@ Private Function TestSolveWindowPhase(ByVal mode As Long, ByRef phase() As Doubl
     End If
     Dim control As New CCoupledFieldPhaseControl
     control.Initialize phase, coordinate
+{NATIVE_WINDOW_PROBE}
     ' Укрупнение вспомогательных стадий ограничивается вдали от вершины двумя принятыми состояниями.
     mSolver.TestUseExactGroupPhase 10, mode, (TestPostPeakWidthLimit(factor, width) > width)
     TestSolveWindowPhase = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _

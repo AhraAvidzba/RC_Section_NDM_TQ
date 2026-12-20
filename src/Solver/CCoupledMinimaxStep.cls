@@ -29,6 +29,7 @@ Private mPlaneScale() As Double
 Private mPivotCount As Long, mStalledPivots As Long
 Private mHasPausedTrial As Boolean
 Private mReuseBasis As Boolean
+Private mRefineWindowBasis As Boolean, mReuseWindowBasis As Boolean, mReusedPreviousBasis As Boolean
 Private mPreviousBasisCount As Long, mPreviousBasisWidth As Long, mPreviousBasisHeight As Long
 Private mPreviousBasisRows() As Long, mPreviousBasisCols() As Long, mPreviousBasisSide() As Long, mPreviousBasisValue() As Double
 Private mPreviousBasisSystem As New CCoupledLinearSystem
@@ -151,7 +152,7 @@ Private Function Solve(ByRef matrix() As Double, ByRef residual() As Double, ByR
         ByRef correction() As Double, ByRef predictedNorm As Double, _
         Optional ByVal sufficientNorm As Double = 0#, Optional ByVal resumeTrial As Boolean = False) As Boolean
     On Error GoTo ArithmeticFailure
-    Erase correction: predictedNorm = 0#: mHasPausedTrial = False
+    Erase correction: predictedNorm = 0#: mHasPausedTrial = False: mReusedPreviousBasis = False
     If Not resumeTrial Then mPivotCount = 0: mStalledPivots = 0
     If LBound(matrix, 1) <> 1 Or LBound(matrix, 2) <> 1 Or LBound(residual) <> 1 Or LBound(widths) <> 1 Then GoTo BadSize
     mVariables = UBound(widths) + 1
@@ -170,15 +171,17 @@ Private Function Solve(ByRef matrix() As Double, ByRef residual() As Double, ByR
     If norm = 0# Then Exit Function
     If Not resumeTrial Then
         If Not Prepare(matrix, residual, widths, norm, planes, bounds, planeCount) Then Exit Function
-        If mReuseBasis And planeCount = 0 Then
-            If TryPreviousBasis(matrix, residual, widths, norm, correction, predictedNorm) Then
-                Solve = True: Exit Function
+        If (mReuseBasis And planeCount = 0) Or mReuseWindowBasis Then
+            If TryPreviousBasis(matrix, residual, widths, norm, correction, predictedNorm, planes, bounds, planeCount) Then
+                mReusedPreviousBasis = True: Solve = True: Exit Function
             End If
         End If
     End If
     Dim sufficientGain As Double
     If sufficientNorm > 0# And sufficientNorm < norm Then sufficientGain = 1# - sufficientNorm / norm
     If Not MaximizeGain(sufficientGain) Then Exit Function
+    ' Уточнение относится к готовой изолированной задаче. При остановке внутри симплекса сохраняется его таблица.
+    If mRefineWindowBasis And Not mHasPausedTrial Then Call RefineWindowBasis(matrix, residual, norm, planes, bounds)
     Dim trial() As Double, maximum As Double
     ReDim trial(1 To UBound(widths))
     For j = 1 To UBound(widths)
@@ -206,7 +209,7 @@ Private Function Solve(ByRef matrix() As Double, ByRef residual() As Double, ByR
         If maximum > sufficientNorm + CHECK_TOL * norm Then Exit Function
     Else
         If Not DualVerified(matrix, residual, widths, norm, maximum, planes, bounds, planeCount) Then Exit Function
-        If mReuseBasis And planeCount = 0 Then RememberBasis norm
+        If (mReuseBasis And planeCount = 0) Or mReuseWindowBasis Then RememberBasis norm
     End If
     correction = trial: predictedNorm = maximum: Solve = True
     Exit Function
@@ -319,7 +322,7 @@ Private Function MaximizeGain(ByVal sufficientGain As Double) As Boolean
                     End If
                 End If
             Next i
-            If Abs(mColumn(leave)) < SMALL_PIVOT Then leave = StableLeavingRow(ratio, width, leave)
+            If mRefineWindowBasis Or Abs(mColumn(leave)) < SMALL_PIVOT Then leave = StableLeavingRow(ratio, width, leave)
             alpha = GeomMax(0#, ratio(leave))
         End If
         For i = 1 To mRows
@@ -538,6 +541,73 @@ Friend Sub EnableBasisReuse()
     mReuseBasis = True
 End Sub
 
+' Включает пересчёт прямых и двойственных координат для изолированных задач фазового окна.
+Friend Sub EnableWindowBasis(ByVal reuse As Boolean)
+    mRefineWindowBasis = True: mReuseWindowBasis = reuse
+End Sub
+
+' Сообщает, что последняя задача прошла проверку по базису предыдущей задачи.
+Friend Property Get ReusedPreviousBasis() As Boolean
+    ReusedPreviousBasis = mReusedPreviousBasis
+End Property
+
+' Восстанавливает итоговый базис по исходным уравнениям. Запись производится только после решения обеих систем.
+Private Function RefineWindowBasis(ByRef matrix() As Double, ByRef residual() As Double, _
+        ByVal norm As Double, ByRef planes() As Double, ByRef bounds() As Double) As Boolean
+    Dim active() As Boolean, columns() As Long, rows() As Long, indices() As Long
+    ReDim active(1 To mVariables + mRows), columns(1 To mVariables), rows(1 To mVariables), indices(1 To mRows)
+    Dim i As Long, j As Long, count As Long, total As Long, line As Long, row As Long, source As Long
+    For i = 1 To mRows: active(mBasic(i)) = True: Next i
+    For j = 1 To mVariables
+        If active(j) Then count = count + 1: columns(count) = j
+    Next j
+    If count = 0 Then Exit Function
+    For i = 1 To mRows
+        If Not active(mVariables + i) Then
+            total = total + 1: rows(total) = i: indices(i) = total
+        End If
+    Next i
+    If total <> count Then Exit Function
+    Dim square() As Double, right() As Double, dual() As Double, coefficients() As Double, value As Double, sign As Double
+    ReDim square(1 To count, 1 To count), right(1 To count), dual(1 To count), coefficients(1 To mVariables)
+    Dim size As Long: size = UBound(residual)
+    For i = 1 To count
+        line = rows(i)
+        If line <= 2 * size Then
+            source = line: sign = 1#
+            If source > size Then source = source - size: sign = -1#
+            right(i) = 1# - sign * residual(source) / norm
+            For j = 1 To mVariables - 1: coefficients(j) = sign * matrix(j, source) / mScale(j): Next j
+            coefficients(mVariables) = 1#
+        Else
+            source = line - 2 * size
+            right(i) = bounds(source) / mPlaneScale(source)
+            For j = 1 To mVariables - 1
+                coefficients(j) = planes(j, source) * (norm / mScale(j)) / mPlaneScale(source)
+            Next j
+            coefficients(mVariables) = 0#
+        End If
+        For j = 1 To mVariables
+            If Not active(j) Then right(i) = right(i) - coefficients(j) * mValue(j)
+        Next j
+        For j = 1 To count: square(j, i) = coefficients(columns(j)): Next j
+    Next i
+    If Not mPreviousBasisSystem.Solve(square, right, count) Then Exit Function
+    For i = 1 To count
+        If columns(i) = mVariables Then dual(i) = 1#
+        For j = 1 To i - 1
+            value = square(i, j): square(i, j) = square(j, i): square(j, i) = value
+        Next j
+    Next i
+    If Not mPreviousBasisSystem.Solve(square, dual, count) Then Exit Function
+    For i = 1 To count: mValue(columns(i)) = right(i): Next i
+    For j = 1 To mVariables
+        row = mNonbasic(j) - mVariables
+        If row > 0 Then mCost(j) = -dual(indices(row))
+    Next j
+    RefineWindowBasis = True
+End Function
+
 
 ' Сохраняет базис текущей задачи. Неподвижные небазисные координаты переносятся по признаку границы.
 Private Sub RememberBasis(ByVal norm As Double)
@@ -572,7 +642,8 @@ End Sub
 ' Восстанавливает прямое и двойственное решения по базису предыдущей задачи.
 ' Момент принятия новой материальной истории этим методом не меняется.
 Private Function TryPreviousBasis(ByRef matrix() As Double, ByRef residual() As Double, _
-        ByRef widths() As Double, ByVal norm As Double, ByRef correction() As Double, ByRef predictedNorm As Double) As Boolean
+        ByRef widths() As Double, ByVal norm As Double, ByRef correction() As Double, ByRef predictedNorm As Double, _
+        ByRef planes() As Double, ByRef bounds() As Double, ByVal planeCount As Long) As Boolean
     If mPreviousBasisCount = 0 Or mVariables <> mPreviousBasisWidth Or mRows <> mPreviousBasisHeight Then Exit Function
     Dim count As Long: count = mPreviousBasisCount
     Dim values() As Double, square() As Double, rhs() As Double, dual() As Double, basis() As Boolean
@@ -619,6 +690,11 @@ Private Function TryPreviousBasis(ByRef matrix() As Double, ByRef residual() As 
     Next row
     If maximum >= norm * (1# - PIVOT_TOL) Then Exit Function
     If Abs(maximum / norm - (1# - values(mVariables))) > CHECK_TOL Then Exit Function
+    For row = 1 To planeCount
+        value = -bounds(row)
+        For j = 1 To UBound(trial): value = value + planes(j, row) * trial(j): Next j
+        If value / mPlaneScale(row) > CHECK_TOL Then Exit Function
+    Next row
     ReDim dual(1 To count)
     For i = 1 To count
         If mPreviousBasisCols(i) = mVariables Then dual(i) = 1#

@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][string]$Output,
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
+    [switch]$CoreWindowCorrection,
     [switch]$Combine,
     [switch]$CuttingPlanes,
     [switch]$ArcPlanes,
@@ -128,6 +129,11 @@ if ($UseCurrentColdPhaseCore -and (!$UseCurrentSolverSources -or !$ColdWindowHan
 if ($ReturnToStockOnWindowFailure -and (!$UseCurrentColdPhaseCore -or $KeepStockFieldContinuation)) {
     throw 'Возврат к штатным пробам проверяется после оконной поправки из текущих исходников.'
 }
+if ($CoreWindowCorrection -and (!$UseCurrentColdPhaseCore -or !$SlabProjectionReserve -or !$ArcCuts -or !$ArcSecantRepair -or
+        !$ArcDirectFirst -or !$ReuseArcBasis -or !$DefectGrowthAfterPeakOnly -or $DefectFraction -ne .25 -or
+        $DefectStageShare -ne .001 -or $BoundDefectExtrapolation -or $RetainArcSeed -or $ProtectMaterialFaces)) {
+    throw 'Перенесённый корректор проверяется с согласованным набором численных параметров.'
+}
 if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter') -and !$ReturnToStockOnWindowFailure) {
     throw 'Принудительный отказ проверяет возврат к штатным пробам.'
 }
@@ -176,6 +182,13 @@ function Read-Code([string]$Path) {
     return $code.Substring($start)
 }
 
+function Read-VbaProcedure([string]$Code, [string]$Name) {
+    $pattern = '(?ms)^(?:Friend|Private) (?:Sub|Function) ' + $Name + '\(.*?^End (?:Sub|Function)(?=\n|\z)'
+    $matches = [regex]::Matches($Code, $pattern)
+    if ($matches.Count -ne 1) { throw "Недоступен метод $Name." }
+    return $matches[0].Value
+}
+
 function Test-CompletedCalculation([string]$caseDirectory) {
     if (!(Test-Path -LiteralPath (Join-Path $caseDirectory 'TestAcceptedBranch.bin'))) { return $false }
     $reportPath = Join-Path $caseDirectory 'RC_Section_NDM_execution_report.txt'
@@ -197,28 +210,8 @@ if ($UseCurrentSolverSources) {
     }
 }
 if ($RecomputeArcBasis) {
-    $simplex = Read-Code (Join-Path $root 'src/Solver/CCoupledMinimaxStep.cls')
-    $ratioSite = '            If Abs(mColumn(leave)) < SMALL_PIVOT Then leave = StableLeavingRow(ratio, width, leave)'
-    $basisSite = '    If Not MaximizeGain(sufficientGain) Then Exit Function'
-    if (!$simplex.Contains($ratioSite) -or !$simplex.Contains($basisSite)) { throw 'Недоступен пересчёт базиса поправки.' }
-    $ratioTrial = @'
-            If mArcBasisProbe Or Abs(mColumn(leave)) < SMALL_PIVOT Then
-                leave = StableLeavingRow(ratio, width, leave)
-            End If
-'@
-    $simplex = $simplex.Replace($ratioSite, $ratioTrial)
-    $simplex = $simplex.Replace('Option Explicit', "Option Explicit`nPrivate mArcBasisProbe As Boolean")
-    $simplex = $simplex.Replace($basisSite, $basisSite + "`n" + '    If mArcBasisProbe Then Call TestRecomputeBasis(matrix, residual, norm, planes, bounds)')
-    if ($ReuseArcBasis) {
-        $simplex = & (Join-Path $PSScriptRoot 'Enable-ArcBasisReuse.ps1') -Source $simplex
-    }
-    $simplex += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'RecomputeArcBasis.txt') -Raw -Encoding UTF8)
-    $codes['CCoupledMinimaxStep'] = $simplex + @'
-
-Friend Sub TestEnableArcBasisProbe()
-    mArcBasisProbe = True
-End Sub
-'@
+    $codes['CCoupledMinimaxStep'] = Read-Code (Join-Path $root 'src/Solver/CCoupledMinimaxStep.cls')
+    $numericalComponentTypes['CCoupledMinimaxStep'] = 2
 }
 foreach ($name in 'CCoupledConcreteBackbone', 'CCoupledASDFlow', 'CCoupledConcreteResponse', 'CCoupledReinforcedResponse') {
     $codes[$name] = Read-Code (Join-Path $root "src/Materials/$name.cls")
@@ -390,10 +383,7 @@ $codes['CTestMaterialPhaseEquations'] += "`n" + $delayedBody
 $codes['CCoupledNewtonSolver'] += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ExactGroupMaterialPlanes.txt') -Raw -Encoding UTF8)
 $nativeWindowOwner = Read-Code (Join-Path $root 'src/Solver/CCoupledNewtonSolver.cls')
 foreach ($method in 'CopyPhaseWindowProjection', 'TryReadPhaseWindowMotion', 'RetainPhaseWindowPosition') {
-    $pattern = '(?ms)^(?:Friend|Private) (?:Sub|Function) ' + $method + '\(.*?^End (?:Sub|Function)(?=\n|\z)'
-    $matches = [regex]::Matches($nativeWindowOwner, $pattern)
-    if ($matches.Count -ne 1) { throw "Недоступен рабочий метод фазового окна $method." }
-    $codes['CCoupledNewtonSolver'] += "`n`n" + $matches[0].Value
+    $codes['CCoupledNewtonSolver'] += "`n`n" + (Read-VbaProcedure $nativeWindowOwner $method)
 }
 $routeSetter = "Friend Sub TestUseExactGroupPhase(ByVal mode As Long)`n    mTestExactGroupPhase = mode"
 if (!$codes['CCoupledNewtonSolver'].Contains($routeSetter)) { throw 'Недоступен выбор порядка фазовых поправок.' }
@@ -483,7 +473,7 @@ if ($ProjectedLoad) {
     $name = 'CCoupledLoadMinimaxProjection'
     $codes[$name] = Read-Code (Join-Path $root "src/Solver/$name.cls")
     $numericalComponentTypes[$name] = 2
-    $name = 'modTestCoupledMinimax'
+    $name = 'modTestCoupledWindowCore'
     $codes[$name] = Read-Code (Join-Path $root "tests/$name.bas")
     $numericalComponentTypes[$name] = 1
     $moduleName = 'CTestExactGroupProjectedLoad'
@@ -497,18 +487,18 @@ if ($ProjectedLoad) {
     if ($RecomputeArcBasis) {
         $probeSite = '        If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then'
         if (!$codes[$moduleName].Contains($probeSite)) { throw 'Недоступна изолированная линейная поправка.' }
-        $codes[$moduleName] = $codes[$moduleName].Replace($probeSite, '        optimizer.TestEnableArcBasisProbe' + "`n" + $probeSite)
+        $reuse = if ($ReuseArcBasis) { 'True' } else { 'False' }
+        $codes[$moduleName] = $codes[$moduleName].Replace($probeSite, "        optimizer.EnableWindowBasis $reuse" + "`n" + $probeSite)
     }
     if ($ReuseArcBasis) {
         $reuseSite = '        If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then'
         if (!$codes[$moduleName].Contains($reuseSite)) { throw 'Недоступен учёт повторного использования базиса.' }
         $codes[$moduleName] = $codes[$moduleName].Replace($reuseSite, @'
-        optimizer.EnableBasisReuse
         Dim stepReady As Boolean, channel As Long
         stepReady = optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted)
         channel = FreeFile
         Open ThisWorkbook.Path & "\TestArcBasisReuse.csv" For Append As #channel
-        Write #channel, count, optimizer.PivotCount, Abs(CLng(optimizer.TestReusedArcBasis)), Abs(CLng(stepReady))
+        Write #channel, count, optimizer.PivotCount, Abs(CLng(optimizer.ReusedPreviousBasis)), Abs(CLng(stepReady))
         Close #channel
         If Not stepReady Then
 '@)
@@ -618,6 +608,27 @@ if ($usesPhaseSpan) {
     $codes['CCoupledNewtonSolver'] = $numeric.Replace($checking,
         '    If mTestExactGroupPhase = 10 Then RetainPhaseWindowPosition field' + "`n" + $checking)
 }
+$nativeWindowProbe = ''
+if ($CoreWindowCorrection) {
+    $numeric = $codes['CCoupledNewtonSolver'].Replace("`r`n", "`n")
+    foreach ($method in 'TryGuidedEquilibrium', 'TryReducedFieldCorrection') {
+        $numeric = $numeric.Replace((Read-VbaProcedure $numeric $method), (Read-VbaProcedure $nativeWindowOwner $method))
+    }
+    $codes['CCoupledNewtonSolver'] = $numeric + "`n" + @'
+Friend Sub TestRecordWindowArcWork(ByVal evaluations As Long, ByVal initialNorm As Double)
+    mTestArcEvaluations = evaluations: mTestArcInitialNorm = initialNorm
+End Sub
+'@
+    $nativeWindowProbe = @'
+    Dim coreCorrector As New CCoupledWindowCorrector
+    coreCorrector.Configure phaseSpan, (mode <> 4), (mode <> 3), (TestPostPeakWidthLimit(factor, width) > width)
+    TestSolveWindowPhase = mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, guess, current, field, _
+        width, mAbsolute, mRelative, (maximumCalls + 4) \ 5, constraint:=control, refinedControl:=True, acceptedFieldRadius:=2# * width, _
+        acceptedLambda:=factor, maximumFieldCalls:=maximumCalls, rectangularFieldCorrection:=True, windowCorrector:=coreCorrector)
+    mSolver.TestRecordWindowArcWork coreCorrector.Evaluations, coreCorrector.InitialNorm
+    Exit Function
+'@
+}
 if ($TerminalWitness -or $FollowPhase) {
     $hook = @'
         TestHollowCompressionProbe
@@ -648,7 +659,8 @@ if ($TerminalWitness -or $FollowPhase) {
     }
     $followCode = (Get-Content -LiteralPath (Join-Path $PSScriptRoot $followSource) -Raw -Encoding UTF8).Replace(
         '{INTERLEAVE_ARC}', $(if ($InterleaveArc) { 'True' } else { 'False' })).Replace(
-        '{ADAPTIVE_ARC_ORDER}', $(if ($AdaptiveArcOrder) { 'True' } else { 'False' }))
+        '{ADAPTIVE_ARC_ORDER}', $(if ($AdaptiveArcOrder) { 'True' } else { 'False' })).Replace(
+        '{NATIVE_WINDOW_PROBE}', $nativeWindowProbe)
     if ($ProbeSeeds) { $followCode += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestWindowSeedComparison.txt') -Raw -Encoding UTF8) }
     $continuation = $codes['CCoupledFieldContinuation'].Replace($hook, $followCall) + "`n" + $followCode
     if ($FollowPhase) {
@@ -862,8 +874,13 @@ try {
     }
     $projectionCheck = $null
     if ($ProjectedLoad) {
-        $projectionCheck = $excel.Run("'Route.xlsm'!modTestCoupledMinimax.TestLoadMinimaxProjection")
+        $projectionCheck = $excel.Run("'Route.xlsm'!modTestCoupledWindowCore.TestLoadMinimaxProjection")
         if ($projectionCheck -ne 'OK') { throw 'Не пройден контроль исключения множителя нагрузки.' }
+    }
+    $basisCheck = $null
+    if ($ProjectedLoad -and $ReuseArcBasis) {
+        $basisCheck = $excel.Run("'Route.xlsm'!modTestCoupledWindowCore.TestWindowMinimaxBasis")
+        if ($basisCheck -ne 'OK') { throw 'Не пройден контроль повторного использования ограниченного базиса.' }
     }
     $formed = $excel.Run("'Route.xlsm'!modWorkbookCalculation.FormSectionForWorkbook", $book)
     try {
@@ -878,6 +895,9 @@ try {
         CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
         LoadMinimaxProjectionCheck = $projectionCheck
         CorePhaseWindow = [bool]$usesPhaseSpan
+        CoreWindowCorrection = [bool]$CoreWindowCorrection
+        NativeWindowEntry = [bool]$CoreWindowCorrection
+        WindowMinimaxBasisCheck = $basisCheck
         ReturnToStockOnWindowFailure = [bool]$ReturnToStockOnWindowFailure
         RejectWindowCandidateAfter = if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 }
         PhaseFraction = $PhaseFraction; RelaxTrialCone = [bool]$RelaxTrialCone; ArcPlanes = [bool]$ArcPlanes;

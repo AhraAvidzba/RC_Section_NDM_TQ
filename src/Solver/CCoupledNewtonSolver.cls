@@ -6496,11 +6496,17 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         Optional ByVal acceptedFieldRadius As Double = 0#, Optional ByVal acceptedLambda As Double = 0#, _
         Optional ByVal affineFieldForecast As Boolean = False, Optional ByVal maximumFieldCalls As Long = 0, _
         Optional ByVal rectangularFieldCorrection As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False, _
-        Optional ByVal balanceLinearPhase As Boolean = False) As Boolean
+        Optional ByVal balanceLinearPhase As Boolean = False, _
+        Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     If rectangularFieldCorrection Then
         If fullSectionCorrection Or checkSeed Or constraint Is Nothing Or acceptedFieldRadius <= 0# Or acceptedLambda <= 0# Then _
             Err.Raise 5, "CCoupledNewtonSolver", "Прямоугольной полевой поправке нужны ограничение, положительный радиус и принятый множитель."
+    End If
+    If Not windowCorrector Is Nothing Then
+        If Not rectangularFieldCorrection Or requireNondecreasingLoad Or loadProjection <> 0# Or _
+                Not TypeOf constraint Is CCoupledFieldPhaseControl Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Оконной поправке нужны пространственная фаза и свободный множитель нагрузки."
     End If
     If loadProjection <> 0# Then
         If Not fullSectionCorrection Or useStrainMetric Or Not constraint Is Nothing Then _
@@ -6537,7 +6543,8 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         mCacheMaterialTrial = True
         If Not checkSeed And Not mFieldConstraint Is Nothing And acceptedFieldRadius > 0# And acceptedLambda > 0# Then
             If Not TryReducedFieldCorrection(increment, maxIterations, solution, acceptedFieldRadius, acceptedLambda, _
-                    affineFieldForecast, maximumFieldCalls, rectangularFieldCorrection, requireNondecreasingLoad) Then GoTo Finished
+                    affineFieldForecast, maximumFieldCalls, rectangularFieldCorrection, requireNondecreasingLoad, _
+                    windowCorrector) Then GoTo Finished
         Else
             If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, fieldRadius:=acceptedFieldRadius, _
                     centerRadiusAtAccepted:=(acceptedFieldRadius > 0#), checkSeed:=checkSeed, _
@@ -9893,7 +9900,8 @@ End Function
 Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal passes As Long, _
         ByRef solution() As Double, ByVal fieldRadius As Double, ByVal acceptedLambda As Double, _
         Optional ByVal affineForecast As Boolean = False, Optional ByVal maximumCalls As Long = 0, _
-        Optional ByVal rectangular As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False) As Boolean
+        Optional ByVal rectangular As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False, _
+        Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing) As Boolean
     If mFieldConstraint Is Nothing Or strainStep <= 0# Or fieldRadius <= 0# Then Exit Function
     mReducedFieldDetails = "подготовка исходной системы"
     Dim savedSeed() As Double, savedScales() As Double, changed As Boolean, succeeded As Boolean
@@ -9988,7 +9996,11 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     ReadEquationField projected, automaticField, automaticFactor
     automaticGap = mTargetControl
     For i = 1 To mDegreeCount: automaticGap = automaticGap - mControlProjection(i) * mAccepted(i): Next i
-    fieldRadius = 2# * GeomMax(Abs(automaticGap), SpatialFieldDistance(mAccepted, automaticField))
+    If windowCorrector Is Nothing Then
+        fieldRadius = 2# * GeomMax(Abs(automaticGap), SpatialFieldDistance(mAccepted, automaticField))
+    Else
+        fieldRadius = fieldRadius * windowCorrector.Span
+    End If
 
     equations.LimitAcceptanceRadius fieldRadius
     Dim square As New CCoupledReducedEquations, left() As Double, normalized() As Double, squareResult() As Double
@@ -10021,7 +10033,17 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     End If
     Set hybrid = New CCoupledHybridSolver
     mReducedFieldDetails = "независимое нелинейное решение; " & seedName
-    If rectangular And requireNondecreasingLoad Then
+    If Not windowCorrector Is Nothing Then
+        Dim window As New CCoupledPhaseWindow
+        If Not window.Prepare(Me, equations, normalized, right, strainStep, strainStep * windowCorrector.Span, forceTolerance) Then GoTo RestoreContext
+        solved = windowCorrector.TrySolve(window, normalized, remainingCalls, squareResult)
+        mHybridEvaluations = mHybridEvaluations + windowCorrector.Evaluations
+        hybridDetails = "; " & seedName & "; оконный корректор, проб " & CStr(windowCorrector.Evaluations)
+        If Not solved Then
+            mReducedFieldDetails = hybridDetails
+            GoTo RestoreContext
+        End If
+    ElseIf rectangular And requireNondecreasingLoad Then
         ' Ноль последней координаты соответствует acceptedLambda. Нижняя граница действует только в этой пробе.
         Set squareSystem = system: Set acceptance = system
         solved = hybrid.TrySolveMinimaxReserve(squareSystem, normalized, remainingCalls, remainingSteps, squareResult, _
@@ -10049,12 +10071,16 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     End If
     mHybridSteps = mHybridSteps + hybrid.Steps: mHybridMatrices = mHybridMatrices + hybrid.JacobianCalls
     mHybridEvaluations = mHybridEvaluations + hybrid.FunctionCalls
-    hybridDetails = "; " & seedName & "; HYBRJ код " & CStr(hybrid.StopCode) & ", поправок " & CStr(hybrid.Steps) & ", проб " & CStr(hybrid.FunctionCalls)
+    If windowCorrector Is Nothing Then
+        hybridDetails = "; " & seedName & "; HYBRJ код " & CStr(hybrid.StopCode) & ", поправок " & CStr(hybrid.Steps) & ", проб " & CStr(hybrid.FunctionCalls)
+        If rectangular Then hybridDetails = Replace(hybridDetails, "HYBRJ код", "Прямоугольный резерв код") & minimaxDetails
+    End If
     hybridDetails = hybridDetails & "; control_readable=" & CStr(readable) & "; prefer_affine=" & CStr(preferAffine) & _
         "; secant_control=" & CStr(secantValue) & "; affine_control=" & CStr(affineValue)
-    If rectangular Then hybridDetails = Replace(hybridDetails, "HYBRJ код", "Прямоугольный резерв код") & minimaxDetails
     mReducedFieldDetails = "независимое нелинейное решение" & hybridDetails
-    If Not hybrid.HasBestPoint Then GoTo RestoreContext
+    If windowCorrector Is Nothing Then
+        If Not hybrid.HasBestPoint Then GoTo RestoreContext
+    End If
     If rectangular Then minimized = squareResult Else square.Unpack squareResult, minimized
     mReducedFieldDetails = "восстановление полного поля" & hybridDetails
     If Not equations.TryMap(minimized, projected, True) Then GoTo RestoreContext
@@ -10063,6 +10089,7 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     SetControlledLoad factor, load
     mReducedFieldDetails = "положительная нагрузка и радиус; lambda=" & CStr(factor) & ", радиус=" & CStr(fieldRadius) & hybridDetails
     If factor <= 0# Or SpatialFieldDistance(mAccepted, field) > fieldRadius Then GoTo RestoreContext
+    If Not windowCorrector Is Nothing Then RetainPhaseWindowPosition field
     controlError = Abs(ControlResidual(field))
     mReducedFieldDetails = "управляющая координата; невязка=" & CStr(controlError) & ", допуск=" & CStr(controlTolerance) & hybridDetails
     If controlError > controlTolerance Then GoTo RestoreContext

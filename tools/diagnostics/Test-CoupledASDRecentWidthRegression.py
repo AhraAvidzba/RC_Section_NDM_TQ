@@ -270,7 +270,8 @@ def verify_hollow_arc_order(arc, initial, reference, pilot, comparison):
 
     for variant, core_projection, core_window in (
             ('AdaptiveOrder', False, False), ('CoreProjection', True, False),
-            ('CoreGeometryVerified', True, True)):
+            ('CoreGeometryVerified', True, True), ('CoreBasis', True, True),
+            ('CoreCorrector', True, True), ('NativeEntry', True, True)):
         state = arc['original_history'](initial, reference, 48)
         verify_adaptive_window(arc, state, pilot, comparison, variant, core_projection, core_window)
 
@@ -288,6 +289,15 @@ def verify_adaptive_window(arc, state, pilot, comparison, variant, core_projecti
     assert passport['AdaptiveArcOrder'] and not passport['InterleaveArc']
     assert (passport.get('LoadMinimaxProjectionCheck') == 'OK') == core_projection
     assert passport.get('CorePhaseWindow', False) == core_window
+    if variant in ('CoreBasis', 'CoreCorrector', 'NativeEntry'):
+        assert passport['WindowMinimaxBasisCheck'] == 'OK'
+    if variant in ('CoreCorrector', 'NativeEntry'):
+        assert passport['CoreWindowCorrection']
+    if variant == 'NativeEntry':
+        assert passport['NativeWindowEntry'] and 'Strength' in passport
+    if variant == 'CoreBasis':
+        basis = np.loadtxt(case / 'TestArcBasisReuse.csv', delimiter=',', ndmin=2)
+        assert len(basis) == 485 and np.sum(basis[:, 2]) == 107 and np.sum(basis[:, 3]) == 473
     fields, _, status = HOLLOW['WINDOW']['verify_vba_case'](
         arc, state, pilot, label, 48, 240, cold=True, ending_material=('растяжения хомута', 'hoop'))
     assert status == 'OK'
