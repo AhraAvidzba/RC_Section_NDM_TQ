@@ -5,7 +5,7 @@ from runpy import run_path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-from scipy.linalg import null_space
+from scipy.linalg import lstsq, null_space
 from scipy.optimize import least_squares
 
 
@@ -40,6 +40,33 @@ def solve_plane(model, normal, phase, seed, load_scale, *, portion=1., defect=0.
         x_scale='jac', max_nfev=calls, xtol=1.e-10, gtol=1.e-9, ftol=1.e-10,
     )
     return field(result.x), np.linalg.norm(result.fun)
+
+
+def solve_direction_qr(model, normal, seed, load_scale, portion, defect):
+    """Проверяет дешёвую поправку Ньютона в точной фазе с чтением ветви в пробном поле."""
+    basis = plane_basis(normal, load_scale)
+    field = seed.copy()
+    residual = (model.evaluate(portion * field)[4] - defect) / portion
+    reads = 1
+    for iteration in range(12):
+        norm = np.linalg.norm(residual)
+        if norm <= 1.e-5:
+            return field, norm, iteration, reads
+        columns = model.mechanical_jacobian(portion * field) @ basis
+        delta, _, rank, _ = lstsq(columns, -residual, lapack_driver='gelsy')
+        if rank != basis.shape[1]:
+            break
+        movement = basis @ delta
+        for fraction in (1., .5, .25, .125, .0625):
+            trial = field + fraction * movement
+            trial_residual = (model.evaluate(portion * trial)[4] - defect) / portion
+            reads += 1
+            if np.linalg.norm(trial_residual) < norm:
+                field, residual = trial, trial_residual
+                break
+        else:
+            break
+    raise AssertionError('Направление в точной фазе не уточнилось в пределах бюджета.')
 
 
 def verify_steel_switch(model, state, group, pilot):
@@ -94,7 +121,7 @@ def verify_steel_switch(model, state, group, pilot):
               f'Вклады бетона и арматуры в норму разности {against[0]:.4f}, {against[1]:.4f}.')
 
 
-def turn_direction(model, history):
+def turn_direction(model, history, *, compare_qr=False):
     """Находит направление из последнего принятого шага, сохраняя исходный материал."""
     zero = np.zeros(model.size)
     residual = model.evaluate(zero)[4].copy()
@@ -114,6 +141,11 @@ def turn_direction(model, history):
         cosine = phase / np.linalg.norm(field[:-1])
         assert mismatch < 1.e-4 and .35 < cosine < .40
         angles.append(cosine)
+        if compare_qr and portion >= 1.e-4:
+            short, error, steps, reads = solve_direction_qr(model, shaft, seed, load_scale, portion, residual)
+            np.testing.assert_allclose(short, field, atol=1.e-6, rtol=0.)
+            assert error < 3.e-6 and steps <= 4 and reads <= 9
+            print(f'Масштаб {portion:g}. QR-поправок {steps}, чтений остатка {reads}, норма {error:.3g}.')
         if portion == 1.e-3:
             forward = model.b.transform @ field[:-1]
             distance = model.b.law.norm(forward)
@@ -185,25 +217,30 @@ def follow_turn(arc, group, state, refinement, limit, orientation, slope, load_s
     return advancement, factors, accepted_forecasts
 
 
+def load_study(root):
+    """Готовит исходную книгу в виде проверенных матриц, поля и операторы независимого расчёта."""
+    GUIDE['SENS']['load'](root)
+    for archive in (PREPARE['EXPERIMENT'], GAP['BASE']['ARCHIVE']):
+        NATIVE['load_runs'](root, archive)
+    ref = root / 'HollowReference'
+    HOLLOW['BASE']['HOLLOW']['extract_known'](PREPARE['OPERATORS'], 'Reference', ref, (
+        'TestHollowGrid100.bin', 'TestHollowEquations.bin', 'TestHollowMaterial.bin', 'GeometryReadback.json'))
+    initial = root / 'Hollow34StepEconomy20261219/Normalized/Cases/full-34-1'
+    return PREPARE['load_group_code'](root / 'Checks'), initial, ref
+
+
 def main():
     """Поднимает исходный пакет и повторяет опыт без подстановки будущих полей в прогноз."""
     if not __debug__:
         raise SystemExit('Запустите Python с включёнными проверками assert.')
     with TemporaryDirectory() as working:
         root = Path(working)
-        GUIDE['SENS']['load'](root)
-        for archive in (PREPARE['EXPERIMENT'], GAP['BASE']['ARCHIVE']):
-            NATIVE['load_runs'](root, archive)
-        ref = root / 'HollowReference'
-        HOLLOW['BASE']['HOLLOW']['extract_known'](PREPARE['OPERATORS'], 'Reference', ref, (
-            'TestHollowGrid100.bin', 'TestHollowEquations.bin', 'TestHollowMaterial.bin', 'GeometryReadback.json'))
-        group = PREPARE['load_group_code'](root / 'Checks')
+        group, initial, ref = load_study(root)
         arc = group['ARC']
-        initial = root / 'Hollow34StepEconomy20261219/Normalized/Cases/full-34-1'
         state = arc['original_history'](initial, ref, 48)
         model, _ = PROGRESS['compression_model'](group, *state[:-1])
         verify_steel_switch(model, state, group, root / HOLLOW['BASE']['PILOT'])
-        orientation, slope, load_scale = turn_direction(model, state[-2])
+        orientation, slope, load_scale = turn_direction(model, state[-2], compare_qr=True)
         advanced, factors, _ = follow_turn(arc, group, state, 1, .168, orientation, slope, load_scale)
         np.testing.assert_allclose(advanced, .168, atol=1.e-12, rtol=0.)
         assert max(factors) > state[-2][-1, 1] and factors[-1] < 112.
