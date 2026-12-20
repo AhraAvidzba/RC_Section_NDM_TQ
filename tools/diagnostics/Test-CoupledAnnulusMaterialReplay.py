@@ -82,7 +82,7 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False):
         if isolated:
             offset, direction = continuation['isolated_load_path'](passport, grid[1])
         elif masked:
-            offset, direction = continuation['masked_load_path'](passport, inputs, grid[1])
+            offset, direction = continuation['masked_load_path'](passport, inputs, grid[1], follow_recorded=not cold_start)
         else:
             assert path['Mask'] == 32 and path['Flags'] == [0., 0., 0., 0., 0., 1.]
             assert path['Loads'] == [-100., -8., 3., 1., 12., -9.]
@@ -99,7 +99,10 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False):
             seed_payload = archive.read(f'{name}/TestReplayInput.bin')
             assert passport['ReplayInputSHA256'] == sha256(seed_payload).hexdigest().upper()
             seed = read_states(seed_payload)
-            assert any(seed[:len(anchor)] == anchor for anchor in anchors)
+            if masked:
+                assert seed[-1][0] == 1. and len(fields) >= len(seed)
+            else:
+                assert any(seed[:len(anchor)] == anchor for anchor in anchors)
             assert fields[:len(seed)] == seed
         law = witness['Equilibrium'](section, material, limit, direction)
         law.witness = witness['CompressionWitness'](witness['OPS'], section, material, limit)
@@ -153,15 +156,18 @@ def main():
     branches.add_argument('--isolated-archive', type=Path, help='Архив кольца с одиночными усилиями без эксцентриситета.')
     branches.add_argument('--masked-cold-archive', type=Path,
                           help='Архив холодных расчётов на исходных усилиях кольца с произвольной маской.')
+    branches.add_argument('--masked-continuation-archive', type=Path,
+                          help='Архив продолжений произвольной маски от сохранённых полей кольца.')
     parser.add_argument('--continuation-report', type=Path)
     args = parser.parse_args()
-    branch_archive = args.continuation_archive or args.cold_archive or args.isolated_archive or args.masked_cold_archive
+    continuation_archive = args.continuation_archive or args.masked_continuation_archive
+    branch_archive = continuation_archive or args.cold_archive or args.isolated_archive or args.masked_cold_archive
     if args.continuation_report and not branch_archive:
         parser.error('Для протокола укажите архив расчётных ветвей.')
     if branch_archive:
         with ZipFile(branch_archive) as evidence:
-            result = replay_branches(evidence, cold_start=not args.continuation_archive,
-                                     isolated=bool(args.isolated_archive), masked=bool(args.masked_cold_archive))
+            result = replay_branches(evidence, cold_start=not continuation_archive, isolated=bool(args.isolated_archive),
+                                     masked=bool(args.masked_cold_archive or args.masked_continuation_archive))
         if args.continuation_report:
             args.continuation_report.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n', encoding='utf-8')
         return

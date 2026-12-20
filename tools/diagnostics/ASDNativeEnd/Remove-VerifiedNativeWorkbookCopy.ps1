@@ -28,7 +28,12 @@ if (!$run.ReadOnly -or $owner.Workbook -ne $copy.FullName -or $run.OwnerPID -ne 
 }
 $process = Get-Process -Id $owner.PID -ErrorAction SilentlyContinue
 if ($process -and $process.ProcessName -ieq 'EXCEL') {
-    Wait-Process -Id $owner.PID -Timeout 10 -ErrorAction SilentlyContinue
+    try { Wait-Process -InputObject $process -Timeout 10 -ErrorAction Stop }
+    catch {
+        # Процесс может завершиться между получением объекта и началом ожидания.
+        $process = Get-Process -Id $owner.PID -ErrorAction SilentlyContinue
+        if ($process -and $process.ProcessName -ieq 'EXCEL') { throw }
+    }
     $process = Get-Process -Id $owner.PID -ErrorAction SilentlyContinue
     if ($process -and $process.ProcessName -ieq 'EXCEL') { throw 'Процесс Excel ещё открыт.' }
 }

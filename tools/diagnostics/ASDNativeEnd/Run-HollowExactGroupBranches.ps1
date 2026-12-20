@@ -12,6 +12,8 @@ param(
     [switch]$CompareWorksheetPhaseDirections,
     [switch]$CompareWorksheetAnchorTangent,
     [switch]$CompareWorksheetOutgoingTangent,
+    [switch]$CompareWorksheetTranslatedSeed,
+    [switch]$CompareWorksheetFixedWindow,
     [switch]$ExportWorksheetMaterialReplay,
     [switch]$FollowRecordedWorksheet,
     [switch]$FollowWorksheetWindowReserve,
@@ -31,6 +33,8 @@ param(
     [switch]$UseCurrentColdPhaseCore,
     [switch]$CoreWindowCorrection,
     [switch]$CoreWindowContinuation,
+    [switch]$OutgoingWindowRecovery,
+    [switch]$ReleaseOutgoingWindow,
     [switch]$UseAdjacentInitialWindow,
     [switch]$NarrowAdjacentWindow,
     [switch]$ExactAdjacentPhase,
@@ -157,6 +161,12 @@ if ($CompareWorksheetAnchorTangent -and !$CompareWorksheetPhaseDirections) {
 if ($CompareWorksheetOutgoingTangent -and !$CompareWorksheetPhaseDirections) {
     throw 'Исходящая касательная сравнивается на общей фазовой ширине.'
 }
+if ($CompareWorksheetTranslatedSeed -and !$CompareWorksheetOutgoingTangent) {
+    throw 'Перенос прогноза проверяется на исходящей касательной.'
+}
+if ($CompareWorksheetFixedWindow -and !$CompareWorksheetOutgoingTangent) {
+    throw 'Фиксированная фаза сравнивается на исходящей касательной.'
+}
 if ($ExportWorksheetMaterialReplay -and !$ReplayWorksheetFieldsPath) { throw 'Для передачи материала нужна принятая история.' }
 if ($FollowRecordedWorksheet -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksheetStepAfter -ne 0 -or
         $CompareWorksheetPhaseDirections -or !$KeepStockPostTargetOrder)) {
@@ -281,6 +291,12 @@ if ($CoreWindowCorrection -and (!$UseCurrentColdPhaseCore -or !$SlabProjectionRe
 }
 if ($CoreWindowContinuation -and (!$CoreWindowCorrection -or $KeepStockFieldContinuation -or $CostWindowHandoff)) {
     throw 'Штатное оконное продолжение проверяется с корректором ядра.'
+}
+if ($OutgoingWindowRecovery -and (!$CoreWindowContinuation -or !$KeepStockPostTargetOrder)) {
+    throw 'Резерв исходящей касательной проверяется на штатном оконном продолжении.'
+}
+if ($ReleaseOutgoingWindow -and !$OutgoingWindowRecovery) {
+    throw 'Возврат к штатной фазе проверяется после принятия исходящей касательной.'
 }
 if ($UseAdjacentInitialWindow -and !$CoreWindowContinuation) { throw 'Соседняя начальная ширина проверяется в штатном окне.' }
 if ($NarrowAdjacentWindow -and !$UseAdjacentInitialWindow) { throw 'Узкий интервал проверяется внутри соседнего окна.' }
@@ -1242,6 +1258,10 @@ if ($ColdWorksheetWindowReserve) {
         -Source $codes['CCoupledFieldContinuation'] -Span $RecordedReserveSpan -NearPeakOnly -FirstRefusal:$ColdWindowAtFirstRefusal `
         -ContractedBeforeCorrection:$WindowBeforeCorrectionAfterContraction -RetryContractedWidth:$RetryContractedWindowWidth
 }
+if ($OutgoingWindowRecovery) {
+    $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-NativeOutgoingWindowRecovery.ps1') `
+        -Source $codes['CCoupledFieldContinuation'] -PrimeRecordedAnchor:$FollowRecordedWorksheet -ReleaseAfterRecovery:$ReleaseOutgoingWindow
+}
 if ($GrowStableWindow) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-StableWindowGrowthProbe.ps1') `
         -Source $codes['CCoupledFieldContinuation']
@@ -1250,15 +1270,19 @@ if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
     $replay = @'
     TestReplayWorksheetFields solver, path, mOperators.DegreeCount, {REPLAY_AFTER}, {COMPARE_DIRECTIONS}, models, _
-        {COMPARE_ANCHOR_TANGENT}, compareOutgoingTangent:={COMPARE_OUTGOING_TANGENT}
+        {COMPARE_ANCHOR_TANGENT}, compareOutgoingTangent:={COMPARE_OUTGOING_TANGENT}, _
+        compareTranslatedSeed:={COMPARE_TRANSLATED_SEED}, compareFixedWindow:={COMPARE_FIXED_WINDOW}
     capacity.InitializeSkipped "Диагностическая проверка сохранённых полей завершена.", loadPath
     Exit Function
 '@.Replace('{REPLAY_AFTER}', [string]$ReplayWorksheetStepAfter).Replace('{COMPARE_DIRECTIONS}', [string][bool]$CompareWorksheetPhaseDirections)
     $replay = $replay.Replace('{COMPARE_ANCHOR_TANGENT}', [string][bool]$CompareWorksheetAnchorTangent)
     $replay = $replay.Replace('{COMPARE_OUTGOING_TANGENT}', [string][bool]$CompareWorksheetOutgoingTangent)
+    $replay = $replay.Replace('{COMPARE_TRANSLATED_SEED}', [string][bool]$CompareWorksheetTranslatedSeed)
+    $replay = $replay.Replace('{COMPARE_FIXED_WINDOW}', [string][bool]$CompareWorksheetFixedWindow)
     $section = $codes['CCoupledSectionAnalysis']
     if ([regex]::Matches($section, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступна подготовка решателя для повтора полей.' }
-    $helper = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedWorksheetFields.txt') -Raw -Encoding UTF8
+    $helper = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedWorksheetFields.txt') -Raw -Encoding UTF8) + "`n" +
+        (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestOutgoingTangentSeed.txt') -Raw -Encoding UTF8)
     if ($FollowRecordedWorksheet) {
         $site = '    branch.Initialize solver, firstPath, INITIAL_STEPS, STEP_ATTEMPTS, maxIterations, STRESS_TOLERANCE, RELATIVE_TOLERANCE, True'
         if ([regex]::Matches($section, [regex]::Escape($site)).Count -ne 1) { throw 'Недоступен вход продолжения с опоры.' }
@@ -1497,6 +1521,8 @@ try {
         CoreWindowCorrection = ($CoreWindowCorrection -or $ProbeYieldTurn -or $ColdYieldEntrance)
         NativeWindowEntry = ($CoreWindowCorrection -or $ProbeYieldTurn -or $ColdYieldEntrance)
         CoreWindowContinuation = [bool]$CoreWindowContinuation
+        OutgoingWindowRecovery = [bool]$OutgoingWindowRecovery
+        ReleaseOutgoingWindow = [bool]$ReleaseOutgoingWindow
         KeepStockPostTargetOrder = [bool]$KeepStockPostTargetOrder
         NormalizeCorePostTargetStart = [bool]$NormalizeCorePostTargetStart
         SourceExportSkipped = [bool]$SkipSourceExport
@@ -1582,6 +1608,9 @@ try {
             $phaseData = Join-Path $case 'TestRecordedWorksheetPhases.tsv'
             $expectedTrials = if ($CompareWorksheetAnchorTangent) { 16 } elseif ($CompareWorksheetPhaseDirections) { 12 } else { 2 }
             if ($CompareWorksheetOutgoingTangent) { $expectedTrials = 10 }
+            if ($CompareWorksheetTranslatedSeed -or $CompareWorksheetFixedWindow) {
+                $expectedTrials = 2 * (1 + [int][bool]$CompareWorksheetTranslatedSeed + [int][bool]$CompareWorksheetFixedWindow)
+            }
             if (!(Test-Path -LiteralPath $phaseData -PathType Leaf) -or
                 ([IO.File]::ReadAllLines($phaseData)).Length -ne $expectedTrials + 1) { throw 'Не записаны все фазовые пробы.' }
         }
@@ -1590,6 +1619,8 @@ try {
         $passport['CompareWorksheetPhaseDirections'] = [bool]$CompareWorksheetPhaseDirections
         $passport['CompareWorksheetAnchorTangent'] = [bool]$CompareWorksheetAnchorTangent
         if ($CompareWorksheetOutgoingTangent) { $passport['CompareWorksheetOutgoingTangent'] = $true }
+        if ($CompareWorksheetTranslatedSeed) { $passport['CompareWorksheetTranslatedSeed'] = $true }
+        if ($CompareWorksheetFixedWindow) { $passport['CompareWorksheetFixedWindow'] = $true }
         $passport['ExportWorksheetMaterialReplay'] = [bool]$ExportWorksheetMaterialReplay
         $passport['FollowRecordedWorksheet'] = [bool]$FollowRecordedWorksheet
         $passport['FollowWorksheetWindowReserve'] = [bool]$FollowWorksheetWindowReserve

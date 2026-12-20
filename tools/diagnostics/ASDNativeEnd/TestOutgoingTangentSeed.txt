@@ -1,0 +1,28 @@
+
+' ДЛЯ ТЕСТОВ. Переносит поле от читающей пробы на заданную фазу вдоль найденной касательной.
+Private Function TestTranslateOutgoingSeed(ByVal solver As CCoupledNewtonSolver, ByRef previous() As Double, _
+        ByRef anchor() As Double, ByRef phase() As Double, ByVal previousLoad As Double, ByVal factor As Double, _
+        ByVal width As Double, ByVal probeMultiplier As Double, ByRef prediction() As Double, _
+        ByRef guess As Double, ByRef aim As Double) As Boolean
+    Dim origin As Double, advance As Double, sampleAdvance As Double, displacement As Double, degree As Long
+    For degree = 1 To UBound(phase)
+        origin = origin + phase(degree) * anchor(degree)
+        advance = advance + phase(degree) * (prediction(degree) - anchor(degree))
+        sampleAdvance = sampleAdvance + phase(degree) * (anchor(degree) - previous(degree))
+    Next degree
+    If advance <= 0# Then Exit Function
+    Dim sampleLoad As Double, translatedLoad As Double, translated() As Double
+    sampleLoad = factor + probeMultiplier * (factor - previousLoad)
+    If sampleLoad <= 0# Then Exit Function
+    displacement = (width - probeMultiplier * sampleAdvance) / advance
+    translatedLoad = sampleLoad + displacement * (guess - factor)
+    If translatedLoad <= 0# Then Exit Function
+    translated = anchor
+    For degree = 1 To UBound(translated)
+        translated(degree) = anchor(degree) + probeMultiplier * (anchor(degree) - previous(degree)) + _
+            displacement * (prediction(degree) - anchor(degree))
+    Next degree
+    If solver.SpatialFieldDistance(anchor, translated) > 2.5 * width Then Exit Function
+    prediction = translated: guess = translatedLoad: aim = origin + width
+    TestTranslateOutgoingSeed = True
+End Function

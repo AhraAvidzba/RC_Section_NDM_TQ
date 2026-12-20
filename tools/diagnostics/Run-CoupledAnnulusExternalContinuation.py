@@ -49,10 +49,10 @@ def isolated_load_path(passport, center):
     return np.zeros(6), inputs * [1.e3, 1.e6, 1.e6, 1.e6, 1.e3, 1.e3]
 
 
-def masked_load_path(passport, reference, center):
-    """Проверяет записанные силы, эксцентриситет и флаги холодного опыта."""
+def masked_load_path(passport, reference, center, *, follow_recorded=False):
+    """Проверяет записанные силы, эксцентриситет и флаги пути."""
     path = passport['WorksheetPath']
-    assert passport['ReadOnly'] and not passport.get('FollowRecordedWorksheet', False)
+    assert passport['ReadOnly'] and passport.get('FollowRecordedWorksheet', False) == follow_recorded
     assert passport['SourceSHA256'] == REPLAY['SOURCE_SHA'] and not passport.get('ForcePointQuarterTurn', False)
     mask = path['Mask']
     assert 0 < mask <= 63 and path['Flags'] == [float(bool(mask & (1 << i))) for i in range(6)]
@@ -75,18 +75,25 @@ def read_isolated_operators(witness):
 
 
 def read_native_case(folder, witness, isolated):
-    """Восстанавливает тензоры холодного расчёта по операторам его контрольного сечения."""
+    """Восстанавливает тензоры принятой ветви по операторам её контрольного сечения."""
     grid, material, limit, section = read_isolated_operators(witness)
     passport = json.loads((folder / 'NativeRun.json').read_bytes())
+    follow_recorded = passport.get('FollowRecordedWorksheet', False)
     if isolated:
         offset, direction = isolated_load_path(passport, grid[1])
     else:
         with ZipFile(REFERENCE) as archive:
             reference = json.loads(archive.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
-        offset, direction = masked_load_path(passport, reference, grid[1])
-    recorded = (folder / 'TestAcceptedBranch.bin').read_bytes()
+        offset, direction = masked_load_path(passport, reference, grid[1], follow_recorded=follow_recorded)
+    branch_file = 'TestFollowedWorksheetBranch.bin' if follow_recorded else 'TestAcceptedBranch.bin'
+    recorded = (folder / branch_file).read_bytes()
     rows = np.array(REPLAY['read_states'](recorded))
     assert rows.shape[1] == section.n + 2 and 0. < rows[0, 0] == rows[0, 1] < 1.
+    if follow_recorded:
+        payload = (folder / 'TestReplayInput.bin').read_bytes()
+        assert sha256(payload).hexdigest().upper() == passport['ReplayInputSHA256']
+        seed = np.array(REPLAY['read_states'](payload))
+        np.testing.assert_array_equal(rows[:len(seed)], seed)
     strains = np.moveaxis(section.b @ rows[:, 2:].T, -1, 0)
     return (*grid[:-1], strains), material, limit, section, rows, offset, direction, sha256(recorded).hexdigest()
 
