@@ -15,6 +15,7 @@ param(
     [switch]$CheckSecantBeforeCorrection,
     [switch]$CheckAnchorTangentAfterSecant,
     [switch]$CheckReboundSecant,
+    [switch]$DeferNearbyMaterialOnRebound,
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
     [switch]$CoreWindowCorrection,
@@ -134,6 +135,9 @@ if ($CheckAnchorTangentAfterSecant -and !$CheckSecantBeforeCorrection) {
 }
 if ($CheckReboundSecant -and !$CheckSecantBeforeCorrection) {
     throw 'Резерв после возобновления роста требует ранней проверки секущей.'
+}
+if ($DeferNearbyMaterialOnRebound -and (!$UseCurrentColdPhaseCore -or $ReplayWorksheetFieldsPath)) {
+    throw 'Перестановка фаз проверяется в холодном расчёте текущего решателя.'
 }
 if ($ArcPlanes -and (!$Combine -or $RelaxTrialCone)) { throw 'Плоскости дуги требуют совместной поправки со строгим радиусом.' }
 if ($ProjectedLoad -and !$Combine) { throw 'Исключение линейной нагрузки требует совместной поправки.' }
@@ -1120,6 +1124,10 @@ if ($CheckExpandedSecant) {
         -BeforeCorrection:$CheckSecantBeforeCorrection -AnchorTangentReserve:$CheckAnchorTangentAfterSecant `
         -ReboundSecant:$CheckReboundSecant
 }
+if ($DeferNearbyMaterialOnRebound) {
+    $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Defer-NearbyMaterialOnRebound.ps1') `
+        -Source $codes['CCoupledFieldContinuation']
+}
 if ($ReplayWorksheetFieldsPath) {
     $site = '    Set solver = CreateNewtonSolver(response, fc, ft, models, prepareJointArc)'
     $replay = @'
@@ -1300,6 +1308,7 @@ try {
         CheckSecantBeforeCorrection = [bool]$CheckSecantBeforeCorrection
         CheckAnchorTangentAfterSecant = [bool]$CheckAnchorTangentAfterSecant
         CheckReboundSecant = [bool]$CheckReboundSecant
+        DeferNearbyMaterialOnRebound = [bool]$DeferNearbyMaterialOnRebound
         CurrentSolverSources = [bool]$UseCurrentSolverSources
         CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
         LoadMinimaxProjectionCheck = $projectionCheck

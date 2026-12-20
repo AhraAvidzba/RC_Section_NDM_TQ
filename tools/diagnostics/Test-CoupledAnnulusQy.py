@@ -23,6 +23,7 @@ RESERVE_ARCHIVE = FIXTURES / 'CoupledAnnulusQyTangentReserve20261220.zip'
 NATIVE_TANGENT_ARCHIVE = FIXTURES / 'CoupledAnnulusQyNativeAnchorTangent20261220.zip'
 COLD_TANGENT_RESERVE_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdAnchorReserve20261220.zip'
 COLD_REBOUND_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdReboundSecant20261220.zip'
+COLD_LATE_MATERIAL_ARCHIVE = FIXTURES / 'CoupledAnnulusQyColdLateMaterial20261220.zip'
 SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
@@ -532,6 +533,67 @@ def verify_cold_rebound(archive, original, reference):
     print(f'Контроль All6: сохранены предельные усилия при λ = {all6_strength[37]:.6f}.')
 
 
+def verify_late_material_order(archive, control_archive, reference):
+    passport = json.loads(archive.read('Cold/NativeRun.json'))
+    assert passport['ReadOnly'] and passport['SourceSHA256'] == SOURCE_SHA
+    assert passport['DeferNearbyMaterialOnRebound'] and passport['CheckReboundSecant']
+    assert passport['SearchSeconds'] == 240
+    assert passport['WorksheetPath'] == {
+        'Mask': 32, 'Flags': [0, 0, 0, 0, 0, 1], 'Loads': reference['loadsAtPoint'], 'DropPercent': None,
+    }
+    strength = passport['Strength']
+    assert strength[29] == 'OK' and strength[51] == 'TimeOut'
+    assert all(value is None for value in [*strength[37:44], strength[50]])
+
+    saved = archive.read('Cold/TestAcceptedBranch.bin')
+    states = read_states(saved)
+    control = read_states(control_archive.read('Cold/TestAcceptedBranch.bin'))
+    assert len(control) == 92 and len(states) == 97 and states[:92] == control
+    peak = max(row[1] for row in states)
+    assert peak == states[94][1] and isclose(peak, 204.7980335640757, rel_tol=1.e-12)
+    defer, = archive.read('Cold/TestNearbyMaterialOrder.tsv').decode('ascii').splitlines()
+    step, event, factor, use, _ = defer.split('\t')
+    assert int(step) == 51 and event == 'deferred'
+    assert isclose(float(factor), states[50][1], rel_tol=1.e-12) and 0. < float(use) < .20
+
+    timings = []
+    for evidence in (control_archive, archive):
+        steps = [line.split('\t') for line in evidence.read('Cold/TestFieldSteps.tsv').decode('ascii').splitlines()]
+        trial, = [row for row in steps if row[:2] == ['51', '52']]
+        timings.append(float(trial[6]) - float(trial[5]))
+    assert timings == [41., 11.03125]
+
+    replay = json.loads(archive.read('MaterialReplay/NativeRun.json'))
+    assert replay['ReadOnly'] and replay['SourceSHA256'] == SOURCE_SHA
+    assert replay['ReplayInputSHA256'] == sha256(saved).hexdigest().upper()
+    assert replay['ReplayWorksheetStepAfter'] == 97 and replay['ExportWorksheetMaterialReplay']
+    fields = archive.read('MaterialReplay/TestRecordedWorksheetFields.tsv').decode('ascii').splitlines()
+    rows = list(DictReader(fields, delimiter='\t'))
+    for row, field in zip(rows, states, strict=True):
+        assert isclose(float(row['factor']), field[1], rel_tol=1.e-12)
+        assert all(isfinite(float(row[k])) for k in ('N', 'Mx', 'My', 'T', 'Qx', 'Qy'))
+        assert all(0. <= float(row[k]) <= 1. for k in ('equilibrium', 'material', 'steel'))
+    assert isclose(float(rows[-1]['material']), .26796874155046, rel_tol=1.e-9)
+    phases = archive.read('MaterialReplay/TestRecordedWorksheetPhases.tsv').decode('ascii').splitlines()
+    half, quarter = DictReader(phases, delimiter='\t')
+    assert half['divisions'] == '2' and quarter['divisions'] == '4'
+    assert half['solved'] == quarter['solved'] == '0'
+    print('Перестановка фаз: прежние 92 поля, переход 51→52 за 11.03 с, максимум λ = 204.798034.')
+
+    for label, count, tail in (('Secant', 91, 201.23205561379055), ('Tangent', 70, 203.0121357030125)):
+        external = json.loads(archive.read(f'External/{label}.json'))
+        assert external['start_history'] == 97 and isclose(external['start_lambda'], states[-1][1], rel_tol=1.e-12)
+        assert external['status'] == 'small_step_without_local_equilibrium'
+        assert len(external['accepted']) == count
+        assert isclose(external['accepted'][-1]['lam'], tail, rel_tol=1.e-12)
+        assert external['maximum_admissible_lambda'] == peak
+        for field in external['accepted']:
+            assert 0. < max(field['weak'], field['force_error']) <= field['tolerance']
+            assert abs(field['phase_error']) <= 1.e-4 * field['step']
+            assert field['forward_projection'] > 0. and 0. <= field['use'] < .28
+    print('Независимое продолжение от поля 97: два направления дали спад без достижения материального предела.')
+
+
 def main():
     with ZipFile(FIXTURES / 'CircleOpening20261219.zip') as source, ZipFile(ARCHIVE) as archive:
         reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
@@ -579,8 +641,9 @@ def main():
         with ZipFile(COLD_TANGENT_RESERVE_ARCHIVE) as cold_tangent:
             geometry_reference = json.loads(source.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
             verify_cold_tangent_reserve(cold_tangent, early_record, geometry_reference)
-            with ZipFile(COLD_REBOUND_ARCHIVE) as rebound:
+            with ZipFile(COLD_REBOUND_ARCHIVE) as rebound, ZipFile(COLD_LATE_MATERIAL_ARCHIVE) as late:
                 verify_cold_rebound(rebound, cold_tangent.read('Cold/TestAcceptedBranch.bin'), geometry_reference)
+                verify_late_material_order(late, rebound, geometry_reference)
 
 
 if __name__ == '__main__':
