@@ -39,6 +39,7 @@ param(
     [switch]$RetainArcSeed,
     [switch]$ComparePeakPhases,
     [switch]$PeakSupportProbe,
+    [switch]$CaptureRefinedDropField,
     [ValidateRange(1,180)][int]$PhaseCalls = 40,
     [switch]$PreferProjectedPhase,
     [switch]$ProbeDirections,
@@ -55,6 +56,10 @@ param(
     [ValidateRange(1,2)][int]$RecentWidthRejectionLookback = 1,
     [switch]$ConfirmSpeculativeStockDrop,
     [switch]$RetainVerifiedStockDrop,
+    [switch]$PreferCloserMaterialOnContraction,
+    [switch]$AdvanceNearbyMaterialOnSlowdown,
+    [switch]$AdvanceNearbyMaterialAtFirstDecline,
+    [switch]$RequireMeasuredMaterialStepScale,
     [switch]$ReuseStockResidual,
     [ValidateSet('Reuse','Verify')][string]$ReserveLinearization,
     [switch]$ProfileTangentReuse,
@@ -118,6 +123,7 @@ if ($RetainArcSeed -and (!$ArcDirectFirst -or $InterleaveArc)) {
     throw 'Перенос прямого прогноза проверяется в единой фазовой поправке.'
 }
 if ($PeakSupportProbe -and !$ComparePeakPhases) { throw 'Проверка нижней опоры выполняется после сравнения фаз.' }
+if ($CaptureRefinedDropField -and !$UseCurrentSolverSources) { throw 'Запись правого поля требует штатных исходников решателя.' }
 $phaseSpanValue = if ($usesPhaseSpan) { $PhaseSpan.ToString('G17',[Globalization.CultureInfo]::InvariantCulture) } else { '1#' }
 if ($PreferProjectedPhase -and (!$FollowPhase -or !$ProjectedLoad)) { throw 'Порядок поправок применим только в оконной фазе с резервом.' }
 if ($ProbeDirections -and (!$FollowPhase -or !$ArcMinimax)) { throw 'Сравнение направлений требует минимаксной оконной фазы.' }
@@ -169,6 +175,13 @@ if ($RecentWidthRequiresRejection -and !$PreferRecentStockWidth) { throw 'Усл
 if ($RecentWidthRejectionLookback -gt 1 -and !$RecentWidthRequiresRejection) { throw 'Окно отказов требует проверки отклонённой пробы.' }
 if ($ConfirmSpeculativeStockDrop -and !$PreferRecentStockWidth) { throw 'Проверка спада относится к перестановке ширин.' }
 if ($RetainVerifiedStockDrop -and !$ConfirmSpeculativeStockDrop) { throw 'Сохранение поля применяется только при проверке спада.' }
+if (($PreferCloserMaterialOnContraction -or $AdvanceNearbyMaterialOnSlowdown) -and
+        (!$CoreWindowContinuation -or !$KeepStockPostTargetOrder -or !$ProfileStockField)) {
+    throw 'Перестановка материальных целей требует штатного продолжения и профиля поправок.'
+}
+if (($AdvanceNearbyMaterialAtFirstDecline -or $RequireMeasuredMaterialStepScale) -and !$AdvanceNearbyMaterialOnSlowdown) {
+    throw 'Дополнительные признаки требуют ранней смены координаты после замедления.'
+}
 if ($ReuseStockResidual -and !$ProfileStockField) { throw 'Проверка кэша силовой невязки требует профиля штатных шагов.' }
 if ($ReserveLinearization -and !$KeepStockPostTargetOrder) { throw 'Сравнение касательной резерва требует штатных модулей решателя.' }
 if ($ProfileTangentReuse -and !$ProfileStockField) { throw 'Профиль повторов касательной требует профиля штатных шагов.' }
@@ -315,6 +328,26 @@ Private Sub TestWritePeakSupportField(ByVal index As Long, ByVal factor As Doubl
     Close #channel
 End Sub
 '@
+}
+if ($CaptureRefinedDropField) {
+    $site = '        TryRefineDropWitness = True'
+    $peakCode = $codes['CCoupledFieldPeakSearch'].Replace("`r`n", "`n")
+    if ($peakCode.Split([string[]]@($site), [StringSplitOptions]::None).Length -ne 2) {
+        throw 'Изменилась точка приёмки уточнённого поля спада.'
+    }
+    $probe = @'
+        Dim testDropChannel As Long, testDropDegree As Long
+        testDropChannel = FreeFile
+        Open ThisWorkbook.Path & "\TestRefinedDropField.bin" For Binary Access Write As #testDropChannel
+        Put #testDropChannel, , last: Put #testDropChannel, , support
+        Put #testDropChannel, , reached: Put #testDropChannel, , errorBound
+        Put #testDropChannel, , load: Put #testDropChannel, , supportError
+        For testDropDegree = 1 To UBound(corrected)
+            Put #testDropChannel, , corrected(testDropDegree)
+        Next testDropDegree
+        Close #testDropChannel
+'@
+    $codes['CCoupledFieldPeakSearch'] = $peakCode.Replace($site, $probe.Replace("`r`n", "`n") + "`n" + $site)
 }
 $codes['CCoupledASDFlow'] += @'
 
@@ -752,6 +785,58 @@ if ($TerminalWitness -or $FollowPhase) {
             RetainVerifiedDrop=[bool]$RetainVerifiedStockDrop }
         $continuation = & (Join-Path $PSScriptRoot 'Add-StockPhaseWidthOrder.ps1') @widthOptions
     }
+    if ($PreferCloserMaterialOnContraction) {
+        $site = '            cut = attempt: stage = fcsUsual: earlyAffine = False: solvedTensionPhase = False'
+        $order = @'
+            ' После сужения принятого шага сначала проверяем меньшую из двух ближайших целей.
+            If sweep = fsNearbyMaterial And lastLength > 0# And STEP_GROWTH * lastLength <= nominal Then
+                cut = middleCut + (lastAttempt - attempt)
+            End If
+'@
+        if ($continuation.Split([string[]]@($site), [StringSplitOptions]::None).Length -ne 2) {
+            throw 'Изменилась точка выбора соседней материальной цели.'
+        }
+        $continuation = $continuation.Replace($site, $site + "`n" + $order.Replace("`r`n", "`n"))
+    }
+    if ($AdvanceNearbyMaterialOnSlowdown) {
+        $site = '    For sweep = fsTangent To fsRemainingMaterial'
+        $order = @'
+    ' Сравниваем два измеренных наклона и длину шага до перебора широких поправок.
+    ' Если соседние материальные цели не приняты, выполняются все отложенные фазовые пробы.
+    Dim testTangentBeforeMaterial As Long: testTangentBeforeMaterial = middleCut
+    If interleave And mFields.Count >= mVariableStart + 2 And (factor > previousLoad Or {FIRST_DECLINE}) Then
+        Dim testEarlierLoad As Double, testEarlierFraction As Double, testOlder() As Double, testPrevious() As Double
+        Dim testRecentLength As Double, testPriorLength As Double
+        testPrevious = mFields(mFields.Count - 1): testOlder = mFields(mFields.Count - 2)
+        testRecentLength = mSolver.SpatialFieldDistance(testPrevious, anchor)
+        testPriorLength = mSolver.SpatialFieldDistance(testOlder, testPrevious)
+        mTrace.ReadPoint mFields.Count - 2, testEarlierFraction, testEarlierLoad
+        If testRecentLength > 0# And testPriorLength > 0# And testEarlierFraction = 1# And previousLoad > testEarlierLoad Then
+            If {SHORT_STEP} Or _
+                    ({BEFORE_SLOPE}STEP_GROWTH * Abs(factor - previousLoad) * testPriorLength <= _
+                    (previousLoad - testEarlierLoad) * testRecentLength) Then
+                testTangentBeforeMaterial = 1
+            End If
+        End If
+    End If
+'@
+        if ($continuation.Split([string[]]@($site), [StringSplitOptions]::None).Length -ne 2) {
+            throw 'Изменилась точка перехода между фазовыми и материальными пробами.'
+        }
+        $order = $order.Replace('{FIRST_DECLINE}', $(if ($AdvanceNearbyMaterialAtFirstDecline) { 'factor < previousLoad' } else { 'False' }))
+        $short = 'STEP_GROWTH * testRecentLength <= nominal'
+        $beforeSlope = ''
+        if ($RequireMeasuredMaterialStepScale) {
+            # При резком дроблении доверяем смене координаты только после принятого шага такого же масштаба.
+            $short = 'testRecentLength <= STEP_GROWTH * nominal / (2# ^ middleCut)'
+            $beforeSlope = "STEP_GROWTH * testRecentLength >= testPriorLength And _`n                    "
+        }
+        $order = $order.Replace('{SHORT_STEP}', $short).Replace('{BEFORE_SLOPE}', $beforeSlope)
+        $continuation = $continuation.Replace($site, $order.Replace("`r`n", "`n") + "`n" + $site)
+        $continuation = $continuation.Replace('Case fsTangent: lastAttempt = middleCut',
+            'Case fsTangent: lastAttempt = testTangentBeforeMaterial').Replace('Case fsRemainingTangent: firstAttempt = middleCut + 1',
+            'Case fsRemainingTangent: firstAttempt = testTangentBeforeMaterial + 1')
+    }
     if ($ProfileTangentReuse) {
         $marker = 'TestReportFieldStep initialCount, initialLambda, factor, advanceStarted, advanced'
         $continuation = $continuation.Replace($marker, "$marker`n        mSolver.TestLogTangentInput mFields.Count")
@@ -980,11 +1065,16 @@ try {
         PreferRecentStockWidth = [bool]$PreferRecentStockWidth
         RecentWidthRequiresRejection = [bool]$RecentWidthRequiresRejection
         RecentWidthRejectionLookback = $RecentWidthRejectionLookback
+        PreferCloserMaterialOnContraction = [bool]$PreferCloserMaterialOnContraction
+        AdvanceNearbyMaterialOnSlowdown = [bool]$AdvanceNearbyMaterialOnSlowdown
+        AdvanceNearbyMaterialAtFirstDecline = [bool]$AdvanceNearbyMaterialAtFirstDecline
+        RequireMeasuredMaterialStepScale = [bool]$RequireMeasuredMaterialStepScale
         ConfirmSpeculativeStockDrop = [bool]$ConfirmSpeculativeStockDrop
         RetainVerifiedStockDrop = [bool]$RetainVerifiedStockDrop
         ProfileTangentReuse = [bool]$ProfileTangentReuse
         InterleaveArc = [bool]$InterleaveArc; AdaptiveArcOrder = [bool]$AdaptiveArcOrder; ComparePeakPhases = [bool]$ComparePeakPhases
-        PeakSupportProbe = [bool]$PeakSupportProbe; RetainArcSeed = [bool]$RetainArcSeed }
+        PeakSupportProbe = [bool]$PeakSupportProbe; CaptureRefinedDropField = [bool]$CaptureRefinedDropField
+        RetainArcSeed = [bool]$RetainArcSeed }
     if ($TerminalWitness -or $FollowPhase) {
         if (!$readbackError) {
             try {

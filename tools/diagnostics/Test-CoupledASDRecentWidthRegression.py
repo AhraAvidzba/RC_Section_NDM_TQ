@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 from runpy import run_path
 from shutil import copyfile
+from struct import unpack_from
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
@@ -16,7 +17,7 @@ PREPARE, NATIVE, GUIDE = (HOLLOW[key] for key in ('PREPARE', 'NATIVE', 'GUIDE'))
 ARCHIVE = Path('tests/fixtures/CoupledStandardRecentWidthRegression20261220.zip')
 
 
-def verify_history(arc, root, name, mask, geometry='Rectangle', operators=None, search_seconds=240):
+def verify_history(arc, root, name, mask, geometry='Rectangle', operators=None, search_seconds=240, *, refined_drop=False):
     """Воспроизводит материал и равновесие каждого принятого поля на исходных операторах."""
     case = root / 'Runs' / name
     reference = root / 'Reference' / (str(mask) if search_seconds == 240 else f'{mask}-peak')
@@ -31,13 +32,35 @@ def verify_history(arc, root, name, mask, geometry='Rectangle', operators=None, 
     assert raw['compressionLimit'] == .0035 and raw['steelLimits'] == [.025] * 4
     has_design = np.any(np.all(states[:, :2] == 1., axis=1))
     assert has_design
+    drop_field = case / 'TestRefinedDropField.bin'
+    witness = None
+    if drop_field.is_file():
+        data = drop_field.read_bytes()
+        index, support, reached, error, load, support_error = unpack_from('<2i4d', data)
+        corrected = np.frombuffer(data, dtype='<f8', offset=40)
+        witness = (index, support, reached, error, load, support_error)
+        assert refined_drop and search_seconds == 120 and corrected.shape == states[0, 2:].shape
+        assert 1 <= support < index <= len(states) and index >= 3 and load == states[support - 1, 1]
+        assert 0. < reached < states[index - 2, 1] and error >= 0. and support_error >= 0.
+        assert reached + error <= .95 * (load - support_error)
+        previous, prior, original = [law.coordinates(row[2:]) for row in states[index-3:index]]
+        incoming, movement = prior - previous, law.coordinates(corrected) - prior
+        incoming_length, movement_length = law.norm(incoming), law.norm(movement)
+        assert 0. < movement_length <= 2. * law.norm(original - prior) and incoming_length > 0.
+        cosine = (law.norm(incoming + movement)**2 - incoming_length**2 - movement_length**2) / (
+            2. * incoming_length * movement_length)
+        assert cosine >= .5 - 1.e-10
     greatest_error = 0.
-    for row in states:
+    for step, row in enumerate(states, 1):
         fraction, factor = row[:2]
         field = row[2:]
         checked = arc['CHECK']['verify_trial'](section, law, dense, field, fraction * offset + factor * direction)
         assert checked['accepted'], (name, factor, checked)
         greatest_error = max(greatest_error, *checked['equilibrium'].values())
+        if witness is not None and step == index:
+            assert fraction == 1.
+            check_drop = arc['CHECK']['verify_trial'](section, law, dense, corrected, offset + reached * direction)
+            assert check_drop['accepted'], (name, reached, check_drop)
         arc['CHECK']['take'](section, law, dense, field)
 
     readback = GUIDE['read'](case / 'NativeRun.json')
@@ -59,9 +82,20 @@ def verify_history(arc, root, name, mask, geometry='Rectangle', operators=None, 
         assert strength[29] == 'OK' and strength[51] == status
     if status == 'OK':
         comment = report if strength is None else strength[1]
-        assert 'Пик ветви; предел деформации бетона при сжатии.' in comment
-        assert .99 <= checked['concrete'] <= 1.
-        assert checked['concrete'] >= max(checked['hoop'], checked['longitudinal'])
+        if refined_drop:
+            assert search_seconds == 120 and 'спадом lambda на 5%' in report
+            measured = re.search(r'Уточнено правое плечо lambda ([\d.E+-]+) с погрешностью ([\d.E+-]+)\. '
+                                 r'Нижняя опора (\d+) даёт границу ([\d.E+-]+)\.', report)
+            assert measured
+            right, radius, support_point, left = (float(value) for value in measured.groups())
+            assert 0. < right + radius <= .95 * left <= .95 * maximum
+            if witness is not None:
+                np.testing.assert_allclose([right, radius, support_point, left],
+                                           [reached, error, support, load - support_error], atol=1.e-10, rtol=0.)
+        else:
+            assert 'Пик ветви; предел деформации бетона при сжатии.' in comment
+            assert .99 <= checked['concrete'] <= 1.
+            assert checked['concrete'] >= max(checked['hoop'], checked['longitudinal'])
         if strength is not None:
             np.testing.assert_allclose(strength[37], maximum, atol=1.e-10, rtol=0.)
             loads = [force * maximum if mask & (1 << component) else force
@@ -532,6 +566,131 @@ def verify_pointed_fast_reserve(arc, root):
             assert re.search(r'Неопределённости равновесий [\d.]+ и 51\.525184', report)
 
 
+def verify_pointed_closer_material(arc, root):
+    """Проверяет равновесия и отсутствие дорогой широкой пробы в том же физическом переходе."""
+    name = 'CorePointed59PeakCloserMaterial20261220'
+    operators = root / 'Singles/PointedSection/full/Tplus'
+    states, status, _, _ = verify_history(arc, root, name, 59, 'PointedSection', operators, 120)
+    assert status == 'TimeOut' and len(states) == 51
+    case = root / 'Runs' / name
+    profile = root / 'Runs/CorePointed59PeakProfile20261220'
+    native = GUIDE['read'](case / 'NativeRun.json')
+    assert native['PreferCloserMaterialOnContraction']
+    assert native['SourceSHA256'] == GUIDE['read'](profile / 'NativeRun.json')['SourceSHA256']
+    complete = HOLLOW['WINDOW']['read_field_trace'](root / 'Runs/PointedSectionStock/TestAcceptedBranch.bin')
+    assert states.tobytes() == complete[:len(states)].tobytes()
+    stock, closer = [np.loadtxt(run / 'TestFieldCorrection.tsv', ndmin=2) for run in (profile, case)]
+    stock, closer = [rows[rows[:, 0] == 40.] for rows in (stock, closer)]
+    assert len(stock) == 7 and len(closer) == 6 and stock[5, 6] == 0.
+    np.testing.assert_array_equal(stock[[0, 1, 2, 3, 4, 6], :7], closer[:, :7])
+    for run, counts in ((profile, [159, 526]), (case, [89, 321])):
+        counters = (run / 'TestStockCounters.tsv').read_text(encoding='ascii')
+        first, last = re.findall(r'^(?:40|41)\t.*matrix_calls=(\d+);.*residual_calls=(\d+);', counters, re.MULTILINE)
+        np.testing.assert_array_equal(np.array(last, dtype=int) - np.array(first, dtype=int), counts)
+
+
+def verify_pointed_early_material(arc, root):
+    """Сверяет продвижение без двух широких проб после замедления на растущей ветви."""
+    name = 'CorePointed59PeakEarlyMaterial20261220'
+    operators = root / 'Singles/PointedSection/full/Tplus'
+    states, status, _, _ = verify_history(arc, root, name, 59, 'PointedSection', operators, 120)
+    assert status == 'TimeOut' and len(states) == 52
+    case = root / 'Runs' / name
+    profile = root / 'Runs/CorePointed59PeakProfile20261220'
+    native = GUIDE['read'](case / 'NativeRun.json')
+    assert native['PreferCloserMaterialOnContraction'] and native['AdvanceNearbyMaterialOnSlowdown']
+    assert native['SourceSHA256'] == GUIDE['read'](profile / 'NativeRun.json')['SourceSHA256']
+    complete = HOLLOW['WINDOW']['read_field_trace'](root / 'Runs/PointedSectionStock/TestAcceptedBranch.bin')
+    assert states.tobytes() == complete[:len(states)].tobytes()
+    stock, early = [np.loadtxt(run / 'TestFieldCorrection.tsv', ndmin=2) for run in (profile, case)]
+    for index, count in ((39, 5), (40, 7)):
+        longer, shorter = [rows[rows[:, 0] == index] for rows in (stock, early)]
+        assert len(longer) == count and len(shorter) == 3
+        assert np.all(longer[2:-1, 6] == 0.)
+        np.testing.assert_array_equal(longer[[0, 1, -1], :7], shorter[:, :7])
+
+
+def verify_pointed_turn_material(arc, root):
+    """Проверяет завершение в срок, неизменную ветвь и уточнённое правое равновесие."""
+    name = 'CorePointed59PeakTurnMaterial20261220'
+    operators = root / 'Singles/PointedSection/full/Tplus'
+    states, status, _, _ = verify_history(arc, root, name, 59, 'PointedSection', operators, 120, refined_drop=True)
+    case = root / 'Runs' / name
+    native = GUIDE['read'](case / 'NativeRun.json')
+    assert status == 'OK' and len(states) == 52
+    assert native['AdvanceNearbyMaterialAtFirstDecline'] and native['CaptureRefinedDropField']
+    assert native['CapacityFieldElements'] == native['StrengthFieldElements']
+    assert len(set(native['CapacityFieldElements'])) == len(native['CapacityFieldElements']) == 326
+    full = root / 'Runs/CoreAngleControlPointed59Native_20261220'
+    complete = HOLLOW['WINDOW']['read_field_trace'](full / 'TestAcceptedBranch.bin')
+    assert states.tobytes() == complete[:len(states)].tobytes()
+    np.testing.assert_array_equal(native['Strength'][37:44], GUIDE['read'](full / 'NativeRun.json')['Strength'][37:44])
+    with ZipFile('tests/fixtures/CoupledStandardSlidingContraction20261219.zip') as archive:
+        prior = archive.read('PointedSlidingCold20261219/Cases/peak-59-1/TestCondensedAutoDrop.bin')
+    current = (case / 'TestRefinedDropField.bin').read_bytes()
+    assert current[8:24] == prior[8:24] and current[40:] == prior[24:]
+    for label, expected in (('Profile', [439, 1460]), ('TurnMaterial', [290, 931])):
+        profile = root / 'Runs' / f'CorePointed59Peak{label}20261220' / 'TestStockCounters.tsv'
+        first, last = re.findall(r'^(?:39|44)\t.*matrix_calls=(\d+);.*residual_calls=(\d+);',
+                                 profile.read_text(encoding='ascii'), re.MULTILINE)
+        np.testing.assert_array_equal(np.array(last, dtype=int) - np.array(first, dtype=int), expected)
+    report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
+    duration = re.search(r'Расчётное время связанного сочетания: ([\d.]+) с из 120', report)
+    assert duration and 0. < float(duration[1]) < 120.
+
+    full_name = 'CorePointed59FullTurnMaterial20261220'
+    full_fields, status, material, _ = verify_history(arc, root, full_name, 59, 'PointedSection', operators)
+    assert status == 'OK' and full_fields.tobytes() == complete.tobytes()
+    np.testing.assert_allclose(material['concrete'], .996551926808489, atol=1.e-10, rtol=0.)
+    full_readback = GUIDE['read'](root / 'Runs' / full_name / 'NativeRun.json')
+    assert full_readback['AdvanceNearbyMaterialAtFirstDecline']
+    assert full_readback['CapacityFieldElements'] == native['CapacityFieldElements']
+    np.testing.assert_array_equal(full_readback['Strength'][37:44], native['Strength'][37:44])
+
+    measured_name = 'CorePointed59PeakMeasuredMaterial20261220'
+    measured_fields, status, _, _ = verify_history(arc, root, measured_name, 59, 'PointedSection', operators, 120,
+                                                   refined_drop=True)
+    measured_case = root / 'Runs' / measured_name
+    measured = GUIDE['read'](measured_case / 'NativeRun.json')
+    assert status == 'OK' and measured_fields.tobytes() == states.tobytes()
+    assert measured['RequireMeasuredMaterialStepScale']
+    assert measured['CapacityFieldElements'] == native['CapacityFieldElements']
+    np.testing.assert_array_equal(measured['Strength'][37:44], native['Strength'][37:44])
+    assert (measured_case / 'TestRefinedDropField.bin').read_bytes() == current
+
+
+def verify_circle_turn_material(arc, root):
+    """Сверяет появление и устранение двух лишних проб на круглом сечении."""
+    name = 'CoreCircle49PeakTurnMaterial20261220'
+    operators = root / 'Singles/Circle/full/Tplus'
+    states, status, _, _ = verify_history(arc, root, name, 49, 'Circle', operators, 120)
+    assert status == 'OK' and len(states) == 60
+    case = root / 'Runs' / name
+    profile = root / 'Runs/CircleFastStock'
+    assert states.tobytes() == HOLLOW['WINDOW']['read_field_trace'](profile / 'TestAcceptedBranch.bin').tobytes()
+    native = GUIDE['read'](case / 'NativeRun.json')
+    assert native['SourceSHA256'] == GUIDE['read'](profile / 'NativeRun.json')['SourceSHA256']
+    assert native['AdvanceNearbyMaterialAtFirstDecline']
+    assert native['CapacityFieldElements'] == native['StrengthFieldElements']
+    assert len(set(native['CapacityFieldElements'])) == len(native['CapacityFieldElements']) == 466
+    stock, early = [np.loadtxt(run / 'TestFieldCorrection.tsv', ndmin=2) for run in (profile, case)]
+    stock, early = [rows[rows[:, 0] == 42.] for rows in (stock, early)]
+    assert len(stock) == 5 and len(early) == 7
+    assert np.all(early[2:4, 6] == 0.) and np.all(early[2:4, 12] > 0.)
+    np.testing.assert_array_equal(stock[:, :7], early[[0, 1, 4, 5, 6], :7])
+
+    measured_name = 'CoreCircle49PeakMeasuredMaterialAfterDisk20261220'
+    measured_fields, status, _, _ = verify_history(arc, root, measured_name, 49, 'Circle', operators, 120)
+    measured_case = root / 'Runs' / measured_name
+    measured = GUIDE['read'](measured_case / 'NativeRun.json')
+    assert status == 'OK' and measured_fields.tobytes() == states.tobytes()
+    assert measured['RequireMeasuredMaterialStepScale']
+    assert measured['CapacityFieldElements'] == native['CapacityFieldElements']
+    np.testing.assert_array_equal(measured['Strength'][37:44], native['Strength'][37:44])
+    measured_probes = np.loadtxt(measured_case / 'TestFieldCorrection.tsv', ndmin=2)
+    np.testing.assert_array_equal(measured_probes[measured_probes[:, 0] == 42., :7], stock[:, :7])
+
+
 def verify_annulus_controls(root):
     """Сверяет предельные усилия кольца с контрольной книгой и поля обоих режимов между собой."""
     full_trace = None
@@ -635,6 +794,10 @@ def main():
         verify_current_geometry_control(arc, root, 'CoreAngleControlPointed59Native_20261220', 'PointedSection', 59,
                                         'PointedSectionStock', 326, .999181473134496)
         verify_pointed_fast_reserve(arc, root)
+        verify_pointed_closer_material(arc, root)
+        verify_pointed_early_material(arc, root)
+        verify_pointed_turn_material(arc, root)
+        verify_circle_turn_material(arc, root)
         verify_annulus_controls(root)
 
 
