@@ -10113,7 +10113,8 @@ End Sub
 ' Пробует рост сжатия после поворота поля. Полные равновесие, пределы и история проверяются перед принятием.
 Friend Function TryCompressionAdvanceTrial(ByRef base() As Double, ByRef direction() As Double, ByRef previous() As Double, _
         ByVal last As Double, ByVal prior As Double, ByVal width As Double, ByVal absolute As Double, ByVal relative As Double, _
-        ByRef field() As Double, ByRef factor As Double, ByVal guard As Boolean) As Boolean
+        ByRef field() As Double, ByRef factor As Double, ByVal guard As Boolean, _
+        ByVal withBackbone As Boolean, ByRef backboneAvailable As Boolean) As Boolean
     If mHybridActive Or Not mUseSpatialHistory Or width <= 0# Or WallTimeExpired Then Exit Function
     If Not HasPrincipalBoundaries Then Exit Function
     Dim material As CCoupledFieldMaterialControl, previousUse As Double, limit As Double, kind As ECoupledPhysicalLimitKind
@@ -10207,6 +10208,7 @@ Friend Function TryCompressionAdvanceTrial(ByRef base() As Double, ByRef directi
         ratio = (score - nextScore) / gain
         count = 4
         If guard And ratio < 0.1 Then
+            backboneAvailable = True ' Та же принятая история допускает отдельную поправку с ограничениями участков диаграмм.
             If Not originCached Then
                 ReDim originStress(1 To 6, 1 To mSection.ConcretePointCount, -1 To 1)
                 ReDim originSpectrum(1 To 3, 1 To mSection.ConcretePointCount, -1 To 1)
@@ -10219,8 +10221,8 @@ Friend Function TryCompressionAdvanceTrial(ByRef base() As Double, ByRef directi
             For pass = 1 To 4
                 measuredOK = AppendCrossedPrincipalPlanes(x, trial, stepSize, planes, bounds, count, touched, _
                     originStress, originSpectrum, originRead)
-                ' Если знаковых строк недостаточно, добавляем переходы между ветвями диаграмм.
-                If Not measuredOK Or pass > 1 Then
+                ' В резервной пробе дополняем знаковые строки границами участков диаграмм.
+                If withBackbone And (Not measuredOK Or pass > 1) Then
                     If AppendCrossedBackbonePlanes(x, trial, stepSize, planes, bounds, count, backboneTouched) Then measuredOK = True
                 End If
                 If Not measuredOK Then Exit For

@@ -1,6 +1,7 @@
 """ДЛЯ ТЕСТОВ. Сверяет холодный поиск до и после добавления границ диаграмм ASD."""
 
 from pathlib import Path
+import re
 from runpy import run_path
 from tempfile import TemporaryDirectory
 
@@ -14,7 +15,8 @@ GUIDE, NATIVE = (WIDTH[key] for key in ('GUIDE', 'NATIVE'))
 ARCHIVE = Path('tests/fixtures/CoupledStandardNativeReserveLinearization20261220.zip')
 
 
-def read_case(pilot, mode, geometry, expected_geometry):
+def read_case(pilot, mode, geometry, expected_geometry, *, mask=59, shape='PointedSection',
+              ending='деформации бетона при сжатии'):
     """Проверяет параметры и статус из сохранённой книги и читает график нагрузки."""
     row, = [item for item in GUIDE['read'](pilot / 'Cases/Latest.json') if item['mode'] == mode]
     case = pilot / 'Cases' / row['folder']
@@ -22,7 +24,7 @@ def read_case(pilot, mode, geometry, expected_geometry):
     build = GUIDE['read'](pilot / 'docs/regression/CodeUpdate.json')
     assert build['Compiled'] and not build['ProductionChanged'] and len(build['Modules']) == 11
     assert raw['source'].lower() == build['WorkbookSHA256'].lower()
-    assert raw['mask'] == row['mask'] == 59 and raw['geometryFixture'] == 'PointedSection'
+    assert raw['mask'] == row['mask'] == mask and raw['geometryFixture'] == shape
     assert raw['searchSeconds'] == row['budget'] == (240 if mode == 'full' else 120)
     assert raw['full'] == (mode == 'full') and raw['dropPercent'] == (None if raw['full'] else 5)
     assert raw['compressionLimit'] == .0035 and raw['steelLimits'] == [.025] * 4
@@ -36,8 +38,18 @@ def read_case(pilot, mode, geometry, expected_geometry):
     report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
     if row['confirmed']:
         assert 0. < row['seconds'] <= row['budget'] and row['factor'] == peak == strength[37]
-        assert 'Пик ветви; предел деформации бетона при сжатии.' in report
-        expected = np.asarray(raw['loadsAtPoint']) * [peak, peak, 1., peak, peak, peak]
+        if ending is not None:
+            assert f'Пик ветви; предел {ending}.' in report
+        else:
+            assert 'Первый пик; подтверждён спад 5%.' in report and mode == 'peak'
+            bound = re.search(r'После пика ([\d.E+-]+) достигнуто ([\d.E+-]+)\. '
+                              r'Неопределённости равновесий ([\d.E+-]+) и ([\d.E+-]+)\.', report)
+            assert bound
+            left, right, left_error, right_error = map(float, bound.groups())
+            np.testing.assert_allclose([left, right], [peak, curve[-1, 1]], rtol=0., atol=1.e-10)
+            assert left_error >= 0. and right_error >= 0. and right + right_error <= .95 * (left - left_error)
+        expected = np.asarray(raw['loadsAtPoint']) * [peak if mask & (1 << component) else 1.
+                                                      for component in range(6)]
         np.testing.assert_allclose(strength[38:44], expected, atol=1.e-9, rtol=0.)
     else:
         assert row['status'] == 'TimeOut' and strength[37:44] == [None] * 7 and strength[50] in (None, '')

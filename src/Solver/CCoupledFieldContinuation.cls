@@ -229,14 +229,15 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim lastLength As Double, desiredCoordinate As Double, tangentPhase() As Double, priorAccepted() As Double, predictionPasses As Long, predictionChange As Double, probeFraction As Double, priorDistance As Double
     Dim tangentForecast() As Double, tangentGuess As Double, tangentStep As Double, tangentTarget As Double
     Dim tangentOrigin As Double, tangentRevision As Long, stepScale As Double
+    Dim backboneAvailable As Boolean
     mLastTrialAboveMaximum = False
     If mCompressionAdvanceActive Then
         mPostTurnPhaseWidth = PostTurnPhaseWidth(factor)
         If mPostTurnPhaseWidth = 0# Then
-            If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function
+            If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then AdvanceField = True: Exit Function
         Else
             ' Подтверждённое продолжение спада или приближение к пределу сохраняет текущую ветвь.
-            If TryAdvanceCompression(factor, True) Then
+            If TryAdvanceCompression(factor, True, backboneAvailable) Then
                 mPostTurnPhaseWidth = 0#: AdvanceField = True: Exit Function
             End If
         End If
@@ -630,7 +631,7 @@ InspectSolvedTrial:
                     If material Is Nothing And previousFraction = 1# And factor < mPeak And factor > previousLoad And _
                             found < factor - mPolicy.PeakTolerance(factor) And use < bandFloor Then
                         If IsCompressionAdvanceTurn(field, moved, h) Then
-                            If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function
+                            If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then AdvanceField = True: Exit Function
                             If mBudget.IsExpired Then Exit Function
                             If Not mSolver.TryRestoreControlledTrial(mOffset, mDirection, phase, desiredCoordinate, found, field, mAbsolute, mRelative) Then GoTo RejectTrial
                         End If
@@ -639,7 +640,7 @@ InspectSolvedTrial:
                     If material Is Nothing And mDesignIndex > 0 And previousFraction = 1# And factor > previousLoad And _
                             found < factor - mPolicy.PeakTolerance(factor) And priorDistance > 0# And use < bandFloor Then
                         If IsAbruptFieldTurn(priorAccepted, anchor, field, moved, priorDistance) Then
-                            If TryAdvanceCompression(factor) Then AdvanceField = True: Exit Function
+                            If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then AdvanceField = True: Exit Function
                             If Not TryResolveFieldTurn(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found, field) Then GoTo RejectTrial
                             mSolver.CopyTrial field, mActual
                             use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
@@ -760,6 +761,8 @@ NextCut:
         Next attempt
 NextSweep:
     Next sweep
+    ' Ограничения участков диаграмм применяем как резерв после штатных направлений и ширин на той же принятой истории.
+    If backboneAvailable And Not mBudget.IsExpired Then AdvanceField = TryAdvanceCompression(factor, backboneOnly:=True)
 End Function
 
 ' Считает пробу вперёд от принятой истории, поскольку обратный ход может пересечь другую ветвь материала.
@@ -1771,7 +1774,8 @@ End Function
 
 ' Продолжает фазовый шаг с ростом сжатия. Приёмку ограничивают полное равновесие, направление и пределы материалов.
 ' Перед сменой фазы проверяет только номинальную ширину шага.
-Private Function TryAdvanceCompression(ByRef factor As Double, Optional ByVal recheckTurn As Boolean = False) As Boolean
+Private Function TryAdvanceCompression(ByRef factor As Double, Optional ByVal recheckTurn As Boolean = False, _
+        Optional ByRef backboneAvailable As Boolean = False, Optional ByVal backboneOnly As Boolean = False) As Boolean
     Dim previous() As Double, anchor() As Double, trial() As Double, prior As Double, fraction As Double
     Dim last As Double, moved As Double, advance As Double, width As Double, nextFactor As Double
     Dim attempted As Long, ok As Boolean, use As Double, station As Long
@@ -1789,6 +1793,7 @@ Private Function TryAdvanceCompression(ByRef factor As Double, Optional ByVal re
     If mCompressionSignPlanes Then first = 4
     earlyGuard = (mCompressionAdvanceActive And Not mCompressionSignPlanes And factor < prior)
     lastAttempt = 6
+    If backboneOnly Then first = 4: earlyGuard = False
     If recheckTurn Then
         lastAttempt = first
         anchorUse = mSolver.GoverningMaterialUse(True)
@@ -1809,7 +1814,8 @@ Private Function TryAdvanceCompression(ByRef factor As Double, Optional ByVal re
         End If
         nextFactor = 0#: use = 0#: advance = 0#: moved = 0#: done = False
         mSolver.DiscardStep
-        ok = mSolver.TryCompressionAdvanceTrial(mOffset, mDirection, previous, factor, prior, width, mAbsolute, mRelative, trial, nextFactor, guard)
+        ok = mSolver.TryCompressionAdvanceTrial(mOffset, mDirection, previous, factor, prior, width, mAbsolute, mRelative, _
+            trial, nextFactor, guard, backboneOnly, backboneAvailable)
         If ok Then
             moved = mSolver.SpatialFieldDistance(anchor, trial)
             use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=station)

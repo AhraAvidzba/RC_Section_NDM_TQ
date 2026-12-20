@@ -4,6 +4,7 @@ param([Parameter(Mandatory)][string]$Destination,
       [switch]$UpdateMaterials,
       [ValidateSet('Reuse','Verify')][string]$ReserveLinearization,
       [switch]$BackboneFallback,
+      [switch]$NormalizeFirstPostTarget,
       [ValidateSet('Circle','PointedSection','Rectangle','HollowRectangle','CompositeRectangles')][string]$Geometry,
       [ValidateRange(1,63)][int]$Mask,
       [ValidateSet('full','peak','both')][string]$Mode = 'full')
@@ -48,6 +49,10 @@ if ($BackboneFallback) {
         -Continuation $sources.CCoupledFieldContinuation -Newton $sources.CCoupledNewtonSolver
     $sources.CCoupledFieldContinuation = $probe.Continuation
     $sources.CCoupledNewtonSolver = $probe.Newton
+}
+if ($NormalizeFirstPostTarget) {
+    $sources.CCoupledSectionAnalysis = & (Join-Path $PSScriptRoot 'Add-NormalizedPostTargetStart.ps1') `
+        -Source $sources.CCoupledSectionAnalysis
 }
 foreach ($directory in 'docs/regression','src','tests','tools/build_workbook','workbook/output','Temp') {
     [void](New-Item -ItemType Directory -Path (Join-Path $target $directory))
