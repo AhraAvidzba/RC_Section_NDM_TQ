@@ -21,6 +21,11 @@ $Source = Replace-SingleFragment $Source $site @'
         acceptedTrace, progress, normalizeInitialStep:=testNormalizeFirst, AcceptedFields:=originalFields, _
         relativeLambdaTolerance:=relativeLambdaTolerance, _
 '@
+if ($Source.Contains('selectTargetDeparture:=True, normalizedDeparture:=normalizedDeparture)')) {
+    # В сборке с автоматическим выбором опыт принудительно задаёт нормированный старт и сохраняет действующий повтор.
+    return Replace-SingleFragment $Source 'selectTargetDeparture:=True, normalizedDeparture:=normalizedDeparture)' `
+        'selectTargetDeparture:=False, normalizedDeparture:=normalizedDeparture)'
+}
 $site = '        repeatedTrace, progress, Not useAcceptedSeeds And Not provisionalPeakOutgrown, repeatedFields, relativeLambdaTolerance, _'
 $Source = Replace-SingleFragment $Source $site @'
         repeatedTrace, progress, Not useAcceptedSeeds And Not provisionalPeakOutgrown And Not (testNormalizeFirst And postTargetRetry), _

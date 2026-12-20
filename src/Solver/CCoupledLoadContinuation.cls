@@ -30,6 +30,7 @@ Private mPreviousLambda As Double
 Private mPreferDeformationOnStall As Boolean
 Private mPreferDeformationAfterInitial As Boolean
 Private mNormalizedInitialStep As Boolean
+Private mTargetDepartureDetails As String ' Причина выбора первого шага после подтверждённого заданного НДС.
 Private mExactTargetRecovery As String ' Способ подтверждения точной конечной нагрузки после численного отказа.
 Private mSecantFailure As String ' Причина отказа прогноза для диагностики всей запрошенной ветви.
 Private mTwistGuideDetails As String ' Исход вспомогательной пробы, которая не входит в принятую историю.
@@ -81,6 +82,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mAbsoluteTolerance = absoluteTolerance: mRelativeTolerance = relativeTolerance
     mOffsetFraction = 0#: mLambda = 0#: mPreviousLambda = -1#: mHasAccepted = False
     mPreferDeformationOnStall = False: mPreferDeformationAfterInitial = False: mNormalizedInitialStep = False
+    mTargetDepartureDetails = vbNullString
     Set mReinforcement = Nothing: Set mDirectSteel = Nothing
     mHasMaterialLimit = False: mMaterialLimitOnOffset = False
     mMaterialLimitPoint = 0: mMaterialLimitKind = cplNone
@@ -223,19 +225,35 @@ Friend Property Get HasTargetCheckpoint() As Boolean
     HasTargetCheckpoint = (mNextIncrement > 0# And mLambda = 1# And mOffsetFraction = 1#)
 End Property
 
-' Возобновляет силовой участок один раз, без обнуления истории и повторной приёмки цели.
-Friend Sub ContinueAfterTarget(Optional ByVal fieldStart As Double = 0#)
+' Возобновляет силовой участок на принятой истории. При повороте более 45° строит новую секущую по одному нормированному шагу.
+Friend Sub ContinueAfterTarget(Optional ByVal fieldStart As Double = 0#, Optional ByVal directionLimitedStart As Double = 0#)
     If Not HasTargetCheckpoint Then Err.Raise 5, "CCoupledLoadContinuation", "Нет принятой точки для продолжения поиска."
     Dim increment As Double: increment = mNextIncrement
     mNextIncrement = 0#
+    If directionLimitedStart > 0# And mHasOffset Then
+        Dim turnCosine As Double: turnCosine = mSolver.TargetLoadTurnCosine(mOffset, mDirection)
+        If turnCosine < Sqr(0.5) Then fieldStart = directionLimitedStart
+        mTargetDepartureDetails = "Косинус поворота нагрузки при lambda = 1: " & CStr(turnCosine) & "."
+    End If
     If fieldStart > 0# Then
         ' Секущая начинается с полностью приложенной нагрузки и одного шага вдоль выбранного пути.
         increment = mSolver.InitialVariableIncrement(mDirection, LowerOf(increment, fieldStart))
         mPreferDeformationAfterInitial = True
         mNormalizedInitialStep = True
+        mTargetDepartureDetails = mTargetDepartureDetails & " Нормированный начальный силовой интервал: " & CStr(increment) & "."
     End If
     FollowCapacitySteps increment, mResumeMaximum, False
 End Sub
+
+' Показывает, какой вид первой силовой пары использован, чтобы независимый повтор мог проверить другой старт.
+Friend Property Get NormalizedDeparture() As Boolean
+    NormalizedDeparture = mNormalizedInitialStep
+End Property
+
+' Возвращает измерение поворота и фактически выбранный силовой интервал для пошагового отчёта.
+Friend Property Get TargetDepartureDetails() As String
+    TargetDepartureDetails = Trim$(mTargetDepartureDetails)
+End Property
 
 ' Начинает деформационный поиск от конца подтверждённой силовой ветви
 ' после численного отказа. Техническая конечная граница уже является исходом.

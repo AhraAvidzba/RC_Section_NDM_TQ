@@ -90,7 +90,9 @@ Private Type TForceTangent
     Matrix() As Double
 End Type
 Private mForceCache(1 To 48) As TForceTangent
+Private mForceResidualCache(1 To 48) As TForceTangent ' Кэш невязок хранится отдельно, чтобы не вытеснять касательные.
 Private mForceRevision As Long, mForceCount As Long, mForceNext As Long
+Private mForceResidualCount As Long, mForceResidualNext As Long
 Private mTestForceHits As Long, mTestForceReads As Long
 
 Private Type TYieldStation
@@ -260,6 +262,7 @@ Friend Sub Initialize(ByVal section As CCoupledElasticState, ByVal response As I
         Err.Raise 5, "CCoupledNewtonSolver", "Геометрические операторы связанного сечения не подготовлены."
     mGaugeStart = mDegreeCount - GAUGE_COUNT + 1
     mForceCount = 0: mForceNext = 0
+    mForceResidualCount = 0: mForceResidualNext = 0
     mTestForceHits = 0: mTestForceReads = 0
     Set mSection = section: Set mFieldMetric = Nothing: Set mResponse = response: Set mTensionEquation = Nothing
     Erase mSpatialTensionEquation
@@ -4260,38 +4263,57 @@ Failed:
     Err.Raise number, origin, reason
 End Function
 
-' При смене фазового условия силовые уравнения могут совпадать. Проверяем каждую
-' координату поля, реакции и внешние усилия на той же принятой истории без округления.
-Private Function TryForceTangent(ByRef field() As Double) As Boolean
-    mTestForceReads = mTestForceReads + 1
+' При смене фазового условия силовая сборка может совпадать. Ключ включает принятую ревизию, все координаты и внешние усилия.
+Private Function TryForceEquations(ByRef field() As Double, ByVal withMatrix As Boolean) As Boolean
     If mForceRevision <> mAcceptedRevision Then
         mForceRevision = mAcceptedRevision: mForceCount = 0: mForceNext = 0
+        mForceResidualCount = 0: mForceResidualNext = 0
     End If
-    Dim i As Long, slot As Long
+    If withMatrix Then mTestForceReads = mTestForceReads + 1
+    Dim slot As Long
     For slot = 1 To mForceCount
-        With mForceCache(slot)
-            For i = 1 To mDegreeCount
-                If .Field(i) <> field(i) Or .External(i) <> mExternal(i) Then Exit For
-            Next i
-            If i > mDegreeCount Then
-                mResidual = .Residual: mTrialResultants = .Resultants: mMatrix = .Matrix
-                mMaterialPoint = 0: mFailureCode = sfcNone
-                mTestForceHits = mTestForceHits + 1
-                TryForceTangent = True
-                Exit Function
-            End If
-        End With
+        If RestoreForceEquations(mForceCache(slot), field, withMatrix) Then
+            If withMatrix Then mTestForceHits = mTestForceHits + 1
+            TryForceEquations = True
+            Exit Function
+        End If
+    Next slot
+    If withMatrix Then Exit Function
+    For slot = 1 To mForceResidualCount
+        If RestoreForceEquations(mForceResidualCache(slot), field, False) Then TryForceEquations = True: Exit Function
     Next slot
 End Function
 
-' Сохраняет копии до поворота касательной стали и нормирования столбцов.
-Private Sub SaveForceTangent(ByRef field() As Double)
-    mForceNext = 1 + (mForceNext Mod UBound(mForceCache))
-    With mForceCache(mForceNext)
-        .Field = field: .External = mExternal
-        .Residual = mResidual: .Resultants = mTrialResultants: .Matrix = mMatrix
-    End With
-    If mForceCount < mForceNext Then mForceCount = mForceNext
+' Сверяет координаты без округления и возвращает только запрошенную часть силовой сборки.
+Private Function RestoreForceEquations(ByRef saved As TForceTangent, ByRef field() As Double, ByVal withMatrix As Boolean) As Boolean
+    Dim degree As Long
+    For degree = 1 To mDegreeCount
+        If saved.Field(degree) <> field(degree) Or saved.External(degree) <> mExternal(degree) Then Exit Function
+    Next degree
+    mResidual = saved.Residual: mTrialResultants = saved.Resultants
+    If withMatrix Then mMatrix = saved.Matrix
+    mMaterialPoint = 0: mFailureCode = sfcNone
+    RestoreForceEquations = True
+End Function
+
+' Сохраняет читающую сборку до преобразования касательной и нормирования столбцов.
+Private Sub SaveForceEquations(ByRef field() As Double, ByVal withMatrix As Boolean)
+    If withMatrix Then
+        mForceNext = 1 + (mForceNext Mod UBound(mForceCache))
+        StoreForceEquations mForceCache(mForceNext), field, True
+        If mForceCount < mForceNext Then mForceCount = mForceNext
+    Else
+        mForceResidualNext = 1 + (mForceResidualNext Mod UBound(mForceResidualCache))
+        StoreForceEquations mForceResidualCache(mForceResidualNext), field, False
+        If mForceResidualCount < mForceResidualNext Then mForceResidualCount = mForceResidualNext
+    End If
+End Sub
+
+' Копирует входы и силовой отклик. Материальная история остаётся в решателе и никогда не восстанавливается из кэша сил.
+Private Sub StoreForceEquations(ByRef saved As TForceTangent, ByRef field() As Double, ByVal withMatrix As Boolean)
+    saved.Field = field: saved.External = mExternal
+    saved.Residual = mResidual: saved.Resultants = mTrialResultants
+    If withMatrix Then saved.Matrix = mMatrix
 End Sub
 
 ' Собирает невязку, шесть усилий и запрошенную касательную при неизменной принятой истории.
@@ -4302,11 +4324,12 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
     If forceEquationsOnly And recordTrial Then Err.Raise 5, "CCoupledNewtonSolver", "Силовая читающая проекция не может записывать неполную материальную историю."
     RequireWallTime
     mEvaluations = mEvaluations + 1
-    Dim readTangent As Boolean
-    readTangent = mCacheMaterialTrial And withMatrix And mUseSpatialHistory And forceEquationsOnly And Not recordTrial And _
-                  consistentBranch And refinedBranch And Not centeredProbe And Not useGradientTangent And Not mJointGradientBlend
-    If readTangent Then
-        If TryForceTangent(field) Then EvaluateCore = True: Exit Function
+    Dim readForceCache As Boolean
+    readForceCache = mCacheMaterialTrial And mUseSpatialHistory And forceEquationsOnly And Not recordTrial And _
+                     Not centeredProbe And Not useGradientTangent And Not mJointGradientBlend And _
+                     (Not withMatrix Or (consistentBranch And refinedBranch))
+    If readForceCache Then
+        If TryForceEquations(field, withMatrix) Then EvaluateCore = True: Exit Function
     End If
     mSection.StartEquations field, mExternal, mResidual, mMatrix, withMatrix
     Dim flatAssembly As Boolean
@@ -4368,7 +4391,7 @@ NextEquationPoint:
     If flatAssembly Then mSection.FinishSpatialFlatAssembly mMatrix
     RequireWallTime
     mMaterialPoint = 0
-    If readTangent Then SaveForceTangent field
+    If readForceCache Then SaveForceEquations field, withMatrix
     EvaluateCore = True
 End Function
 
@@ -5860,6 +5883,23 @@ Friend Function InitialVariableIncrement(ByRef direction() As Double, ByVal requ
     mSection.LoadEquations direction(1), direction(2), direction(3), direction(4), direction(5), direction(6), external
     For degree = 1 To mGaugeStart - 1: largest = GeomMax(largest, Abs(external(degree))): Next degree
     If largest > 0# Then InitialVariableIncrement = GeomMin(requested, mReferenceModulus * HYBRID_STRAIN_SCALE / largest)
+End Function
+
+' Сопоставляет входящее пропорциональное и исходящее переменное нагружение в масштабе уравнений равновесия.
+Friend Function TargetLoadTurnCosine(ByRef fixed() As Double, ByRef direction() As Double) As Double
+    Dim incoming() As Double, outgoing() As Double, degree As Long
+    mSection.LoadEquations fixed(1) + direction(1), fixed(2) + direction(2), fixed(3) + direction(3), _
+        fixed(4) + direction(4), fixed(5) + direction(5), fixed(6) + direction(6), incoming
+    mSection.LoadEquations direction(1), direction(2), direction(3), direction(4), direction(5), direction(6), outgoing
+    Dim product As Double, incomingSquare As Double, outgoingSquare As Double
+    For degree = 1 To mGaugeStart - 1
+        product = product + incoming(degree) * outgoing(degree)
+        incomingSquare = incomingSquare + incoming(degree) ^ 2
+        outgoingSquare = outgoingSquare + outgoing(degree) ^ 2
+    Next degree
+    TargetLoadTurnCosine = 1#
+    If incomingSquare > 0# And outgoingSquare > 0# Then _
+        TargetLoadTurnCosine = product / (Sqr(incomingSquare) * Sqr(outgoingSquare))
 End Function
 
 

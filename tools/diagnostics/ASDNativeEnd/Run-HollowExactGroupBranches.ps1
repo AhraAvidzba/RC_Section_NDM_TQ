@@ -3,11 +3,14 @@ param(
     [Parameter(Mandatory)][string]$DiagnosticSources,
     [Parameter(Mandatory)][string]$Plan,
     [Parameter(Mandatory)][string]$Output,
+    [ValidatePattern('^(full|peak)-(?:[1-9]|[1-5][0-9]|6[0-3])-[12]$')][string]$CaseName = 'full-34-1',
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
     [switch]$CoreWindowCorrection,
     [switch]$CoreWindowContinuation,
     [switch]$KeepStockPostTargetOrder,
+    [switch]$NormalizeCorePostTargetStart,
+    [switch]$ReadCapacityFields,
     [switch]$Combine,
     [switch]$CuttingPlanes,
     [switch]$ArcPlanes,
@@ -145,6 +148,9 @@ if ($KeepStockPostTargetOrder -and !$CoreWindowContinuation) {
 if ($KeepStockPostTargetOrder -and ($PreferRecentStockWidth -or $ReuseStockResidual)) {
     throw 'Штатный холодный поиск не использует экспериментальный порядок ширин и кэш невязки.'
 }
+if ($NormalizeCorePostTargetStart -and !$KeepStockPostTargetOrder) {
+    throw 'В отдельном опыте нормированный старт проверяется с остальными штатными модулями.'
+}
 if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter') -and !$ReturnToStockOnWindowFailure) {
     throw 'Принудительный отказ проверяет возврат к штатным пробам.'
 }
@@ -173,7 +179,7 @@ $Plan = (Resolve-Path -LiteralPath $Plan).Path
 if (Test-Path -LiteralPath $Output) { throw 'Для опыта нужен новый каталог.' }
 $Output = [IO.Directory]::CreateDirectory($Output).FullName
 $packetDirectory = [IO.Directory]::CreateDirectory((Join-Path $Output 'docs/regression')).FullName
-$case = [IO.Directory]::CreateDirectory((Join-Path $Output 'Cases/full-34-1')).FullName
+$case = [IO.Directory]::CreateDirectory((Join-Path $Output ('Cases/' + $CaseName))).FullName
 $packetNames = @('CondensedPrefix.bin')
 if ($ColdWindowHandoff) { $packetNames = @() }
 elseif ($TerminalWitness) { $packetNames += 'MaterialEndWitness.bin' }
@@ -241,7 +247,7 @@ if ($UseCurrentColdPhaseCore) {
         -CurrentNewton (Read-Code (Join-Path $root 'src/Solver/CCoupledNewtonSolver.cls'))
     $codes['CCoupledFieldContinuation'] = $merged.Continuation
     $codes['CCoupledNewtonSolver'] = $merged.Newton
-    if (!$KeepStockPostTargetOrder) {
+    if (!$KeepStockPostTargetOrder -or $NormalizeCorePostTargetStart) {
         $codes['CCoupledSectionAnalysis'] = & (Join-Path $PSScriptRoot 'Add-NormalizedPostTargetStart.ps1') `
             -Source $codes['CCoupledSectionAnalysis']
     }
@@ -934,6 +940,7 @@ try {
         NativeWindowEntry = [bool]$CoreWindowCorrection
         CoreWindowContinuation = [bool]$CoreWindowContinuation
         KeepStockPostTargetOrder = [bool]$KeepStockPostTargetOrder
+        NormalizeCorePostTargetStart = [bool]$NormalizeCorePostTargetStart
         WindowMinimaxBasisCheck = $basisCheck
         ReturnToStockOnWindowFailure = [bool]$ReturnToStockOnWindowFailure
         RejectWindowCandidateAfter = if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 }
@@ -973,6 +980,23 @@ try {
                 if ($range) {
                     $result = $range.Cells.Item(1,1).Resize(1,55).Value2
                     $passport['Strength'] = @(for ($i = 1; $i -le 55; $i++) { $result.GetValue(1, $i) })
+                    if ($ReadCapacityFields) {
+                        $fieldAnchor = $names.Item('rngNDMCoupledFields').RefersToRange.Cells.Item(1,1)
+                        $capacityElements = [System.Collections.Generic.List[string]]::new()
+                        $directElements = [System.Collections.Generic.List[string]]::new()
+                        if ($null -ne $fieldAnchor.Offset(1,0).Value2) {
+                            $lastFieldRow = $fieldAnchor.End(-4121).Row # xlDown до конца непрерывного столбца RunID.
+                            $values = $fieldAnchor.Resize($lastFieldRow - $fieldAnchor.Row + 1, 10).Value2
+                            for ($fieldRow = 2; $fieldRow -le $values.GetUpperBound(0); $fieldRow++) {
+                                $state = $values.GetValue($fieldRow,4)
+                                $element = $values.GetValue($fieldRow,5)
+                                if ($state -eq 'CapacityState') { $capacityElements.Add($element) }
+                                if ($state -eq 'StrengthState') { $directElements.Add($element) }
+                            }
+                        }
+                        $passport['CapacityFieldElements'] = $capacityElements.ToArray()
+                        $passport['StrengthFieldElements'] = $directElements.ToArray()
+                    }
                 } elseif (Test-CompletedCalculation $case) {
                     $readbackError = 'StrengthSummaryUnavailable'
                 } else {

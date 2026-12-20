@@ -277,6 +277,10 @@ def verify_hollow_arc_order(arc, initial, reference, pilot, comparison):
         verify_adaptive_window(arc, state, pilot, comparison, variant, core_projection, core_window)
 
     verify_hollow_stock_start(arc, initial, reference, pilot)
+    verify_hollow_normalized_start(arc, initial, reference, pilot, comparison)
+    verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreAngleStart', 'TimeOut', 88)
+    verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreAngleCache', 'OK', 89)
+    verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreAngleOutput', 'OK', 89)
     original = pilot / 'HollowColdCurrentWindowRetained20261220' / 'Cases/full-34-1/TestWindowPhaseMethod.tsv'
     trace = original.read_text(encoding='cp1251')
     assert re.findall(r'^(?:49|65)\t[^\r\n]*?геометрией дуги; проб (\d+);', trace, re.MULTILINE) == ['178', '180']
@@ -356,6 +360,84 @@ def verify_hollow_stock_start(arc, initial, reference, pilot):
     print(f'Штатный начальный шаг. TimeOut, проверено {len(states)} полей, максимум λ = {max(states[:, 1]):.9f}.')
 
 
+def verify_hollow_normalized_start(arc, initial, reference, pilot, comparison):
+    """Проверяет изолированное воздействие начального шага на выбор ветви полого сечения."""
+    label = 'HollowColdCurrentWindowCoreNormalizedOnly20261220'
+    case = pilot / label / 'Cases/full-34-1'
+    passport = GUIDE['read'](case / 'NativeRun.json')
+    assert passport['NormalizeCorePostTargetStart'] and passport['CoreWindowContinuation']
+    assert not passport['PreferRecentStockWidth'] and not passport['ReuseStockResidual']
+    state = arc['original_history'](initial, reference, 48)
+    fields, rows, status = HOLLOW['WINDOW']['verify_vba_case'](
+        arc, state, pilot, label, 48, 240, cold=True, ending_material=('растяжения хомута', 'hoop'))
+    assert status == 'TimeOut' and len(fields) == 80
+    np.testing.assert_array_equal(fields[:68], comparison[:68])
+    np.testing.assert_allclose([max(fields[:, 1]), rows[-1, 6]], [137.575861186031, .743288647034766],
+                               atol=1.e-10, rtol=0.)
+    section, _, _, offset, direction, _, _ = state
+    incoming, outgoing = (offset + direction) / section.scale, direction / section.scale
+    cosine = incoming @ outgoing / (np.linalg.norm(incoming) * np.linalg.norm(outgoing))
+    np.testing.assert_allclose(cosine, .159968454, atol=1.e-9, rtol=0.)
+
+
+def verify_hollow_angle_start(arc, initial, reference, pilot, comparison, variant, expected_status, count):
+    """Подтверждает направление, принятое поле и достигнутый статус при автоматическом выборе стартового шага."""
+    label = f'HollowColdCurrentWindow{variant}20261220'
+    case = pilot / label / 'Cases/full-34-1'
+    passport = GUIDE['read'](case / 'NativeRun.json')
+    assert passport['KeepStockPostTargetOrder'] and not passport['NormalizeCorePostTargetStart']
+    assert not passport['PreferRecentStockWidth'] and not passport['ReuseStockResidual']
+    raw_report = (case / 'RC_Section_NDM_execution_report.txt').read_bytes()
+    report = raw_report.decode('utf-16' if raw_report.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
+    start = re.search(r'Косинус поворота нагрузки при lambda = 1: ([\d.E+-]+)\. '
+                      r'Нормированный начальный силовой интервал: ([\d.E+-]+)\.', report)
+    assert start is not None
+    state = arc['original_history'](initial, reference, 48)
+    section, _, _, offset, direction, _, _ = state
+    incoming, outgoing = (offset + direction) / section.scale, direction / section.scale
+    cosine = incoming @ outgoing / (np.linalg.norm(incoming) * np.linalg.norm(outgoing))
+    np.testing.assert_allclose([float(start[1]), float(start[2])], [cosine, .1], atol=1.e-12, rtol=0.)
+    fields, rows, status = HOLLOW['WINDOW']['verify_vba_case'](
+        arc, state, pilot, label, 48, 240, cold=True, ending_material=('растяжения хомута', 'hoop'))
+    assert status == expected_status and len(fields) == count
+    assert fields[11, 1] == 1. and fields[12, 1] == 1.025
+    np.testing.assert_array_equal(fields, comparison[:len(fields)])
+    if variant == 'CoreAngleStart':
+        np.testing.assert_allclose(rows[-1, 6], .965646516304314, atol=1.e-10, rtol=0.)
+    if variant == 'CoreAngleCache':
+        assert 'Время истекло при подготовке полей подтверждённой точки.' in report
+        np.testing.assert_allclose(rows[-1, 6], .993896601699657, atol=1.e-10, rtol=0.)
+    if variant == 'CoreAngleOutput':
+        assert 'Точных восстановлений материального префикса: 1/1' in report
+        assert 'Время истекло при подготовке полей подтверждённой точки.' not in report
+        assert passport['CapacityFieldElements'] == passport['StrengthFieldElements']
+        assert len(set(passport['CapacityFieldElements'])) == len(passport['CapacityFieldElements']) == 244
+        duration = re.search(r'Расчётное время связанного сочетания: ([\d.]+) с из 240', report)
+        assert duration is not None and float(duration[1]) < 240.
+
+
+def verify_rectangle_angle_control(arc, root):
+    """Сверяет нисходящую ветвь сплошного сечения и восстановление прежнего предела вторым стартом."""
+    name = 'CoreAngleControlRectangle44_20261220'
+    states, status, _, _ = verify_history(arc, root, name, 44)
+    assert status == 'NumFail' and len(states) == 55 and states[-1, 1] == 0.
+    np.testing.assert_allclose(max(states[:, 1]), 20.7926330117233, atol=1.e-10, rtol=0.)
+    before = GUIDE['read'](root / 'Runs/MixedStock/NativeRun.json')
+    current = GUIDE['read'](root / 'Runs' / name / 'NativeRun.json')
+    assert current['SourceSHA256'] == before['SourceSHA256'] and not current['NormalizeCorePostTargetStart']
+    retry = 'CoreAngleFallbackRectangle44_20261220'
+    fields, status, material, _ = verify_history(arc, root, retry, 44)
+    case = root / 'Runs' / retry
+    reread = GUIDE['read'](case / 'NativeRun.json')
+    report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
+    assert reread['SourceSHA256'] == before['SourceSHA256']
+    assert status == 'OK' and len(fields) == 59
+    np.testing.assert_array_equal(fields, HOLLOW['WINDOW']['read_field_trace'](root / 'Runs/MixedStock/TestAcceptedBranch.bin'))
+    np.testing.assert_allclose(material['concrete'], .995000843956165, atol=1.e-10, rtol=0.)
+    assert 'Первая попытка: Достигнуто λ = 0 при постоянной нагрузке' in report
+    assert 'Повтор ASD по исходной пропорциональной истории до единицы, далее силовое продолжение' in report
+
+
 def main():
     if not __debug__:
         raise SystemExit('Запустите Python с включёнными проверками assert.')
@@ -425,6 +507,7 @@ def main():
             assert 43. not in np.loadtxt(restored, delimiter='\t', ndmin=2)[:, 0]
         verify_hollow_guard(arc, root)
         verify_geometry_controls(arc, root)
+        verify_rectangle_angle_control(arc, root)
 
 
 if __name__ == '__main__':

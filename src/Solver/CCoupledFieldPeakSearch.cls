@@ -260,6 +260,11 @@ Friend Property Get SupportedLowerLambda() As Double
     SupportedLowerLambda = mSupportLower
 End Property
 
+' Предоставляет решатель проверки для восстановления точного префикса при выводе пикового состояния.
+Friend Property Get RecordedObserver() As CCoupledNewtonSolver
+    Set RecordedObserver = mObserver
+End Property
+
 ' Возвращает численные причины принятия или отказа без ввода-вывода и изменения состояния.
 Friend Property Get DiagnosticDetails() As String
     DiagnosticDetails = mDetails

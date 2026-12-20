@@ -307,11 +307,13 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
         Optional ByVal prepareJointArc As Boolean = False) As CCapacityResult
     Dim result As CCapacityResult, originalFields As Collection, governingLower As Double, unresolvedMaterial As Boolean
     Dim failedPrincipalDeparture As Boolean, provisionalPeakOutgrown As Boolean
+    Dim normalizedDeparture As Boolean
     Set result = SolveCapacityAttempt(loads, loadPath, spec, initialLambda, maximumLambda, LambdaTolerance, maxIterations, _
         acceptedTrace, progress, AcceptedFields:=originalFields, relativeLambdaTolerance:=relativeLambdaTolerance, _
         governingLower:=governingLower, unresolvedMaterial:=unresolvedMaterial, failedPrincipalDeparture:=failedPrincipalDeparture, _
         useAcceptedPrincipalSeeds:=startFromAcceptedPrincipalSeeds, directShearContinuation:=startFromAcceptedPrincipalSeeds, _
-        prepareJointArc:=prepareJointArc, provisionalPeakOutgrown:=provisionalPeakOutgrown)
+        prepareJointArc:=prepareJointArc, provisionalPeakOutgrown:=provisionalPeakOutgrown, _
+        selectTargetDeparture:=True, normalizedDeparture:=normalizedDeparture)
     Set SolveCapacityFixed = result
     KeepAutomaticHistory originalFields, acceptedTrace
     If mOnDesignRamp Then
@@ -322,8 +324,11 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
     If Not result.HasConfirmedLowerBound Then Exit Function
     Dim meta As CResultMeta: Set meta = result.ResultMeta
     If meta.InternalStatus <> rsNumericalFailure Then Exit Function
-    If meta.ResultCode = rcLoadPathReturnedToZero Then Exit Function
-    If Not CapacityRetryCode(meta.ResultCode) Then Exit Function
+    If meta.ResultCode = rcLoadPathReturnedToZero Then
+        If Not normalizedDeparture Then Exit Function ' После смены стартовой секущей проверяем, достигает ли второй старт материального предела.
+    ElseIf Not CapacityRetryCode(meta.ResultCode) Then
+        Exit Function
+    End If
     Dim repeated As CCapacityResult, repeatedTrace As CCoupledLoadTrace, repeatedFields As Collection
     Dim retryInitial As Double, retryTolerance As Double
     Dim retryRecoveredTurn As Boolean, postTargetRetry As Boolean
@@ -342,7 +347,7 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
         Not unresolvedMaterial And Not retryRecoveredTurn
     Dim retryWithSmallerStart As Boolean: retryWithSmallerStart = useAcceptedSeeds And failedPrincipalDeparture
     Dim retryInterrupted As Boolean, retryDescription As String
-    Dim physicalFieldRetry As Boolean
+    Dim physicalFieldRetry As Boolean, normalizeRetry As Boolean
 RetryCapacity:
     retryInitial = initialLambda: retryTolerance = LambdaTolerance: retryInterrupted = False
     physicalFieldRetry = Not useAcceptedSeeds And Not provisionalPeakOutgrown And Not mCapacityStopAfterPeak And _
@@ -353,9 +358,11 @@ RetryCapacity:
         Exit Function
     End If
     If retryRecoveredTurn Or provisionalPeakOutgrown Then governingLower = GeomMax(governingLower, result.ConfirmedLowerLambda)
+    normalizeRetry = Not useAcceptedSeeds And Not provisionalPeakOutgrown
+    If postTargetRetry And normalizedDeparture Then normalizeRetry = False ' Независимый повтор использует другую исходящую секущую.
     On Error GoTo RetryFailed
     Set repeated = SolveCapacityAttempt(loads, loadPath, spec, retryInitial, maximumLambda, retryTolerance, maxIterations, _
-        repeatedTrace, progress, Not useAcceptedSeeds And Not provisionalPeakOutgrown, repeatedFields, relativeLambdaTolerance, _
+        repeatedTrace, progress, normalizeRetry, repeatedFields, relativeLambdaTolerance, _
         useAcceptedPrincipalSeeds:=useAcceptedSeeds, shortRecoveredTurn:=retryRecoveredTurn)
     On Error GoTo 0
     GoTo FinishRetry
@@ -371,6 +378,8 @@ FinishRetry:
     mShortRecoveredTurn = False
     If provisionalPeakOutgrown Then
         retryDescription = "После превышения оценки раннего максимума выполнен штатный полный поиск от исходной нагрузки. "
+    ElseIf postTargetRetry And Not normalizeRetry Then
+        retryDescription = "Повтор ASD по исходной пропорциональной истории до единицы, далее силовое продолжение до штатной передачи полю. "
     ElseIf postTargetRetry Then
         retryDescription = "Повтор ASD по исходной пропорциональной истории до единицы, далее один нормированный шаг и продолжение по полю. "
     ElseIf useAcceptedSeeds Then
@@ -472,13 +481,15 @@ Private Function SolveCapacityAttempt(ByVal loads As CSectionLoadState, ByVal lo
         Optional ByVal useAcceptedPrincipalSeeds As Boolean = False, Optional ByRef unresolvedMaterial As Boolean = False, _
         Optional ByVal shortRecoveredTurn As Boolean = False, Optional ByRef failedPrincipalDeparture As Boolean = False, _
         Optional ByVal directShearContinuation As Boolean = False, Optional ByVal prepareJointArc As Boolean = False, _
-        Optional ByRef provisionalPeakOutgrown As Boolean = False) As CCapacityResult
+        Optional ByRef provisionalPeakOutgrown As Boolean = False, Optional ByVal selectTargetDeparture As Boolean = False, _
+        Optional ByRef normalizedDeparture As Boolean = False) As CCapacityResult
     Dim capacity As New CCapacityResult, meta As CResultMeta, reason As String
     Set SolveCapacityAttempt = capacity
     Set mRefinedPeakProducer = Nothing
     Set mCapacityActiveBranch = Nothing
     mShortRecoveredTurn = shortRecoveredTurn
     provisionalPeakOutgrown = False
+    normalizedDeparture = False
     Set acceptedTrace = Nothing: Set AcceptedFields = Nothing
     If initialLambda <= 0# Then reason = "Capacity.InitialLambda"
     If maximumLambda <= 0# Then reason = "Capacity.MaxLambda"
@@ -570,9 +581,12 @@ PrepareCapacityResponse:
                     If HasShearWithFixedLoads(path) Then solver.PrepareMeanTensionEquation concrete, mEb
                     If normalizeInitialStep Then
                         branch.ContinueAfterTarget initialLambda / 10#
+                    ElseIf selectTargetDeparture Then
+                        branch.ContinueAfterTarget directionLimitedStart:=initialLambda / 10#
                     Else
                         branch.ContinueAfterTarget
                     End If
+                    normalizedDeparture = branch.NormalizedDeparture
                     Set earlyField = Nothing
                 Else
                     Set path = firstPath
@@ -617,7 +631,8 @@ PrepareCapacityResponse:
                 Exit Function
             End If
         End If
-        Set controlled = branch.ContinueByDeformation(maximumLambda, activeProgress, mCalibratedASD And Not normalizeInitialStep, governingLower, Me, spec)
+        Set controlled = branch.ContinueByDeformation(maximumLambda, activeProgress, _
+            mCalibratedASD And Not (normalizeInitialStep Or normalizedDeparture), governingLower, Me, spec)
         If Not controlled Is Nothing Then
             If controlled.RequiresWholeFieldPeak And Not wholeFieldRetry And Not mCapacityBudget.IsExpired Then
                 controlled.CopyWholeFieldRequest previousPeakFields, previousPeakTrace
@@ -786,6 +801,7 @@ Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, 
     controlled.CopyAccepted fields, trace: Set meta = controlled.ResultMeta
     meta.DiagnosticDetails = meta.DiagnosticDetails & " | Начальная силовая ветвь: полей " & CStr(branch.AcceptedFields.Count) & _
         ", общий счётчик на входе " & CStr(started) & " с; дальнейшее продолжение " & CStr(mCapacityBudget.ElapsedSeconds - started) & " с."
+    If Len(branch.TargetDepartureDetails) > 0 Then meta.DiagnosticDetails = meta.DiagnosticDetails & " | " & branch.TargetDepartureDetails
     If Len(pointDetails) > 0 Then meta.DiagnosticDetails = meta.DiagnosticDetails & " | " & pointDetails
     awaitingPeak = controlled.ReadMaterialEnd(kind, point, side, use, materialError)
     If Not confirmed And mCapacityBudget.IsExpired Then
@@ -813,7 +829,8 @@ Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, 
             If kind = cplSteel Then steelStrain = measure
             capacity.StoreCoupledStopComment "Пик ветви; " & LCase$(ShortMaterialStop(point, kind, steelStrain))
         End If
-        SaveCapacityFields capacity, solver, spec, peakFields, response, concrete, models, target, actual, fc, ft
+        SaveCapacityFields capacity, solver, spec, peakFields, response, concrete, models, target, actual, fc, ft, _
+            producer:=check.RecordedObserver
     Else
         Dim reached As Double: reached = controlled.BestLambda
         If meta.InternalStatus = rsSuccess Then
@@ -1154,6 +1171,13 @@ Private Sub SaveCapacityFields(ByVal capacity As CCapacityResult, ByVal solver A
         End If
         If Not restored And Not producer Is Nothing Then
             restored = producer.TryUseAcceptedOutput(mOperators, history, concrete, reinforcement)
+            If Not restored And history.Count > 1 Then
+                ' Решатель независимой проверки обычно уже имеет точный префикс перед вершиной.
+                If producer.MatchesAcceptedHistory(history, history.Count - 1) Then
+                    If producer.ExtendObservedHistory(history, history.Count) Then _
+                        restored = producer.TryUseAcceptedOutput(mOperators, history, concrete, reinforcement)
+                End If
+            End If
             If restored Then Set solver = producer
         End If
         If Not restored Then restored = solver.EnsureAcceptedFields(history, history.count)

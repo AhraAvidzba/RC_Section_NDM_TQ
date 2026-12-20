@@ -205,8 +205,8 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
             If AdvanceWindow(factor) Then AdvanceContinuation = True: Exit Function
             mSolver.DiscardStep
             mWindowWidth = 0#: mWindowRearmIndex = mFields.Count + 3 ' Для нового выбора нужны три новых приращения обычного шага.
-            mWindowReturns = mWindowReturns + 1
             If mBudget.IsExpired Then Exit Function
+            mWindowReturns = mWindowReturns + 1
         End If
     End If
     AdvanceContinuation = AdvanceField(factor)
@@ -269,7 +269,7 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
     maximumCalls = WINDOW_CALLS
     If mIterations < WINDOW_CALLS \ 5 Then maximumCalls = 5 * mIterations
     splitArc = (maximumCalls > WINDOW_DIRECT_CALLS And _
-        (mWindowTurned Or (mWindowArcCalls > maximumCalls \ 2 And mWindowArcNorm > 0#)))
+        (mWindowTurned Or (mWindowArcCalls > WINDOW_CALLS \ 2 And mWindowArcNorm > 0#))) ' Порог дорогой пробы независим от настройки бюджета поправки.
     choiceCount = 2
     If splitArc Then choiceCount = 3
     revision = mSolver.AcceptedRevision
@@ -1251,7 +1251,13 @@ End Function
 
 ' Перед новым пиком сохраняет ссылку на префикс предыдущей точки для проверки нижней границы максимума.
 Private Sub CacheTrialPrefix(ByVal index As Long, ByVal newPeak As Boolean)
-    If Not mPolicy.StopAfterFirstPeak Then Exit Sub
+    If Not mPolicy.StopAfterFirstPeak Then
+        If mWindowWidth > 0# And newPeak Then
+            ' После длинного окна проверка вершины восстанавливает только сохранённый материальный префикс.
+            Set mPeakBefore = mSolver.CaptureASDHistory: mPeakBeforeIndex = index
+        End If
+        Exit Sub
+    End If
     If newPeak Then
         Set mSupportBefore = mTailBefore
         mSupportBeforeIndex = mTailBeforeIndex
