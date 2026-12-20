@@ -21,7 +21,7 @@ Private mWindow As CCoupledPhaseWindow, mLoadProjection As CCoupledLoadMinimaxPr
 Private mCoordinateCount As Long, mLoadOrigin As Double
 Private mMapped() As Double, mDefect() As Double, mDefectScale As Double, mStageTolerance As Double
 Private mSpan As Double, mDirectTrial As Boolean, mDefectStages As Boolean, mRestrictStageGrowth As Boolean
-Private mEvaluations As Long, mInitialNorm As Double
+Private mEvaluations As Long, mResultantRejections As Long, mInitialNorm As Double
 
 ' Задаёт ширину окна относительно запрошенного шага и разрешённые стадии одной пробы.
 Friend Sub Configure(ByVal span As Double, ByVal directTrial As Boolean, ByVal defectStages As Boolean, _
@@ -40,6 +40,11 @@ Friend Property Get Evaluations() As Long
     Evaluations = mEvaluations
 End Property
 
+' Считает сборки, отсеянные по уже известным интегральным усилиям на неизменном поле.
+Friend Property Get ResultantRejections() As Long
+    ResultantRejections = mResultantRejections
+End Property
+
 ' Возвращает исходный максимум невязки до начала поправок.
 Friend Property Get InitialNorm() As Double
     InitialNorm = mInitialNorm
@@ -48,7 +53,7 @@ End Property
 ' Выполняет прямую пробу, вспомогательные стадии или обе операции с общим бюджетом вычислений.
 Friend Function TrySolve(ByVal window As CCoupledPhaseWindow, ByRef seed() As Double, ByVal maximumCalls As Long, _
         ByRef solution() As Double) As Boolean
-    mEvaluations = 0: mInitialNorm = -1#: mDefectScale = 0#
+    mEvaluations = 0: mResultantRejections = 0: mInitialNorm = -1#: mDefectScale = 0#
     If window Is Nothing Or maximumCalls < 1 Then Exit Function
     If mSpan <= 1# Then Exit Function
     Set mWindow = window: Set mLoadProjection = New CCoupledLoadMinimaxProjection
@@ -101,6 +106,10 @@ Private Function StageConverged(ByVal score As Double) As Boolean
     If mDefectScale <> 0# Then
         StageConverged = (score <= mStageTolerance)
     Else
+        If mWindow.ResultantsExcludeConvergence(mMapped) Then
+            mResultantRejections = mResultantRejections + 1
+            Exit Function
+        End If
         Dim residual() As Double, unused() As Double
         If Not mWindow.TryEvaluate(mMapped, False, residual, unused) Then Exit Function
         StageConverged = mWindow.IsConverged(mMapped)

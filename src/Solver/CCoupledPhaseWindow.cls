@@ -18,6 +18,7 @@ Private mPhysical() As Double, mForward() As Double, mBackward() As Double, mFor
 Private mSeed() As Double, mSeedAdvance As Double, mCoordinateCount As Long
 Private mContext As Long, mRevision As Long, mReady As Boolean
 Private mLastPoint() As Double, mLastReady As Boolean, mMechanicalNorm As Double
+Private mPureLoadCoordinate As Boolean
 
 ' Подготавливает фазовый диапазон в том же базисе, что и проектированные уравнения.
 Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByVal equations As CCoupledProjectedEquations, _
@@ -35,6 +36,16 @@ Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByVal equations As 
     mContext = mOwner.EquationContext: mRevision = mOwner.AcceptedRevision
     mSeed = seed: mCoordinateCount = UBound(seed)
     mOwner.CopyPhaseWindowProjection right, mPhysical, mForward
+    ' У повторной проверки меняется только нормированная координата нагрузки, если её строка и столбец отделены.
+    Dim lastRow As Long, i As Long
+    lastRow = UBound(right, 1)
+    mPureLoadCoordinate = (right(lastRow, mCoordinateCount) = 1#)
+    For i = 1 To lastRow - 1
+        If right(i, mCoordinateCount) <> 0# Then mPureLoadCoordinate = False: Exit For
+    Next i
+    For i = 1 To mCoordinateCount - 1
+        If right(lastRow, i) <> 0# Then mPureLoadCoordinate = False: Exit For
+    Next i
     ReDim mBackward(1 To UBound(mForward))
     Dim j As Long, length As Double, dual() As Double
     For j = 1 To UBound(mForward)
@@ -100,6 +111,18 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withJacobian As
     For i = 1 To rows: mMechanicalNorm = GeomMax(mMechanicalNorm, Abs(residual(i))): Next i
     mLastPoint = coordinates: mLastReady = True
     TryEvaluate = True
+End Function
+
+' Отбрасывает восстановленную нагрузку, если неизменное поле уже не проходит проверку шести усилий.
+' Когда меняется поле, этот отсев не применяется. Положительное решение требует повторной полной проверки.
+Friend Function ResultantsExcludeConvergence(ByRef coordinates() As Double) As Boolean
+    If Not mPureLoadCoordinate Or Not mLastReady Then Exit Function
+    If Not mOwner.MatchesEquationContext(mContext, mRevision) Then Exit Function
+    Dim i As Long
+    For i = 1 To mCoordinateCount - 1
+        If coordinates(i) <> mLastPoint(i) Then Exit Function
+    Next i
+    ResultantsExcludeConvergence = Not mOwner.CanBalanceLastResultants(coordinates(mCoordinateCount))
 End Function
 
 ' Сверяет фактические допуски сил при восстановленной нагрузке по последней точной пробе.

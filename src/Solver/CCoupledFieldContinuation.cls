@@ -97,6 +97,7 @@ Private mUsePhaseWindow As Boolean, mWindowWidth As Double, mWindowRearmIndex As
 Private mWindowUseLastStep As Boolean, mWindowTurned As Boolean
 Private mWindowArcCalls As Long, mWindowArcNorm As Double
 Private mWindowFirstIndex As Long, mWindowAccepted As Long, mWindowReturns As Long
+Private mWindowResultantRejections As Long
 
 ' Фиксирует общий бюджет и единые допуски; отдельные значения по типу нагрузки отсутствуют.
 Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
@@ -353,6 +354,7 @@ Private Function SolveWindowTrial(ByVal mode As EWindowCorrection, ByRef phase()
         width, mAbsolute, mRelative, (calls + 4) \ 5, constraint:=control, refinedControl:=True, acceptedFieldRadius:=2# * width, _
         acceptedLambda:=factor, maximumFieldCalls:=calls, rectangularFieldCorrection:=True, windowCorrector:=corrector)
     arcCalls = arcCalls + corrector.Evaluations
+    mWindowResultantRejections = mWindowResultantRejections + corrector.ResultantRejections
     If corrector.InitialNorm >= 0# Then arcNorm = corrector.InitialNorm
 End Function
 
@@ -1432,6 +1434,8 @@ Friend Function Diagnostics() As String
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
     If mWindowFirstIndex > 0 Then Diagnostics = Diagnostics & " Оконная фаза после поля " & CStr(mWindowFirstIndex) & _
         ": принято " & CStr(mWindowAccepted) & ", возвратов к обычному шагу " & CStr(mWindowReturns) & "."
+    If mWindowResultantRejections > 0 Then Diagnostics = Diagnostics & _
+        " Отклонено по шести усилиям без повторной сборки " & CStr(mWindowResultantRejections) & "."
     If mCompressionAdvances > 0 Then Diagnostics = Diagnostics & " Шагов с контролем роста сжатия: " & CStr(mCompressionAdvances) & "."
     If mTurnChecks > 0 Then Diagnostics = Diagnostics & " Обратимая разгрузка. Продолжено по секущей " & CStr(mTurnSolved) & " из " & CStr(mTurnChecks) & "."
     If mSecantTrials > 0 Then Diagnostics = Diagnostics & " Поправок по секущей решено " & CStr(mSecantSolved) & " из " & CStr(mSecantTrials) & "."

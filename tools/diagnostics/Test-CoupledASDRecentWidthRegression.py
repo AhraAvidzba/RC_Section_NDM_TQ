@@ -1,10 +1,12 @@
 """ДЛЯ ТЕСТОВ. Сверяет равновесия и предельные усилия при перестановке ширин ASD."""
 
+import json
 from pathlib import Path
 import re
 from runpy import run_path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 import numpy as np
 
@@ -281,6 +283,8 @@ def verify_hollow_arc_order(arc, initial, reference, pilot, comparison):
     verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreAngleStart', 'TimeOut', 88)
     verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreAngleCache', 'OK', 89)
     verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreAngleOutput', 'OK', 89)
+    verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreResultantGate', 'TimeOut', 87)
+    verify_hollow_angle_start(arc, initial, reference, pilot, comparison, 'CoreNativeWidth', 'OK', 89)
     original = pilot / 'HollowColdCurrentWindowRetained20261220' / 'Cases/full-34-1/TestWindowPhaseMethod.tsv'
     trace = original.read_text(encoding='cp1251')
     assert re.findall(r'^(?:49|65)\t[^\r\n]*?геометрией дуги; проб (\d+);', trace, re.MULTILINE) == ['178', '180']
@@ -386,7 +390,8 @@ def verify_hollow_angle_start(arc, initial, reference, pilot, comparison, varian
     case = pilot / label / 'Cases/full-34-1'
     passport = GUIDE['read'](case / 'NativeRun.json')
     assert passport['KeepStockPostTargetOrder'] and not passport['NormalizeCorePostTargetStart']
-    assert not passport['PreferRecentStockWidth'] and not passport['ReuseStockResidual']
+    assert not passport['ReuseStockResidual']
+    assert passport['PreferRecentStockWidth'] == (variant == 'CoreNativeWidth')
     raw_report = (case / 'RC_Section_NDM_execution_report.txt').read_bytes()
     report = raw_report.decode('utf-16' if raw_report.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
     start = re.search(r'Косинус поворота нагрузки при lambda = 1: ([\d.E+-]+)\. '
@@ -414,6 +419,22 @@ def verify_hollow_angle_start(arc, initial, reference, pilot, comparison, varian
         assert len(set(passport['CapacityFieldElements'])) == len(passport['CapacityFieldElements']) == 244
         duration = re.search(r'Расчётное время связанного сочетания: ([\d.]+) с из 240', report)
         assert duration is not None and float(duration[1]) < 240.
+    if variant == 'CoreResultantGate':
+        assert 'Отклонено по шести усилиям без повторной сборки 146.' in report
+        assert not passport['CapacityFieldElements'] and len(passport['StrengthFieldElements']) == 244
+        np.testing.assert_allclose(rows[-1, 6], .936739736625966, atol=1.e-10, rtol=0.)
+    if variant == 'CoreNativeWidth':
+        assert passport['RecentWidthRejectionLookback'] == 2 and passport['RetainVerifiedStockDrop']
+        assert fields.tobytes() == comparison.tobytes()
+        assert 'Отклонено по шести усилиям без повторной сборки 149.' in report
+        assert passport['CapacityFieldElements'] == passport['StrengthFieldElements']
+        assert len(set(passport['CapacityFieldElements'])) == len(passport['CapacityFieldElements']) == 244
+        measures = np.loadtxt(case / 'TestStockPhaseOrder.tsv', ndmin=2)
+        np.testing.assert_array_equal(measures[:, 0], [42., 43., 45., 46., 47.])
+        retained = np.loadtxt(case / 'TestStockRestoredDrop.tsv', ndmin=2)
+        np.testing.assert_array_equal(retained[:, [0, -2]], [[43., -1.]])
+        duration = re.search(r'Расчётное время связанного сочетания: ([\d.]+) с из 240', report)
+        assert duration is not None and float(duration[1]) < 230.
 
 
 def verify_rectangle_angle_control(arc, root):
@@ -436,6 +457,73 @@ def verify_rectangle_angle_control(arc, root):
     np.testing.assert_allclose(material['concrete'], .995000843956165, atol=1.e-10, rtol=0.)
     assert 'Первая попытка: Достигнуто λ = 0 при постоянной нагрузке' in report
     assert 'Повтор ASD по исходной пропорциональной истории до единицы, далее силовое продолжение' in report
+
+    reordered = 'CoreNativeWidthRectangle44_20261220'
+    fields, status, material, _ = verify_history(arc, root, reordered, 44)
+    case = root / 'Runs' / reordered
+    reread = GUIDE['read'](case / 'NativeRun.json')
+    report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
+    assert reread['SourceSHA256'] == before['SourceSHA256']
+    assert reread['PreferRecentStockWidth'] and reread['RetainVerifiedStockDrop']
+    assert status == 'OK' and len(fields) == 70
+    np.testing.assert_allclose([max(fields[:, 1]), material['concrete']],
+                               [25.06902350270528, .9949996969831776], atol=1.e-10, rtol=0.)
+    assert reread['CapacityFieldElements'] == reread['StrengthFieldElements']
+    assert reread['CapacityFieldElements'] == [f'C{i}' for i in range(1, 101)] + [f'R{i}' for i in range(1, 5)]
+    fallback = np.loadtxt(case / 'TestStockPhaseFallback.tsv', ndmin=2)
+    np.testing.assert_array_equal(fallback[:, 0], [67.])
+    assert 'Нормированный начальный силовой интервал' in report
+    assert 'Первая попытка:' not in report
+    duration = re.search(r'Расчётное время связанного сочетания: ([\d.]+) с из 240', report)
+    assert duration and float(duration[1]) < 100.
+
+
+def verify_current_geometry_control(arc, root, name, geometry, mask, baseline, count, turn_cosine):
+    """Сверяет исходящую ветвь на непрямоугольном сечении и опубликованные поля предела."""
+    operators = root / 'Singles' / geometry / 'full/Tplus'
+    states, status, _, _ = verify_history(arc, root, name, mask, geometry, operators=operators)
+    assert status == 'OK'
+    expected = HOLLOW['WINDOW']['read_field_trace'](root / 'Runs' / baseline / 'TestAcceptedBranch.bin')
+    assert states.shape == expected.shape and states.tobytes() == expected.tobytes()
+    case = root / 'Runs' / name
+    native = GUIDE['read'](case / 'NativeRun.json')
+    assert native['KeepStockPostTargetOrder'] and not native['NormalizeCorePostTargetStart']
+    assert native['CapacityFieldElements'] == native['StrengthFieldElements']
+    assert len(set(native['CapacityFieldElements'])) == len(native['CapacityFieldElements']) == count
+    report_bytes = (case / 'RC_Section_NDM_execution_report.txt').read_bytes()
+    report = report_bytes.decode('utf-16' if report_bytes.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
+    cosine = re.search(r'Косинус поворота нагрузки при lambda = 1: ([\d.E+-]+)\.', report)
+    assert cosine and float(cosine[1]) > np.sqrt(.5)
+    np.testing.assert_allclose(float(cosine[1]), turn_cosine, atol=1.e-9, rtol=0.)
+    assert 'Нормированный начальный силовой интервал' not in report
+
+
+def verify_annulus_controls(root):
+    """Сверяет предельные усилия кольца с контрольной книгой и поля обоих режимов между собой."""
+    full_trace = None
+    with ZipFile('tests/fixtures/CircleOpening20261219.zip') as archive:
+        for variant, mode, budget in (('Full', 'full', 240), ('Fast', 'peak', 120)):
+            reference = json.loads(archive.read(f'AnnulusAll6Verified/{mode}-63-1/InputToResults.json'))
+            assert reference['geometryFixture'] == 'Annulus' and reference['mask'] == 63
+            case = root / 'Runs' / f'CoreAnnulus63{variant}_20261220'
+            passport = GUIDE['read'](case / 'NativeRun.json')
+            strength = passport['Strength']
+            assert passport['ReadOnly'] and passport['SearchSeconds'] == budget
+            assert strength[29] == strength[51] == 'OK'
+            np.testing.assert_array_equal(strength[37:44], reference['strength'][2][37:44])
+            assert passport['CapacityFieldElements'] == passport['StrengthFieldElements']
+            assert passport['CapacityFieldElements'] == [f'C{i}' for i in range(1, 405)] + [f'R{i}' for i in range(1, 17)]
+            report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
+            assert 'Пик ветви; предел деформации бетона при сжатии.' in report and 'фактически силовых точек 100' in report
+            duration = re.search(r'Расчётное время связанного сочетания: ([\d.]+) с из (\d+)', report)
+            assert duration and 0. < float(duration[1]) < int(duration[2]) == budget
+            fields = HOLLOW['WINDOW']['read_field_trace'](case / 'TestAcceptedBranch.bin')
+            assert len(fields) == 42 and max(fields[:, 1]) == strength[37]
+            if full_trace is None:
+                full_trace = fields.tobytes()
+            else:
+                assert fields.tobytes() == full_trace
+    print('Кольцо. Оба режима дали прежний предел по сжатию и совпадающие 42 поля.')
 
 
 def main():
@@ -508,6 +596,11 @@ def main():
         verify_hollow_guard(arc, root)
         verify_geometry_controls(arc, root)
         verify_rectangle_angle_control(arc, root)
+        verify_current_geometry_control(arc, root, 'CoreAngleControlCircle49_20261220', 'Circle', 49,
+                                        'CircleStock', 466, .982252079745948)
+        verify_current_geometry_control(arc, root, 'CoreAngleControlPointed59Native_20261220', 'PointedSection', 59,
+                                        'PointedSectionStock', 326, .999181473134496)
+        verify_annulus_controls(root)
 
 
 if __name__ == '__main__':

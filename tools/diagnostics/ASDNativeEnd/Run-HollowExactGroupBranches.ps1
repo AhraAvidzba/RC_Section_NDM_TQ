@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)][string]$DiagnosticSources,
     [Parameter(Mandatory)][string]$Plan,
     [Parameter(Mandatory)][string]$Output,
-    [ValidatePattern('^(full|peak)-(?:[1-9]|[1-5][0-9]|6[0-3])-[12]$')][string]$CaseName = 'full-34-1',
+    [ValidatePattern('^(full|peak)-(?:0?[1-9]|[1-5][0-9]|6[0-3])-[12]$')][string]$CaseName = 'full-34-1',
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
     [switch]$CoreWindowCorrection,
@@ -11,6 +11,7 @@ param(
     [switch]$KeepStockPostTargetOrder,
     [switch]$NormalizeCorePostTargetStart,
     [switch]$ReadCapacityFields,
+    [switch]$SkipSourceExport,
     [switch]$Combine,
     [switch]$CuttingPlanes,
     [switch]$ArcPlanes,
@@ -145,8 +146,8 @@ if ($CoreWindowContinuation -and (!$CoreWindowCorrection -or $KeepStockFieldCont
 if ($KeepStockPostTargetOrder -and !$CoreWindowContinuation) {
     throw 'Штатный начальный шаг проверяется с рабочим выбором окна.'
 }
-if ($KeepStockPostTargetOrder -and ($PreferRecentStockWidth -or $ReuseStockResidual)) {
-    throw 'Штатный холодный поиск не использует экспериментальный порядок ширин и кэш невязки.'
+if ($KeepStockPostTargetOrder -and $ReuseStockResidual) {
+    throw 'В чистых модулях решателя используется кэш из исходников ядра.'
 }
 if ($NormalizeCorePostTargetStart -and !$KeepStockPostTargetOrder) {
     throw 'В отдельном опыте нормированный старт проверяется с остальными штатными модулями.'
@@ -806,9 +807,11 @@ if ($KeepStockPostTargetOrder) {
     $codes.Remove('CTestMaterialPhaseEquations')
     $codes.Remove('CTestExactGroupProjectedLoad')
 }
-$prepared = [IO.Directory]::CreateDirectory((Join-Path $Output 'Sources')).FullName
-foreach ($name in $codes.Keys) {
-    Set-Content -LiteralPath (Join-Path $prepared "$name.txt") -Value $codes[$name] -Encoding UTF8
+if (!$SkipSourceExport) {
+    $prepared = [IO.Directory]::CreateDirectory((Join-Path $Output 'Sources')).FullName
+    foreach ($name in $codes.Keys) {
+        Set-Content -LiteralPath (Join-Path $prepared "$name.txt") -Value $codes[$name] -Encoding UTF8
+    }
 }
 
 if (-not ('ExactGroupBranchWindow' -as [type])) {
@@ -941,6 +944,7 @@ try {
         CoreWindowContinuation = [bool]$CoreWindowContinuation
         KeepStockPostTargetOrder = [bool]$KeepStockPostTargetOrder
         NormalizeCorePostTargetStart = [bool]$NormalizeCorePostTargetStart
+        SourceExportSkipped = [bool]$SkipSourceExport
         WindowMinimaxBasisCheck = $basisCheck
         ReturnToStockOnWindowFailure = [bool]$ReturnToStockOnWindowFailure
         RejectWindowCandidateAfter = if ($PSBoundParameters.ContainsKey('RejectWindowCandidateAfter')) { $RejectWindowCandidateAfter } else { -1 }

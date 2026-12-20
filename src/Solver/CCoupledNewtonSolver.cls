@@ -6623,7 +6623,7 @@ End Function
 Friend Function ReadProjectedEquilibriumBounds(ByRef coordinates() As Double, ByVal maximumRadius As Double, ByRef tolerance As Double) As Boolean
     If Not mHybridActive Or mAcceptedRevision <> mHybridOriginRevision Then Exit Function
     If WallTimeExpired Then Exit Function
-    Dim field() As Double, factor As Double, load(1 To COMPONENT_COUNT) As Double, i As Long
+    Dim field() As Double, factor As Double
     ReadEquationField coordinates, field, factor
     If factor <= 0# Then Exit Function
     If maximumRadius > 0# Then
@@ -6631,8 +6631,31 @@ Friend Function ReadProjectedEquilibriumBounds(ByRef coordinates() As Double, By
     End If
     tolerance = EquilibriumTolerance(mHybridAbsoluteTolerance, mHybridRelativeTolerance)
     If Not GaugesVerified(tolerance) Then Exit Function
-    For i = 1 To COMPONENT_COUNT: load(i) = mBaseLoad(i) + factor * mLoadDirection(i): Next i
-    ReadProjectedEquilibriumBounds = (mSection.ResultantResidualNorm(mTrialResultants, load) <= tolerance)
+    ReadProjectedEquilibriumBounds = LastResultantsWithinTolerance(factor, tolerance)
+End Function
+
+' Проверяет необходимое равновесие по тем же шести интегралам при новой нагрузке без повторного чтения материала.
+Friend Function CanBalanceLastResultants(ByVal loadCoordinate As Double) As Boolean
+    CanBalanceLastResultants = True ' Недоступную оценку передаём штатной проверке, включая проверку часов.
+    If Not mHybridActive Or mAcceptedRevision <> mHybridOriginRevision Or mFixedForceEquations Then Exit Function
+    If WallTimeExpired Then Exit Function
+    Dim size As Long, factor As Double, loadStress As Double, degree As Long
+    size = mDegreeCount + 1
+    factor = mHybridSeed(size) + mHybridScales(size) * loadCoordinate
+    If factor <= 0# Then Exit Function
+    For degree = 1 To mGaugeStart - 1
+        loadStress = GeomMax(loadStress, Abs(mBaseEquations(degree) + factor * mDirectionEquations(degree)))
+    Next degree
+    CanBalanceLastResultants = LastResultantsWithinTolerance(factor, mHybridAbsoluteTolerance + mHybridRelativeTolerance * loadStress)
+End Function
+
+' Сопоставляет сохранённые интегралы с усилиями текущего пути при заданном множителе.
+Private Function LastResultantsWithinTolerance(ByVal factor As Double, ByVal tolerance As Double) As Boolean
+    Dim load(1 To COMPONENT_COUNT) As Double, component As Long
+    For component = 1 To COMPONENT_COUNT
+        load(component) = mBaseLoad(component) + factor * mLoadDirection(component)
+    Next component
+    LastResultantsWithinTolerance = (mSection.ResultantResidualNorm(mTrialResultants, load) <= tolerance)
 End Function
 
 ' Копирует физическую проекцию и градиент продвижения. Столбец нагрузки и реакции связей исключаются.
