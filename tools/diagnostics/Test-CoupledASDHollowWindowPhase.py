@@ -84,32 +84,43 @@ def verify_vba_case(arc, state, pilot, label, prefix_size, search_seconds, cold=
         np.testing.assert_allclose(max(checked[key] for key in ('concrete', 'hoop', 'longitudinal')),
                                    use, atol=1.e-8, rtol=0.)
         arc['CHECK']['take'](section, law, dense, field)
-    if 'Strength' not in passport:
+    strength = passport.get('Strength')
+    if strength is None or strength[51] == 'OK':
+        raw_report = (case / 'RC_Section_NDM_execution_report.txt').read_bytes()
+        report = raw_report.decode('utf-16' if raw_report.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
+    if strength is None:
         assert passport.get('ExcelReadbackError') in ('StrengthSummaryUnavailable', '0x80010100')
-        report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
-        maximum = re.search(r'Лимит \d+ с[^\r\n]*предел деформаций не достигнут\. Достигнуто λ = ([\d.E+-]+)', report)
-        assert maximum and 'Пакетный расчет завершен.' in report and np.all(rows[:, 10] == 0.)
-        np.testing.assert_allclose(float(maximum[1].rstrip('.')), max(states[:, 1]), atol=5.1e-7, rtol=0.)
-        print(f'{label}. TimeOut по завершённому журналу, найдено {len(rows)} новых полей, '
-              f'максимум {max(states[:, 1]):.9f}.')
-        return states, rows, 'TimeOut'
-    strength = passport['Strength']
-    assert strength[29] == 'OK'
-    status = strength[51]
+        assert 'Пакетный расчет завершен.' in report
+        if 'Статус несущей способности: OK' in report:
+            assert 'Итоговый статус: OK' in report and 'Статус прямого НДС: OK' in report
+            status = 'OK'
+        else:
+            maximum = re.search(r'Лимит \d+ с[^\r\n]*предел деформаций не достигнут\. Достигнуто λ = ([\d.E+-]+)', report)
+            assert maximum and np.all(rows[:, 10] == 0.)
+            np.testing.assert_allclose(float(maximum[1].rstrip('.')), max(states[:, 1]), atol=5.1e-7, rtol=0.)
+            print(f'{label}. TimeOut по завершённому журналу, найдено {len(rows)} новых полей, '
+                  f'максимум {max(states[:, 1]):.9f}.')
+            return states, rows, 'TimeOut'
+    else:
+        assert strength[29] == 'OK'
+        status = strength[51]
     if status == 'OK':
         assert len(rows) and rows[-1, 10] == 1. and .99 <= rows[-1, 6] <= 1.
         material_comment, material_key = ending_material
         assert checked[material_key] == max(checked[key] for key in ('concrete', 'hoop', 'longitudinal'))
         factor = max(states[:, 1])
-        np.testing.assert_allclose(strength[37], factor, atol=1.e-10, rtol=0.)
-        raw_report = (case / 'RC_Section_NDM_execution_report.txt').read_bytes()
-        report = raw_report.decode('utf-16' if raw_report.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
         assert f'Пик ветви; предел {material_comment}.' in report
         assert 'фактически силовых точек 100' in report
         error = re.search(r'ошибка lambda ([\d.E+-]+)\.? ', report, re.IGNORECASE)
         assert error and float(error[1].rstrip('.'))/factor < .02
-        loads = np.array([-100., -8.*factor, 3., 1., 12., -9.*factor])
-        np.testing.assert_allclose(strength[38:44], loads, atol=1.e-8, rtol=0.)
+        if strength is None:
+            maximum = re.search(r'Множитель при максимуме: ([\d.E+-]+)', report)
+            assert maximum and f'Итоговый комментарий: Пик ветви; предел {material_comment}.' in report
+            np.testing.assert_allclose(float(maximum[1]), factor, atol=1.e-10, rtol=0.)
+        else:
+            np.testing.assert_allclose(strength[37], factor, atol=1.e-10, rtol=0.)
+            loads = np.array([-100., -8.*factor, 3., 1., 12., -9.*factor])
+            np.testing.assert_allclose(strength[38:44], loads, atol=1.e-8, rtol=0.)
     else:
         assert status in ('TimeOut', 'NumFail') and np.all(rows[:, 10] == 0.)
         assert all(value is None for value in [*strength[37:44], strength[50]])

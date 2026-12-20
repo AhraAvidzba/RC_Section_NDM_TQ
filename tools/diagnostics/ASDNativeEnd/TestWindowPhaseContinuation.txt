@@ -10,6 +10,7 @@ Private Sub TestFollowWindowPhase(ByRef factor As Double, ByVal initialWidth As 
     Dim width As Double, done As Boolean, adaptive As Boolean, direction As Long, maximumCalls As Long, startingUse As Double
     Dim followTurn As Boolean, alignment As Double, firstProbe As Boolean
     Dim firstIndex As Long, rejectCandidate As Boolean
+    Dim switchedDirection As Boolean, previousArcCalls As Long, previousArcNorm As Double
     finished = True: firstProbe = early
     width = initialWidth: firstIndex = mFields.Count
     adaptive = (directionKind = 3): direction = directionKind
@@ -25,7 +26,8 @@ Private Sub TestFollowWindowPhase(ByRef factor As Double, ByVal initialWidth As 
         If firstProbe Then maximumCalls = CLng(GeomMin(maximumCalls, 60#))
         rejectCandidate = (mFields.Count - firstIndex = rejectAfter)
         If Not TestAdvanceWindowPhase(factor, width, done, projectedReserve, projectedFirst, direction, maximumCalls, _
-            alignment, phaseSpan, firstProbe, returnToStock, rejectCandidate) Then Exit Do
+            alignment, phaseSpan, firstProbe, returnToStock, rejectCandidate, switchedDirection, _
+            previousArcCalls, previousArcNorm) Then Exit Do
         firstProbe = False
         If done Then
             If FinishMaterialEnd Then Exit Sub
@@ -39,7 +41,8 @@ Private Sub TestFollowWindowPhase(ByRef factor As Double, ByVal initialWidth As 
             If mSolver.GoverningMaterialUse(True) - startingUse >= 0.002 Then direction = 0
         End If
         ' После выраженного поворота последнее принятое приращение описывает новую ветвь точнее длинного окна.
-        If followTurn And alignment < Sqr(0.5) Then direction = 1
+        switchedDirection = (followTurn And direction = 0 And alignment < Sqr(0.5))
+        If switchedDirection Then direction = 1
         width = 1.3 * width
         If Not growAfterPeak Then width = GeomMin(maximumWidth, width)
     Loop
@@ -76,7 +79,8 @@ End Function
 Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As Double, _
         ByRef done As Boolean, ByVal projectedReserve As Boolean, ByVal projectedFirst As Boolean, _
         ByVal directionKind As Long, ByVal maximumCalls As Long, ByRef alignment As Double, ByVal phaseSpan As Double, _
-        ByVal earlyProbe As Boolean, ByVal returnToStock As Boolean, ByVal rejectCandidate As Boolean) As Boolean
+        ByVal earlyProbe As Boolean, ByVal returnToStock As Boolean, ByVal rejectCandidate As Boolean, _
+        ByVal switchedDirection As Boolean, ByRef previousArcCalls As Long, ByRef previousArcNorm As Double) As Boolean
     Dim anchor() As Double, previous() As Double, motion() As Double, phase() As Double
     Dim field() As Double, forecast() As Double, actual() As Double, original() As Double
     Dim origin As Double, spacing As Double, coordinate As Double, current As Double, guess As Double, rate As Double
@@ -86,12 +90,18 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
     Dim calls As Long
     Const DIRECT_ARC_CALLS As Long = 13 ' Одно вычисление исходного остатка и до 12 оценок прямого минимакса.
     Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, revision As Long
+    Dim splitArc As Boolean, ordinaryFirst As Boolean, arcCalls As Long, trialCalls As Long
+    Dim arcNorm As Double, trialNorm As Double
     If directionKind <> 4 Then
         If Not TestPreparePhaseDirection(directionKind, factor, anchor, previous, motion, phase, origin, spacing, rate) Then Exit Function
     End If
     modeCount = 1
     If projectedReserve Then modeCount = 2
     If {INTERLEAVE_ARC} Then modeCount = 3
+    If {ADAPTIVE_ARC_ORDER} Then
+        splitArc = (switchedDirection Or (previousArcCalls > maximumCalls \ 2 And previousArcNorm > 0#))
+        If splitArc Then modeCount = 3
+    End If
     revision = mSolver.AcceptedRevision
     done = False
     For cut = 0 To 3
@@ -101,9 +111,18 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
         coordinate = origin + width: forecast = anchor
         For i = 1 To UBound(anchor): forecast(i) = anchor(i) + (width / spacing) * motion(i): Next i
         guess = GeomMax(factor * 0.1, factor + width * rate)
+        arcCalls = 0: arcNorm = -1#: ordinaryFirst = False
         For choice = 1 To modeCount
             calls = maximumCalls
-            If modeCount = 3 Then
+            If splitArc Then
+                If choice = 1 Then
+                    mode = 3: calls = CLng(GeomMin(maximumCalls, DIRECT_ARC_CALLS))
+                ElseIf (choice = 2) = ordinaryFirst Then
+                    mode = 1
+                Else
+                    mode = 4: calls = maximumCalls - arcCalls
+                End If
+            ElseIf modeCount = 3 Then
                 ' Короткий минимакс, штатная поправка, затем вспомогательные стадии в остатке бюджета.
                 Select Case choice
                     Case 1: mode = 3: calls = CLng(GeomMin(maximumCalls, DIRECT_ARC_CALLS))
@@ -114,13 +133,18 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
                 mode = choice
                 If projectedFirst Then mode = modeCount + 1 - choice
             End If
-            If calls <= 0 Then Exit For
+            If calls <= 0 Then GoTo NextChoice
             trialSpan = 1#: foundWidth = width: foundCoordinate = coordinate
             If mode <> 1 Then trialSpan = phaseSpan
             If mBudget.IsExpired Then Exit Function
             field = forecast: current = 0#: moved = 0#: forward = 0#: use = 0#: errorUse = 0#
             mSolver.DiscardStep
             accepted = TestSolveWindowPhase(mode, phase, coordinate, width, guess, factor, current, field, calls)
+            If {ADAPTIVE_ARC_ORDER} And mode <> 1 Then
+                mSolver.TestReadWindowArcWork trialCalls, trialNorm
+                arcCalls = arcCalls + trialCalls
+                If trialNorm >= 0# Then arcNorm = trialNorm
+            End If
             If accepted Then
                 mSolver.CopyTrial field, actual
                 moved = mSolver.SpatialFieldDistance(anchor, field)
@@ -190,13 +214,25 @@ Private Function TestAdvanceWindowPhase(ByRef factor As Double, ByRef width As D
                 mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, current: mAccepted = mAccepted + 1
                 If current > mPeak Then mPeak = current: mPeakIndex = mFields.Count: mPeakActual = actual
                 If done Then StoreAcceptedMaterialEnd current, use, point, side, kind
+                previousArcCalls = 0: previousArcNorm = -1#
+                If mode <> 1 Then previousArcCalls = arcCalls: previousArcNorm = arcNorm
                 alignment = 1#
                 If moved > 0# Then alignment = forward / moved
                 If trialSpan > 1# Then width = forward
                 factor = current: TestAdvanceWindowPhase = True
                 Exit Function
             End If
+            If splitArc And choice = 1 And Not mBudget.IsExpired Then
+                ' Резкая смена направления или рост нормы после дорогого шага обосновывают раннюю штатную пробу.
+                ordinaryFirst = switchedDirection Or (arcNorm > 4# * previousArcNorm And previousArcNorm > 0#)
+                channel = FreeFile
+                Open ThisWorkbook.Path & "\TestAdaptiveArcOrder.csv" For Append As #channel
+                Write #channel, mFields.Count, cut, previousArcCalls, previousArcNorm, arcCalls, arcNorm, _
+                    Abs(CLng(switchedDirection)), Abs(CLng(ordinaryFirst)), mBudget.ElapsedSeconds
+                Close #channel
+            End If
             mSolver.DiscardStep
+NextChoice:
         Next choice
         If earlyProbe Then Exit Function
         width = 0.5 * width

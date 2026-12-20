@@ -244,6 +244,55 @@ def verify_hollow_guard(arc, root):
         window['take_fields'](arc, state, fields)
         print(f'{variant}. Откат пробы от поля {prefix}, сохранена ревизия {int(returned[3])}, '
               f'штатный шаг принял λ = {next_step[3]:.9f}. Независимо проверено полей: {len(fields)}.', flush=True)
+    verify_hollow_arc_order(arc, initial, reference, pilot, comparison)
+
+
+def verify_hollow_arc_order(arc, initial, reference, pilot, comparison):
+    """Сверяет выборочный порядок поправок и изменение ветви при ограничении прогноза."""
+    window = HOLLOW['WINDOW']
+    label = 'HollowColdCurrentWindowBoundedSeed20261220'
+    case = pilot / label / 'Cases/full-34-1'
+    passport = GUIDE['read'](case / 'NativeRun.json')
+    assert passport['CurrentColdPhaseCore'] and passport['ReturnToStockOnWindowFailure']
+    assert passport['BoundDefectExtrapolation']
+    state = arc['original_history'](initial, reference, 48)
+    fields, rows, status = window['verify_vba_case'](
+        arc, state, pilot, label, 48, 240, cold=True, ending_material=('растяжения хомута', 'hoop'))
+    assert status == 'TimeOut' and len(fields) == 94
+    np.testing.assert_array_equal(fields[:48], comparison[:48])
+    np.testing.assert_allclose([fields[48, 1], max(fields[:, 1]), rows[-1, 6]],
+                               [119.720895486404, 135.022759478788, .734008894450149], atol=1.e-10, rtol=0.)
+    extrapolations = np.loadtxt(case / 'TestDefectExtrapolation.csv', delimiter=',', ndmin=2)
+    reached, target, previous_norm, original_norm, upper, predicted = extrapolations.T
+    assert len(extrapolations) == 23 and np.all(target > reached)
+    assert np.all(predicted >= upper - 1.e-10) and np.count_nonzero(predicted > upper + 1.e-10) == 22
+    np.testing.assert_allclose(upper, previous_norm + (target - reached) * original_norm, atol=1.e-10, rtol=0.)
+
+    label = 'HollowColdCurrentWindowAdaptiveOrder20261220'
+    case = pilot / label / 'Cases/full-34-1'
+    passport = GUIDE['read'](case / 'NativeRun.json')
+    assert passport['CurrentColdPhaseCore'] and passport['ReturnToStockOnWindowFailure']
+    assert passport['AdaptiveArcOrder'] and not passport['InterleaveArc']
+    state = arc['original_history'](initial, reference, 48)
+    fields, _, status = window['verify_vba_case'](
+        arc, state, pilot, label, 48, 240, cold=True, ending_material=('растяжения хомута', 'hoop'))
+    assert status == 'OK'
+    np.testing.assert_array_equal(fields, comparison)
+    decisions = np.loadtxt(case / 'TestAdaptiveArcOrder.csv', delimiter=',', ndmin=2)
+    np.testing.assert_array_equal(decisions[:, [0, 1, 4, 6, 7]], [
+        [49., 0., 13., 1., 1.], [51., 0., 13., 0., 0.],
+        [65., 0., 13., 0., 1.], [67., 0., 13., 0., 0.],
+    ])
+    computed_order = (decisions[:, 6] == 1.) | (decisions[:, 5] > 4.*decisions[:, 3])
+    np.testing.assert_array_equal(computed_order, decisions[:, 7] == 1.)
+    phases = np.loadtxt(case / 'TestWindowPhase.csv', delimiter=',', ndmin=2)
+    for decision in decisions:
+        probes = phases[(phases[:, 0] == decision[0]) & (phases[:, 2] == decision[1])]
+        expected = 1. if decision[7] else 4.
+        np.testing.assert_array_equal(probes[:, [1, 3]], [[3., 0.], [expected, 1.]])
+    original = pilot / 'HollowColdCurrentWindowRetained20261220' / 'Cases/full-34-1/TestWindowPhaseMethod.tsv'
+    trace = original.read_text(encoding='cp1251')
+    assert re.findall(r'^(?:49|65)\t[^\r\n]*?геометрией дуги; проб (\d+);', trace, re.MULTILINE) == ['178', '180']
 
 
 def main():

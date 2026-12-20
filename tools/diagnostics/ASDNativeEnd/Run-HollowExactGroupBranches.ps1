@@ -28,6 +28,7 @@ param(
     [switch]$ArcSecantRepair,
     [switch]$ArcDirectFirst,
     [switch]$InterleaveArc,
+    [switch]$AdaptiveArcOrder,
     [switch]$RetainArcSeed,
     [switch]$ComparePeakPhases,
     [switch]$PeakSupportProbe,
@@ -101,6 +102,9 @@ if ($ArcDirectFirst -and (!$usesPhaseSpan -or !$PSBoundParameters.ContainsKey('D
 }
 if ($InterleaveArc -and (!$ArcDirectFirst -or !$PreferProjectedPhase -or $ProbeDirections -or $ProbeSeeds)) {
     throw 'Чередование требует короткой прямой пробы и минимаксной фазовой поправки.'
+}
+if ($AdaptiveArcOrder -and (!$UseCurrentColdPhaseCore -or !$ArcDirectFirst -or !$PreferProjectedPhase -or $InterleaveArc)) {
+    throw 'Адаптивный порядок требует холодной фазы с отдельной короткой прямой пробой.'
 }
 if ($RetainArcSeed -and (!$ArcDirectFirst -or $InterleaveArc)) {
     throw 'Перенос прямого прогноза проверяется в единой фазовой поправке.'
@@ -388,9 +392,17 @@ if (!$codes['CCoupledNewtonSolver'].Contains($routeSetter)) { throw 'Недос�
 $route = @'
 Friend Sub TestUseExactGroupPhase(ByVal mode As Long, Optional ByVal route As Long = 0, Optional ByVal pastPeak As Boolean = False)
     mTestExactGroupPhase = mode: mTestArcRoute = route: mTestArcAfterPeak = pastPeak
+    If mode <> 0 Then mTestArcEvaluations = 0: mTestArcInitialNorm = -1#
 '@
 $codes['CCoupledNewtonSolver'] = $codes['CCoupledNewtonSolver'].Replace('Option Explicit',
-    "Option Explicit`nPrivate mTestArcRoute As Long, mTestArcAfterPeak As Boolean").Replace($routeSetter, $route.Replace("`r`n", "`n"))
+    "Option Explicit`nPrivate mTestArcRoute As Long, mTestArcAfterPeak As Boolean`nPrivate mTestArcEvaluations As Long, mTestArcInitialNorm As Double").Replace($routeSetter, $route.Replace("`r`n", "`n"))
+$codes['CCoupledNewtonSolver'] += @'
+
+' ДЛЯ ТЕСТОВ. Передаёт фактическую стоимость и исходную норму последней проектированной пробы.
+Friend Sub TestReadWindowArcWork(ByRef evaluations As Long, ByRef initialNorm As Double)
+    evaluations = mTestArcEvaluations: initialNorm = mTestArcInitialNorm
+End Sub
+'@
 $hook = '    If rectangular And mTestExactGroupPhase >= 7 Then'
 if (!$codes['CCoupledNewtonSolver'].Contains($hook)) { throw 'Недоступна точка подключения локальной поправки.' }
 $branch = @'
@@ -545,6 +557,7 @@ if ($ProjectedLoad) {
                 Dim initialArcNorm As Double, bestArcNorm As Double
                 initialArcNorm = -1#: bestArcNorm = -1#
 {ARC_CALL}
+                mTestArcEvaluations = geometricEvaluations: mTestArcInitialNorm = initialArcNorm
                 mHybridEvaluations = mHybridEvaluations + geometricEvaluations
                 seedName = seedName & "; минимакс с геометрией дуги; проб " & CStr(geometricEvaluations)
                 seedName = seedName & "; касательных " & CStr(supportCuts)
@@ -620,7 +633,8 @@ if ($TerminalWitness -or $FollowPhase) {
         $followSource = 'TestWindowPhaseContinuation.txt'
     }
     $followCode = (Get-Content -LiteralPath (Join-Path $PSScriptRoot $followSource) -Raw -Encoding UTF8).Replace(
-        '{INTERLEAVE_ARC}', $(if ($InterleaveArc) { 'True' } else { 'False' }))
+        '{INTERLEAVE_ARC}', $(if ($InterleaveArc) { 'True' } else { 'False' })).Replace(
+        '{ADAPTIVE_ARC_ORDER}', $(if ($AdaptiveArcOrder) { 'True' } else { 'False' }))
     if ($ProbeSeeds) { $followCode += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestWindowSeedComparison.txt') -Raw -Encoding UTF8) }
     $continuation = $codes['CCoupledFieldContinuation'].Replace($hook, $followCall) + "`n" + $followCode
     if ($FollowPhase) {
@@ -870,7 +884,7 @@ try {
         ConfirmSpeculativeStockDrop = [bool]$ConfirmSpeculativeStockDrop
         RetainVerifiedStockDrop = [bool]$RetainVerifiedStockDrop
         ProfileTangentReuse = [bool]$ProfileTangentReuse
-        InterleaveArc = [bool]$InterleaveArc; ComparePeakPhases = [bool]$ComparePeakPhases
+        InterleaveArc = [bool]$InterleaveArc; AdaptiveArcOrder = [bool]$AdaptiveArcOrder; ComparePeakPhases = [bool]$ComparePeakPhases
         PeakSupportProbe = [bool]$PeakSupportProbe; RetainArcSeed = [bool]$RetainArcSeed }
     if ($TerminalWitness -or $FollowPhase) {
         if (!$readbackError) {
