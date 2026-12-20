@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Plan,
     [Parameter(Mandatory)][string]$Output,
     [ValidatePattern('^(full|peak)-(?:0?[1-9]|[1-5][0-9]|6[0-3])-[12]$')][string]$CaseName = 'full-34-1',
+    [switch]$ConfigureWorksheetPath,
     [switch]$UseCurrentSolverSources,
     [switch]$UseCurrentColdPhaseCore,
     [switch]$CoreWindowCorrection,
@@ -1142,7 +1143,33 @@ try {
     $excel.AutomationSecurity = 1
     $book = $excel.Workbooks.Open($copy, 0, $true)
     if (!$book.ReadOnly) { throw 'Тестовая копия должна быть открыта в режиме чтения.' }
-    $timeCell = $book.Names.Item('rngCapacityCriteria').RefersToRange.Cells.Item(7,2)
+    $criteria = $book.Names.Item('rngCapacityCriteria').RefersToRange
+    $worksheetPath = $null
+    if ($ConfigureWorksheetPath) {
+        # ДЛЯ ТЕСТОВ. Сохраняет геометрию и нагрузки готовой книги, заменяет только маску и критерий спада.
+        $caseParts = $CaseName.Split('-')
+        $peakMode = $caseParts[0] -eq 'peak'
+        $mask = [int]$caseParts[1]
+        $combinations = $book.Names.Item('rngLoadCombinations').RefersToRange
+        $row = $combinations.Rows.Item(2)
+        $loadColumns = 2,3,4,7,8,9
+        $loads = @(foreach ($column in $loadColumns) { $row.Cells.Item(1,$column).Value2 })
+        $flags = @(for ($axis = 0; $axis -lt 6; $axis++) { [int](($mask -shr $axis) -band 1) })
+        for ($axis = 0; $axis -lt 6; $axis++) {
+            $row.Cells.Item(1,10 + $axis).Value2 = [double]$flags[$axis]
+        }
+        $dropCell = $criteria.Cells.Item(6,2)
+        if ($peakMode) { $dropCell.Value2 = 5.0 }
+        else { [void]$dropCell.ClearContents() }
+        $actualFlags = @(foreach ($column in 10..15) { $row.Cells.Item(1,$column).Value2 })
+        if (($actualFlags -join ',') -cne ($flags -join ',') -or
+            (!$peakMode -and $null -ne $dropCell.Value2) -or
+            ($peakMode -and $dropCell.Value2 -ne 5.0)) {
+            throw 'Настроенный путь или критерий спада не прочитан из книги.'
+        }
+        $worksheetPath = [ordered]@{ Mask = $mask; Flags = $actualFlags; Loads = $loads; DropPercent = $dropCell.Value2 }
+    }
+    $timeCell = $criteria.Cells.Item(7,2)
     if ($PSBoundParameters.ContainsKey('SearchSeconds')) { $timeCell.Value2 = [double]$SearchSeconds }
     $actualSearchSeconds = [double]$timeCell.Value2
     $components = $book.VBProject.VBComponents
@@ -1203,6 +1230,7 @@ try {
         $calculated = 'Расчёт завершил запись журнала и принятой ветви. Ответ Excel через COM недоступен.'
     }
     $passport = [ordered]@{ SourceSHA256 = $hash; OwnerPID = $owner; ReadOnly = $true; Formation = $formed; Calculation = $calculated;
+        WorksheetPath = $worksheetPath
         CurrentSolverSources = [bool]$UseCurrentSolverSources
         CurrentColdPhaseCore = [bool]$UseCurrentColdPhaseCore
         LoadMinimaxProjectionCheck = $projectionCheck
