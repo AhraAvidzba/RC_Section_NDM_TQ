@@ -17,6 +17,17 @@
 
 [Протоколы VBA, поля, сводки Excel и независимый повтор](../../tests/fixtures/CoupledAnnulusMask60ColdConfirmedDrop20261221.zip), SHA-256 `08727141efa5f4e861d2648bc27b8096b3dd1f4e07111acd0a5770dccc75b821`.
 
+## Проверка штатных модулей
+
+В ветке [5510f6a](https://github.com/AhraAvidzba/RC_Section_NDM_TQ/commit/5510f6a) правила очередности, переход к обычной поправке после восстановления нагрузки и минимаксное восстановление реакций перенесены в штатные модули. Холодный поиск My+T+Qx+Qy подтвердил λ = 68,465652 за **116,52 с**. Последовательность из 51 поля и все предельные усилия побайтно совпали с диагностическим опытом с одной поправкой реакций.
+
+На контрольном My+T+Qx подтверждён λ = 81,726772 за 75,29 с. Первые 35 полей совпали с прежним расчётом. На последующей траектории первый подтверждённый пик ниже прежнего на 0,38 %. OpenSees повторил 92 поля двух запусков. Наибольшее использование допуска равновесия составило 99,990635 % и 98,370890 % соответственно.
+
+Быстрый предел на кольце подтверждался хотя бы в одном холодном запуске для каждого из 63 путей. Из них 59 подтверждены в законченной серии исходной сборки. Четыре подтверждения получены в последующих сборках. Для проверки всех 63 путей в обоих режимах на одной редакции запущена матрица 5510f6a.
+
+[Штатные исходники, поля, сводки и перечень подтверждённых путей](../../tests/fixtures/CoupledAnnulusMask60NativeWindowReactions20261221.zip), SHA-256 `545ca39146228f2266decdb0e51a3ff573c4f0cdd6a2abdc5db6f70e4b97f9dd`.
+
 ```powershell
 python -B -X utf8 tools/diagnostics/Test-CoupledAnnulusMaterialReplay.py --masked-cold-archive tests/fixtures/CoupledAnnulusMask60ColdConfirmedDrop20261221.zip
+python -B -X utf8 tools/diagnostics/Test-CoupledAnnulusMaterialReplay.py --masked-cold-archive tests/fixtures/CoupledAnnulusMask60NativeWindowReactions20261221.zip
 ```
