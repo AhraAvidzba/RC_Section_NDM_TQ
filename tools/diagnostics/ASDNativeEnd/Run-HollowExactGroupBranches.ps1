@@ -1665,6 +1665,11 @@ if ($RetryOrdinaryAfterWindowTurn) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-OrdinaryWindowTurnReserve.ps1') `
         -Source $codes['CCoupledFieldContinuation'] -WaitForRegrowth:$OrdinaryWindowWaitForRegrowth
 }
+if ($CoreWindowContinuation -and $KeepStockPostTargetOrder) {
+    $branchWriter = Read-VbaProcedure $codes['CCoupledFieldContinuation'] 'TestWriteAcceptedBranch'
+    $codes['CCoupledSectionAnalysis'] = & (Join-Path $PSScriptRoot 'Add-RetainedCapacityTrace.ps1') `
+        -Source $codes['CCoupledSectionAnalysis'] -BranchWriter $branchWriter
+}
 if ($RetargetWithinMaterialBand) {
     $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-MaterialBandRetarget.ps1') `
         -Source $codes['CCoupledFieldContinuation']

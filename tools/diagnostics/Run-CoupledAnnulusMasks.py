@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from hashlib import sha256
 import json
 from math import isclose
+import re
 from pathlib import Path
 from runpy import run_path
 import shutil
@@ -18,6 +19,7 @@ REPLAY = run_path(str(HERE / 'Test-CoupledAnnulusQy.py'))
 REFERENCE = HERE.parents[1] / 'tests' / 'fixtures' / 'CircleOpening20261219.zip'
 DRIVER = HERE / 'ASDNativeEnd' / 'Run-HollowExactGroupBranches.ps1'
 CLEANUP = DRIVER.with_name('Remove-VerifiedNativeWorkbookCopy.ps1')
+PUBLISHED_REACHED = re.compile(r'Достигнуто\s+λ\s*=\s*([+-]?\d+(?:[.,]\d+)?(?:[Ee][+-]?\d+)?)')
 OPTIONS = (
     '-ConfigureWorksheetPath', '-UseCurrentSolverSources', '-UseCurrentColdPhaseCore',
     '-CoreWindowCorrection', '-CoreWindowContinuation', '-KeepStockPostTargetOrder', '-SkipSourceExport',
@@ -55,6 +57,13 @@ def verify_case(case, reference, mode, mask, budget, source_sha):
     status = strength[51]
     if status in ('TimeOut', 'NumFail'):
         assert all(value is None for value in [*strength[37:44], strength[50]])
+        if status == 'TimeOut':
+            matches = PUBLISHED_REACHED.findall(strength[1])
+            if matches:
+                published = float(matches[-1].replace(',', '.'))
+                assert isclose(published, reached, rel_tol=1.e-12, abs_tol=1.e-6), (
+                    'Достигнутая нагрузка в Results не совпадает с сохранённой принятой ветвью.', published, reached
+                )
         return dict(status=status, comment=strength[1], reached=reached, fields=len(rows))
     assert status == 'OK' and strength[37] == reached and duration
     seconds = float(duration[-1].replace(',', '.'))
