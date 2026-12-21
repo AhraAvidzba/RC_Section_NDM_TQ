@@ -99,6 +99,8 @@ Private mPeakBeforeIndex As Long, mTailBeforeIndex As Long
 Private mSupportBefore As CCoupledASDHistoryCheckpoint, mSupportBeforeIndex As Long
 Private mUsePhaseWindow As Boolean, mWindowWidth As Double, mWindowRearmIndex As Long
 Private mWindowUseLastStep As Boolean, mWindowTurned As Boolean
+Private mLastOrdinaryWindowIndex As Long
+Private mWindowTurnPeak As Double, mWindowTurnDeclined As Boolean
 Private mWindowArcCalls As Long, mWindowArcNorm As Double
 Private mWindowFirstIndex As Long, mWindowAccepted As Long, mWindowReturns As Long
 Private mStableWindowSteps As Long
@@ -199,6 +201,9 @@ End Sub
 
 ' Сначала продолжает выбранную оконную фазу. При отказе обычный шаг получает ту же принятую ревизию.
 Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
+    Dim recoverReactions As Boolean
+    If mPeak > 0# Then recoverReactions = (mPeak - factor > mPolicy.PeakTolerance(mPeak))
+    mSolver.RecoverPostPeakReactions = recoverReactions
     If mUsePhaseWindow And mDesignBranch Is Nothing Then
         If mWindowWidth <= 0# Then
             mWindowWidth = InitialWindowWidth(factor)
@@ -210,6 +215,17 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
             End If
         End If
         If mWindowWidth > 0# Then
+            If WindowRecoveredAfterTurn(factor) Then
+                ' Обычная поправка после восстановления роста начинается с той же принятой ревизии.
+                Dim revisionBeforeTurn As Long: revisionBeforeTurn = mSolver.AcceptedRevision
+                If AdvanceField(factor) Then
+                    mWindowWidth = 0#: mWindowRearmIndex = mFields.Count + 3
+                    AdvanceContinuation = True: Exit Function
+                End If
+                If mSolver.AcceptedRevision <> revisionBeforeTurn Then InvalidInput "Отказ обычного шага изменил историю материала."
+                mSolver.DiscardStep
+                If mBudget.IsExpired Then Exit Function
+            End If
             If AdvanceWindow(factor) Then AdvanceContinuation = True: Exit Function
             mSolver.DiscardStep
             mWindowWidth = 0#: mWindowRearmIndex = mFields.Count + 3 ' Для нового выбора нужны три новых приращения обычного шага.
@@ -218,6 +234,19 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
         End If
     End If
     AdvanceContinuation = AdvanceField(factor)
+End Function
+
+' После поворота ждёт спада и восстановления прежнего максимума на той же ветви.
+Private Function WindowRecoveredAfterTurn(ByVal factor As Double) As Boolean
+    If mWindowTurned Then
+        mWindowTurnPeak = factor: mWindowTurnDeclined = False
+        Exit Function
+    End If
+    If Not mWindowUseLastStep Or mWindowTurnPeak <= 0# Then Exit Function
+    If factor < mWindowTurnPeak Then mWindowTurnDeclined = True
+    If Not mWindowTurnDeclined Or factor <= mWindowTurnPeak Or factor <> mPeak Then Exit Function
+    mWindowTurnPeak = 0#: mWindowTurnDeclined = False
+    WindowRecoveredAfterTurn = True
 End Function
 
 ' Переключает фазу только после заданного НДС, при резком замедлении прироста нагрузки и её наклона по полю.
@@ -284,14 +313,32 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
     choiceCount = 2
     If splitArc Then choiceCount = 3
     revision = mSolver.AcceptedRevision
-    For cut = 0 To WINDOW_CUTS
-        coordinate = origin + width: forecast = anchor
-        For i = 1 To UBound(anchor): forecast(i) = anchor(i) + (width / spacing) * motion(i): Next i
-        guess = GeomMax(factor * 0.1, factor + width * rate)
+    Dim firstWindow As Boolean, ordinaryAtFirstWidth As Boolean
+    firstWindow = (mFields.Count = mWindowFirstIndex And mWindowAccepted = 0)
+    ' При восстановлении прежней нагрузки сначала проверяем обычную поправку на прогнозируемом поле.
+    ordinaryAtFirstWidth = mWindowUseLastStep And (mLastOrdinaryWindowIndex = mFields.Count Or _
+        (factor < mPeak And rate > 0# And factor + width * rate >= mPeak))
+    Dim firstCut As Long, orderedCut As Long, trialWidth As Double, shortenAfterTurn As Boolean
+    ' На повороте направление меняется на масштабе окна, поэтому сначала проверяем меньший шаг.
+    If firstWindow And Not splitArc Then
+        If WindowExceedsCurvatureScale(previous, anchor, width) Then firstCut = -1
+    End If
+    ' На растущей ветви новый ход после резкого поворота начинаем с ближайшего окна.
+    shortenAfterTurn = (firstCut = 0 And mWindowTurned And factor = mPeak And rate > 0#)
+    For orderedCut = firstCut To WINDOW_CUTS
+        cut = orderedCut
+        If shortenAfterTurn And orderedCut < 2 Then cut = 1 - orderedCut
+        trialWidth = width / (2# ^ Abs(cut))
+        coordinate = origin + trialWidth: forecast = anchor
+        For i = 1 To UBound(anchor): forecast(i) = anchor(i) + (trialWidth / spacing) * motion(i): Next i
+        guess = GeomMax(factor * 0.1, factor + trialWidth * rate)
         arcCalls = 0: arcNorm = -1#: ordinaryFirst = False
         For choice = 1 To choiceCount
             calls = maximumCalls
-            If splitArc Then
+            If cut < 0 Then
+                If choice > 1 Then Exit For
+                mode = wcOrdinary
+            ElseIf splitArc Then
                 If choice = 1 Then
                     mode = wcDirect: calls = WINDOW_DIRECT_CALLS
                 ElseIf (choice = 2) = ordinaryFirst Then
@@ -299,24 +346,27 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
                 Else
                     mode = wcStages: calls = maximumCalls - arcCalls
                 End If
-            ElseIf choice = 1 Then
+            ElseIf (choice = 1) <> ((cut = 1 And firstWindow) Or (cut = 0 And ordinaryAtFirstWidth)) Then
                 mode = wcCombined
             Else
                 mode = wcOrdinary
             End If
+            ' Не повторяем отвергнутую обычную пробу на той же ширине и предыстории.
+            If firstCut < 0 And cut = 1 And mode = wcOrdinary Then GoTo NextChoice
             If calls <= 0 Then GoTo NextChoice
             If mBudget.IsExpired Then Exit Function
             field = forecast: current = 0#
             mSolver.DiscardStep
-            ready = SolveWindowTrial(mode, phase, coordinate, width, guess, factor, current, field, calls, _
+            ready = SolveWindowTrial(mode, phase, coordinate, trialWidth, guess, factor, current, field, calls, _
                 (maximumWidth > WINDOW_WIDTH), arcCalls, arcNorm)
-            If ready Then ready = AcceptWindowTrial(previous, anchor, phase, origin, coordinate, width, spacing, factor, _
+            If ready Then ready = AcceptWindowTrial(previous, anchor, phase, origin, coordinate, trialWidth, spacing, factor, _
                 field, current, mode, revision, moved, forward)
             If mSolver.AcceptedRevision <> revision And Not ready Then InvalidInput "Отказ оконной пробы изменил историю материала."
             If ready Then
                 mWindowAccepted = mWindowAccepted + 1
+                If mode = wcOrdinary Then mLastOrdinaryWindowIndex = mFields.Count Else mLastOrdinaryWindowIndex = 0
                 ' Для роста нужны шаги без деления, близкие к исходному потолку и согласованные с фазой.
-                If cut = 0 And width >= 0.95 * WINDOW_WIDTH And forward >= 0.9 * moved And arcCalls <= WINDOW_GROWTH_CALLS Then
+                If cut = 0 And trialWidth >= 0.95 * WINDOW_WIDTH And forward >= 0.9 * moved And arcCalls <= WINDOW_GROWTH_CALLS Then
                     mStableWindowSteps = mStableWindowSteps + 1
                 Else
                     mStableWindowSteps = 0
@@ -325,8 +375,8 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
                 If mode <> wcOrdinary Then mWindowArcCalls = arcCalls: mWindowArcNorm = arcNorm
                 mWindowTurned = (Not mWindowUseLastStep And forward / moved < Sqr(0.5))
                 If mWindowTurned Then mWindowUseLastStep = True
-                If mode <> wcOrdinary Then width = forward
-                mWindowWidth = 1.3 * width
+                If mode <> wcOrdinary Then trialWidth = forward
+                mWindowWidth = 1.3 * trialWidth
                 mLastFailure = vbNullString: mLastTrialAboveMaximum = False
                 factor = current: AdvanceWindow = True
                 Exit Function
@@ -335,8 +385,21 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
             mSolver.DiscardStep
 NextChoice:
         Next choice
-        width = 0.5 * width
-    Next cut
+    Next orderedCut
+End Function
+
+' Оценивает изменение единичной секущей на длине окна по трём принятым полям.
+Private Function WindowExceedsCurvatureScale(ByRef previous() As Double, ByRef anchor() As Double, ByVal width As Double) As Boolean
+    Dim earlier() As Double, incoming As Double, outgoing As Double, chord As Double, cosine As Double
+    earlier = mFields(mFields.Count - 2)
+    incoming = mSolver.SpatialFieldDistance(earlier, previous)
+    outgoing = mSolver.SpatialFieldDistance(previous, anchor)
+    If GeomMin(incoming, outgoing) <= 0# Then Exit Function
+    If 4# * width <= incoming + outgoing Then Exit Function
+    chord = mSolver.SpatialFieldDistance(earlier, anchor)
+    cosine = (chord * chord - incoming * incoming - outgoing * outgoing) / (2# * incoming * outgoing)
+    cosine = GeomMax(-1#, GeomMin(1#, cosine))
+    WindowExceedsCurvatureScale = (2# * width * Sqr(2# * (1# - cosine)) > incoming + outgoing)
 End Function
 
 ' Оценивает секущую по физической длине принятых приращений, сохраняя знак спада.
@@ -722,8 +785,39 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             Loop
             If preferredCut > 0 And preferredCut <= lastAttempt Then preferredCount = lastAttempt - preferredCut + 1
         End If
-        For orderedAttempt = firstAttempt To lastAttempt + preferredCount
+        Dim firstOrderedAttempt As Long, middleFirst As Boolean
+        firstOrderedAttempt = firstAttempt: middleFirst = False
+        If sweep = fsRemainingTangent And firstAttempt < middleCut And middleCut <= lastAttempt And _
+                hasRecentRejection And factor > previousLoad And mPreviousPhaseWidth > 0# Then
+            Dim recentPhaseField() As Double, recentPhaseLength As Double, middleWidth As Double
+            recentPhaseField = mFields(mFields.Count - 1)
+            recentPhaseLength = mSolver.SpatialFieldDistance(recentPhaseField, anchor)
+            middleWidth = firstWidth / (2# ^ middleCut)
+            ' После малого принятого шага первой проверяем среднюю ширину оставшегося диапазона.
+            If recentPhaseLength > 0# And recentPhaseLength <= 0.5 * middleWidth And _
+                    recentPhaseLength <= STEP_GROWTH * mPreviousPhaseWidth Then
+                middleFirst = True: firstOrderedAttempt = firstAttempt - 1
+            End If
+        End If
+        ' После наблюдённого спада первой пробуем короткую касательную для проверки его продолжения.
+        Dim shortDropFirst As Boolean
+        shortDropFirst = (sweep = fsTangent And firstAttempt = 0 And shortFirst And material Is Nothing And _
+            deferredMaterial Is Nothing And mPolicy.HasRequiredPeakDrop(mPeak, 0#, factor, 0#))
+        If shortDropFirst Then firstOrderedAttempt = -1
+        For orderedAttempt = firstOrderedAttempt To lastAttempt + preferredCount
             attempt = orderedAttempt
+            If shortDropFirst And orderedAttempt = -1 Then attempt = middleCut + 1
+            If shortDropFirst And orderedAttempt = 0 Then
+                Erase availableCalls: Erase deferredSeed
+                tangentStep = 0#
+            End If
+            If middleFirst Then
+                If orderedAttempt < firstAttempt Then
+                    attempt = middleCut
+                ElseIf orderedAttempt = middleCut Then
+                    GoTo NextCut
+                End If
+            End If
             If preferredCount > 0 Then
                 If orderedAttempt < preferredCount Then
                     attempt = preferredCut + orderedAttempt
@@ -834,6 +928,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     End If
                     predictionWidth = h
                     If preferredCount > 0 And orderedAttempt < preferredCount Then predictionWidth = firstWidth
+                    If shortDropFirst And orderedAttempt = -1 Then predictionWidth = firstWidth
                     probeFraction = 0.01 * priorDistance / predictionWidth
                     If Not mSolver.PredictJointArcPlane(mOffset, mDirection, priorAccepted, anchor, factor, predictionWidth, probeFraction, forecast, guess, tangentPhase, desiredCoordinate, predictionPasses, predictionChange, singlePass:=True) Then
                         mLastFailure = "Не подготовлен касательный прогноз продолжения."
@@ -941,7 +1036,16 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     If cut = 0 And factor = mPeak And tangentGuess < factor And lastLength >= nominal Then
                         h = STEP_GROWTH * lastLength / (2# ^ (MAX_STEP_CUTS - 1))
                         solved = TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found, requireNondecreasingLoad:=True)
-                    ElseIf cut = MAX_STEP_CUTS \ 2 And lastLength < nominal Then
+                    ElseIf interleave And cut = lastTangentCut And lastTangentCut < middleCut And _
+                            lastLength < nominal And lastLength >= nominal / (2# ^ middleCut) Then
+                        ' При отказе широких касательных проверяем уже предусмотренную короткую секущую.
+                        Dim shortWidth As Double, shortPhase() As Double, shortTarget As Double, shortLoad As Double
+                        shortWidth = STEP_GROWTH * lastLength / (2# ^ MAX_STEP_CUTS)
+                        solved = TryForwardSecant(priorAccepted, anchor, factor, shortPhase, shortTarget, shortWidth, shortLoad)
+                        If solved Then
+                            phase = shortPhase: desiredCoordinate = shortTarget: found = shortLoad: h = shortWidth
+                        End If
+                    ElseIf cut = middleCut And lastLength < nominal Then
                         h = STEP_GROWTH * lastLength / (2# ^ MAX_STEP_CUTS) ' Нижний масштаб тех же делений относительно принятого шага.
                         solved = TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found)
                     End If
