@@ -99,6 +99,8 @@ Private mPeakBeforeIndex As Long, mTailBeforeIndex As Long
 Private mSupportBefore As CCoupledASDHistoryCheckpoint, mSupportBeforeIndex As Long
 Private mUsePhaseWindow As Boolean, mWindowWidth As Double, mWindowRearmIndex As Long
 Private mWindowUseLastStep As Boolean, mWindowTurned As Boolean
+Private mLastOrdinaryWindowIndex As Long
+Private mWindowTurnPeak As Double, mWindowTurnDeclined As Boolean
 Private mWindowArcCalls As Long, mWindowArcNorm As Double
 Private mWindowFirstIndex As Long, mWindowAccepted As Long, mWindowReturns As Long
 Private mStableWindowSteps As Long
@@ -210,6 +212,17 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
             End If
         End If
         If mWindowWidth > 0# Then
+            If WindowRecoveredAfterTurn(factor) Then
+                ' Обычная поправка после восстановления роста начинается с той же принятой ревизии.
+                Dim revisionBeforeTurn As Long: revisionBeforeTurn = mSolver.AcceptedRevision
+                If AdvanceField(factor) Then
+                    mWindowWidth = 0#: mWindowRearmIndex = mFields.Count + 3
+                    AdvanceContinuation = True: Exit Function
+                End If
+                If mSolver.AcceptedRevision <> revisionBeforeTurn Then InvalidInput "Отказ обычного шага изменил историю материала."
+                mSolver.DiscardStep
+                If mBudget.IsExpired Then Exit Function
+            End If
             If AdvanceWindow(factor) Then AdvanceContinuation = True: Exit Function
             mSolver.DiscardStep
             mWindowWidth = 0#: mWindowRearmIndex = mFields.Count + 3 ' Для нового выбора нужны три новых приращения обычного шага.
@@ -218,6 +231,19 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
         End If
     End If
     AdvanceContinuation = AdvanceField(factor)
+End Function
+
+' После поворота ждёт спада и восстановления прежнего максимума на той же ветви.
+Private Function WindowRecoveredAfterTurn(ByVal factor As Double) As Boolean
+    If mWindowTurned Then
+        mWindowTurnPeak = factor: mWindowTurnDeclined = False
+        Exit Function
+    End If
+    If Not mWindowUseLastStep Or mWindowTurnPeak <= 0# Then Exit Function
+    If factor < mWindowTurnPeak Then mWindowTurnDeclined = True
+    If Not mWindowTurnDeclined Or factor <= mWindowTurnPeak Or factor <> mPeak Then Exit Function
+    mWindowTurnPeak = 0#: mWindowTurnDeclined = False
+    WindowRecoveredAfterTurn = True
 End Function
 
 ' Переключает фазу только после заданного НДС, при резком замедлении прироста нагрузки и её наклона по полю.
@@ -284,13 +310,18 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
     choiceCount = 2
     If splitArc Then choiceCount = 3
     revision = mSolver.AcceptedRevision
-    Dim firstCut As Long
-    ' При первом входе пробуем ближайшее окно обычной поправкой. При отказе восстанавливаем исходную ширину.
-    If mFields.Count = mWindowFirstIndex And mWindowAccepted = 0 Then
-        firstCut = -1
-        width = 0.5 * width
-    End If
-    For cut = firstCut To WINDOW_CUTS
+    Dim firstCut As Long, orderedCut As Long, initialWidth As Double
+    Dim shortenAfterTurn As Boolean, ordinaryAtFirstWidth As Boolean
+    initialWidth = width
+    ' При первом входе проверяем ближайшее окно обычной поправкой. После поворота начинаем с первого деления.
+    If mFields.Count = mWindowFirstIndex And mWindowAccepted = 0 Then firstCut = -1
+    shortenAfterTurn = (mWindowTurned And firstCut = 0)
+    ordinaryAtFirstWidth = (mLastOrdinaryWindowIndex = mFields.Count Or _
+        (mWindowUseLastStep And rate > 0# And factor < mPeak))
+    For orderedCut = firstCut To WINDOW_CUTS
+        cut = orderedCut
+        If shortenAfterTurn And orderedCut < 2 Then cut = 1 - orderedCut
+        If cut < 0 Then width = 0.5 * initialWidth Else width = initialWidth / (2# ^ cut)
         coordinate = origin + width: forecast = anchor
         For i = 1 To UBound(anchor): forecast(i) = anchor(i) + (width / spacing) * motion(i): Next i
         guess = GeomMax(factor * 0.1, factor + width * rate)
@@ -308,7 +339,7 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
                 Else
                     mode = wcStages: calls = maximumCalls - arcCalls
                 End If
-            ElseIf choice = 1 Then
+            ElseIf (choice = 1) <> (cut = 0 And ordinaryAtFirstWidth) Then
                 mode = wcCombined
             Else
                 mode = wcOrdinary
@@ -324,6 +355,7 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
             If mSolver.AcceptedRevision <> revision And Not ready Then InvalidInput "Отказ оконной пробы изменил историю материала."
             If ready Then
                 mWindowAccepted = mWindowAccepted + 1
+                If mode = wcOrdinary Then mLastOrdinaryWindowIndex = mFields.Count Else mLastOrdinaryWindowIndex = 0
                 ' Для роста нужны шаги без деления, близкие к исходному потолку и согласованные с фазой.
                 If cut = 0 And width >= 0.95 * WINDOW_WIDTH And forward >= 0.9 * moved And arcCalls <= WINDOW_GROWTH_CALLS Then
                     mStableWindowSteps = mStableWindowSteps + 1
@@ -344,8 +376,7 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
             mSolver.DiscardStep
 NextChoice:
         Next choice
-        If cut < 0 Then width = 2# * width Else width = 0.5 * width
-    Next cut
+    Next orderedCut
 End Function
 
 ' Оценивает секущую по физической длине принятых приращений, сохраняя знак спада.

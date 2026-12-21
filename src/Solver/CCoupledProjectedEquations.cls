@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -20,6 +20,7 @@ Private mProjector() As Double
 Private mRightFirst() As Long, mRightLast() As Long ' Границы ненулевой части каждой колонки правой проекции.
 Private mReaction As CCoupledNullSpace, mPhysical As Long, mGauges As Long, mFree As Long, mSize As Long
 Private mColumns As Long, mForceTolerance As Double, mControlTolerance As Double
+Private mReactionColumns() As Double
 Private mAcceptanceRadius As Double, mLastAccepted As Boolean, mLastReady As Boolean
 Private mLastCoordinates() As Double, mLastContext As Long, mLastRevision As Long
 
@@ -57,6 +58,7 @@ Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Do
             constraints(j, i) = matrix(i, physical + j)
         Next i
     Next j
+    mReactionColumns = coupling
     Set mReaction = New CCoupledNullSpace
     If Not mReaction.Prepare(coupling, physical, gauges) Then Exit Function
     mReaction.CopyNullBasis mLeft
@@ -91,6 +93,19 @@ Friend Function TryMap(ByRef coordinates() As Double, ByRef full() As Double, Op
         For i = 1 To mPhysical: physical(i) = raw(i): Next i
         mReaction.FitColumns physical, coefficients
         For j = 1 To mGauges: full(mPhysical + j) = full(mPhysical + j) - coefficients(j): Next j
+        If mAcceptanceRadius > 0# Then
+            Dim tolerance As Double, extra() As Double
+            If mOwner.ReadProjectedEquilibriumBounds(full, mAcceptanceRadius, tolerance) Then
+                For i = 1 To mPhysical
+                    For j = 1 To mGauges
+                        physical(i) = physical(i) - mReactionColumns(j, i) * coefficients(j)
+                    Next j
+                Next i
+                If TryFitReactionTolerance(physical, tolerance, extra) Then
+                    For j = 1 To mGauges: full(mPhysical + j) = full(mPhysical + j) + extra(j): Next j
+                End If
+            End If
+        End If
     End If
     TryMap = True
 End Function
@@ -159,7 +174,13 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As B
         Dim tolerance As Double, maximum As Double
         For row = 1 To mPhysical: maximum = GeomMax(maximum, Abs(residual(row)) * mForceTolerance): Next row
         mLastAccepted = mOwner.ReadProjectedEquilibriumBounds(full, mAcceptanceRadius, tolerance)
-        mLastAccepted = (mLastAccepted And maximum <= tolerance And Abs(residual(rows)) <= 1#)
+        mLastAccepted = (mLastAccepted And Abs(residual(rows)) <= 1#)
+        If mLastAccepted And maximum > tolerance Then
+            Dim projectedWeak() As Double, projectedExtra() As Double
+            ReDim projectedWeak(1 To mPhysical)
+            For row = 1 To mPhysical: projectedWeak(row) = residual(row) * mForceTolerance: Next row
+            mLastAccepted = TryFitReactionTolerance(projectedWeak, tolerance, projectedExtra)
+        End If
         mLastCoordinates = coordinates: mLastContext = mOwner.EquationContext: mLastRevision = mOwner.AcceptedRevision
         mLastReady = True
     End If
@@ -215,4 +236,22 @@ Friend Function TryReadFieldConstraint(ByRef coordinates() As Double, ByVal with
         Erase gradient
     End If
     TryReadFieldConstraint = True
+End Function
+
+' Подбирает реакции по наибольшей слабой невязке при неизменных деформациях и усилиях.
+Private Function TryFitReactionTolerance(ByRef weak() As Double, ByVal tolerance As Double, ByRef extra() As Double) As Boolean
+    Dim i As Long, j As Long, maximum As Double
+    For i = 1 To mPhysical: maximum = GeomMax(maximum, Abs(weak(i))): Next i
+    If maximum <= tolerance Or tolerance <= 0# Or mOwner.WallTimeExpired Then Exit Function
+    Dim widths() As Double, optimum As Double, value As Double, actual As Double
+    Dim optimizer As New CCoupledMinimaxStep
+    ReDim widths(1 To mGauges)
+    For j = 1 To mGauges: widths(j) = -1#: Next j
+    If Not optimizer.TryMinimize(mReactionColumns, weak, widths, extra, optimum) Then Exit Function
+    For i = 1 To mPhysical
+        value = weak(i)
+        For j = 1 To mGauges: value = value + mReactionColumns(j, i) * extra(j): Next j
+        actual = GeomMax(actual, Abs(value))
+    Next i
+    TryFitReactionTolerance = (actual <= tolerance And Not mOwner.WallTimeExpired)
 End Function
