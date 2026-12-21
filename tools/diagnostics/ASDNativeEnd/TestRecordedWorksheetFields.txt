@@ -10,6 +10,9 @@ Private Sub TestReplayWorksheetFields(ByVal solver As CCoupledNewtonSolver, ByVa
     Dim material As Double, steel As Double, kind As ECoupledPhysicalLimitKind, point As Long, station As Long
     Dim actual() As Double, copied() As Double, line As String
     Dim pathTrace As New CCoupledLoadTrace
+    Dim checkStage As String, errorNumber As Long, errorSource As String, errorDescription As String
+    On Error GoTo Failed
+    checkStage = "input"
     inputFile = FreeFile
     Open ThisWorkbook.Path & "\TestReplayInput.bin" For Binary Access Read As #inputFile
     Get #inputFile, , count: Get #inputFile, , width
@@ -27,10 +30,13 @@ Private Sub TestReplayWorksheetFields(ByVal solver As CCoupledNewtonSolver, ByVa
         Get #inputFile, , fraction: Get #inputFile, , factors(stepIndex)
         For i = 1 To width: Get #inputFile, , field(i): Next i
         For i = 1 To 6: load(i) = fraction * offset(i) + factors(stepIndex) * direction(i): Next i
+        checkStage = "equilibrium"
         If Not solver.TryCheckForceField(load, field, STRESS_TOLERANCE, RELATIVE_TOLERANCE) Then _
             Err.Raise 5, , "Не воспроизведено равновесие поля " & CStr(stepIndex) & "."
+        checkStage = "material"
         material = solver.GoverningMaterialUse(False, point, kind, steel, station)
         If material > 1# Then Err.Raise 5, , "Нарушена допустимая деформация на поле " & CStr(stepIndex) & "."
+        checkStage = "record"
         solver.CopyTrial copied, actual
         line = CStr(stepIndex) & vbTab & TestReplayNumber(factors(stepIndex)) & vbTab & _
             TestReplayNumber(solver.SpatialFieldDistance(previous, field)) & vbTab & _
@@ -44,6 +50,8 @@ Private Sub TestReplayWorksheetFields(ByVal solver As CCoupledNewtonSolver, ByVa
         If Not followPath Is Nothing Then pathTrace.Add fraction, factors(stepIndex)
     Next stepIndex
     Close #inputFile: Close #outputFile
+    inputFile = 0: outputFile = 0
+    checkStage = "continuation"
     If Not followPath Is Nothing Then
         followPath.Follow accepted, pathTrace
     ElseIf compareDirections Then
@@ -52,6 +60,18 @@ Private Sub TestReplayWorksheetFields(ByVal solver As CCoupledNewtonSolver, ByVa
     ElseIf probeAfter > 0 Then
         TestProbeRecordedWorksheetStep solver, accepted, factors, probeAfter, offset, direction
     End If
+    Exit Sub
+Failed:
+    errorNumber = Err.Number: errorSource = Err.Source: errorDescription = Err.Description
+    On Error Resume Next
+    If inputFile <> 0 Then Close #inputFile
+    If outputFile <> 0 Then Close #outputFile
+    outputFile = FreeFile
+    Open ThisWorkbook.Path & "\TestRecordedWorksheetFailure.tsv" For Output As #outputFile
+    Print #outputFile, stepIndex & vbTab & checkStage & vbTab & errorNumber
+    Close #outputFile
+    On Error GoTo 0
+    Err.Raise errorNumber, errorSource, errorDescription
 End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------

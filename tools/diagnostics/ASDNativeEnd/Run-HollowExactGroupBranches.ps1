@@ -2083,6 +2083,11 @@ try {
     if ($ReplayWorksheetFieldsPath) {
         $replayData = Join-Path $case 'TestRecordedWorksheetFields.tsv'
         $replayInput = Join-Path $case 'TestReplayInput.bin'
+        $replayFailure = Join-Path $case 'TestRecordedWorksheetFailure.tsv'
+        if (Test-Path -LiteralPath $replayFailure -PathType Leaf) {
+            $failure = (Get-Content -LiteralPath $replayFailure -Raw -Encoding ASCII).Trim() -split "`t"
+            throw "Повтор сохранённой истории прерван. Поле $($failure[0]), проверка $($failure[1]), код VBA $($failure[2])."
+        }
         $inputReader = [IO.BinaryReader]::new([IO.File]::OpenRead($replayInput))
         try { $expectedFields = $inputReader.ReadInt32() } finally { $inputReader.Dispose() }
         if (!(Test-Path -LiteralPath $replayData -PathType Leaf) -or
