@@ -94,7 +94,7 @@ def verify_case(case, reference, mode, mask, budget, source_sha):
                 efforts=strength[38:44], seconds=seconds, fields=fields, branch_file=name)
 
 
-def run_case(engine, source, diagnostic_plan, output, reference, mode, mask, digest, discard):
+def run_case(engine, source, diagnostic_plan, output, reference, mode, mask, digest, discard, driver=None):
     """Готовит отдельную копию только для чтения и после расчёта проверяет её протокол."""
     label = f'{mode}-{mask:02d}-1'
     budget = 240 if mode == 'full' else 120
@@ -106,7 +106,8 @@ def run_case(engine, source, diagnostic_plan, output, reference, mode, mask, dig
     if shutil.disk_usage(output).free <= source_bytes:
         return {**result, 'status': 'SpaceUnavailable', 'error': 'Недостаточно места для копии исходной книги.'}
 
-    command = [engine, '-NoProfile', '-File', str(DRIVER), '-Source', str(source), '-Output', str(folder),
+    driver = DRIVER if driver is None else driver
+    command = [engine, '-NoProfile', '-File', str(driver), '-Source', str(source), '-Output', str(folder),
                '-DiagnosticSources', str(diagnostic_plan / 'src'), '-Plan', str(diagnostic_plan),
                '-CaseName', label, '-SearchSeconds', str(budget), *OPTIONS]
     try:
@@ -135,6 +136,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--diagnostic-plan', type=Path, required=True)
+    parser.add_argument('--use-plan-driver', action='store_true',
+                        help='Читать штатные модули из копии плана, включая основной код фазового продолжения.')
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--masks', nargs='+', type=int, required=True)
     parser.add_argument('--mode', choices=('full', 'peak', 'both'), default='both')
@@ -149,6 +152,9 @@ def main():
     source = args.source.resolve(strict=True)
     plan = args.diagnostic_plan.resolve(strict=True)
     (plan / 'src').resolve(strict=True)
+    driver = plan / 'tools' / 'diagnostics' / 'ASDNativeEnd' / DRIVER.name if args.use_plan_driver else DRIVER
+    if not driver.is_file():
+        parser.error(f'В копии плана отсутствует сценарий запуска: {driver}')
     digest = sha256(source.read_bytes()).hexdigest().upper()
     assert digest == REPLAY['SOURCE_SHA'], 'Требуется исходная книга контрольного кольца.'
     with ZipFile(REFERENCE) as data:
@@ -158,11 +164,11 @@ def main():
     modes = ('full', 'peak') if args.mode == 'both' else (args.mode,)
     queue = [(mode, mask) for mask in args.masks for mode in modes]
     COMMON['write_json'](output / 'Inputs.json', dict(source=source.as_posix(), source_sha256=digest, points=100,
-                            modes=modes, masks=args.masks, workers=args.workers))
+                            modes=modes, masks=args.masks, workers=args.workers, driver=driver.as_posix()))
     reports = {}
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         jobs = {pool.submit(run_case, engine, source, plan, output, reference, mode, mask, digest,
-                            args.discard_verified_copy): (mode, mask) for mode, mask in queue}
+                            args.discard_verified_copy, driver): (mode, mask) for mode, mask in queue}
         for job in as_completed(jobs):
             key = jobs[job]
             row = reports[key] = job.result()
