@@ -662,6 +662,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     End If
     Dim lastAttempt As Long, stage As EFieldCorrectionStage, deferredSeed(0 To MAX_STEP_CUTS) As Variant, earlyAffine As Boolean
     Dim allowTensionPhase As Boolean, repeatTensionPhase As Boolean, solvedTensionPhase As Boolean
+    Dim deferTensionPhase As Boolean
     allowTensionPhase = (Not mPolicy.StopAfterFirstPeak And shortFirst And mFields.Count > mPeakIndex + 1)
     repeatTensionPhase = (mContinueTensionPhase And allowTensionPhase)
     mContinueTensionPhase = False
@@ -1003,10 +1004,15 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             End If
             ' После отказа геометрических поправок на спаде пробуем фазу по растягивающей координате ASD.
             If Not solved And allowTensionPhase And predictor = 0 And cut = 2 And stage = fcsUsual And lastLength > 0# Then
-                mRejected = mRejected + 1: mTensionPhaseAttempts = mTensionPhaseAttempts + 1
-                solved = TryProjectedOutgoing(priorAccepted, anchor, previousLoad, factor, lastLength, _
-                    phase, desiredCoordinate, h, found, tensilePhase:=True)
-                solvedTensionPhase = solved
+                ' Вдали от вершины сначала даём одну дополнительную пробу по геометрической фазе.
+                If attempt = 2 And lastAttempt >= 3 And mPeak - factor > mPolicy.PeakTolerance(mPeak) Then
+                    deferTensionPhase = True
+                Else
+                    mRejected = mRejected + 1: mTensionPhaseAttempts = mTensionPhaseAttempts + 1
+                    solved = TryProjectedOutgoing(priorAccepted, anchor, previousLoad, factor, lastLength, _
+                        phase, desiredCoordinate, h, found, tensilePhase:=True)
+                    solvedTensionPhase = solved
+                End If
             End If
             If solved Then
                 solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)
@@ -1175,6 +1181,18 @@ RejectTrial:
             mRejected = mRejected + 1
             If Len(mLastFailure) = 0 Then mLastFailure = mSolver.ResultMeta.DiagnosticDetails
             mSolver.DiscardStep
+            If deferTensionPhase And predictor = 0 And attempt = 3 Then
+                deferTensionPhase = False
+                If mBudget.IsExpired Then Exit Function
+                mTensionPhaseAttempts = mTensionPhaseAttempts + 1
+                solvedTensionPhase = TryProjectedOutgoing(priorAccepted, anchor, previousLoad, factor, lastLength, _
+                    phase, desiredCoordinate, h, found, tensilePhase:=True)
+                If solvedTensionPhase Then
+                    solved = TryLocateMaterialCrossing(phase, desiredCoordinate, h, factor, found)
+                    If solved Then GoTo InspectSolvedTrial
+                    mSolver.DiscardStep
+                End If
+            End If
             If attempt = -2 Then tangentStep = 0# ' Штатный прогноз остаётся привязан к своей длине шага.
             If predictor = 0 And cut = 0 And Not material Is Nothing And priorUse < bandFloor And Not mBudget.IsExpired Then
                 approach = MaterialApproachStep(material, anchor)
