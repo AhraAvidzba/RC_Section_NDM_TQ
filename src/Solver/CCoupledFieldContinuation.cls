@@ -551,6 +551,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim tangentOrigin As Double, tangentRevision As Long, stepScale As Double
     Dim backboneAvailable As Boolean
     Dim rejectedAtStart As Long, hasRecentRejection As Boolean
+    Dim failedShortSecant As Double, shortSecantRevision As Long
     rejectedAtStart = mRejected: hasRecentRejection = (mRecentPhaseRejectionSteps > 0)
     If hasRecentRejection Then mRecentPhaseRejectionSteps = mRecentPhaseRejectionSteps - 1
     mLastTrialAboveMaximum = False
@@ -1036,18 +1037,19 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     If cut = 0 And factor = mPeak And tangentGuess < factor And lastLength >= nominal Then
                         h = STEP_GROWTH * lastLength / (2# ^ (MAX_STEP_CUTS - 1))
                         solved = TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found, requireNondecreasingLoad:=True)
-                    ElseIf interleave And cut = lastTangentCut And lastTangentCut < middleCut And _
-                            lastLength < nominal And lastLength >= nominal / (2# ^ middleCut) Then
-                        ' При отказе широких касательных проверяем уже предусмотренную короткую секущую.
+                    ElseIf lastLength < nominal And (cut = middleCut Or _
+                            (interleave And cut = lastTangentCut And lastTangentCut < middleCut And lastLength >= nominal / (2# ^ middleCut))) Then
+                        ' При отказе широких касательных проверяем короткую секущую один раз для той же ширины и истории.
                         Dim shortWidth As Double, shortPhase() As Double, shortTarget As Double, shortLoad As Double
                         shortWidth = STEP_GROWTH * lastLength / (2# ^ MAX_STEP_CUTS)
-                        solved = TryForwardSecant(priorAccepted, anchor, factor, shortPhase, shortTarget, shortWidth, shortLoad)
-                        If solved Then
-                            phase = shortPhase: desiredCoordinate = shortTarget: found = shortLoad: h = shortWidth
+                        If failedShortSecant <> shortWidth Or shortSecantRevision <> mSolver.AcceptedRevision Then
+                            solved = TryForwardSecant(priorAccepted, anchor, factor, shortPhase, shortTarget, shortWidth, shortLoad)
+                            If solved Then
+                                phase = shortPhase: desiredCoordinate = shortTarget: found = shortLoad: h = shortWidth
+                            Else
+                                failedShortSecant = shortWidth: shortSecantRevision = mSolver.AcceptedRevision
+                            End If
                         End If
-                    ElseIf cut = middleCut And lastLength < nominal Then
-                        h = STEP_GROWTH * lastLength / (2# ^ MAX_STEP_CUTS) ' Нижний масштаб тех же делений относительно принятого шага.
-                        solved = TryForwardSecant(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found)
                     End If
                 End If
             End If
