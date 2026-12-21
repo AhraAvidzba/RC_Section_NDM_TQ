@@ -2074,6 +2074,42 @@ Friend Function TryReadBranchLinearization(ByRef coordinates() As Double, ByRef 
     TryReadBranchLinearization = ReadEquationSystem(coordinates, True, residual, jacobian, True)
 End Function
 
+' В пространственной управляемой системе материальные вклады заканчиваются перед строками связей.
+' Читает эти строки и столбцы из того же линейного оператора и с той же нормировкой.
+Friend Function TryReadHybridGaugeBlocks(ByRef coordinates() As Double, ByVal physical As Long, ByVal gauges As Long, _
+        ByRef coupling() As Double, ByRef constraints() As Double, ByRef rhs() As Double) As Boolean
+    If EquationContext = 0 Or mFixedForceEquations Or Not mUseSpatialHistory Then Exit Function
+    If physical <> mGaugeStart - 1 Or gauges <> mDegreeCount - physical Then Exit Function
+    If WallTimeExpired Then Exit Function
+    Dim field() As Double, residual() As Double, linearized() As Double
+    Dim load(1 To COMPONENT_COUNT) As Double, factor As Double, i As Long, j As Long, row As Long
+    ReadEquationField coordinates, field, factor
+    SetControlledLoad factor, load
+    mSection.StartEquations field, mExternal, residual, linearized, True
+    ReDim coupling(1 To gauges, 1 To physical), constraints(1 To gauges, 1 To physical), rhs(1 To gauges)
+    For j = 1 To gauges
+        row = physical + j: rhs(j) = -(residual(row) * mReferenceModulus)
+        For i = 1 To physical
+            coupling(j, i) = linearized(row, i) * mHybridScales(row)
+            constraints(j, i) = linearized(i, row) * mHybridScales(i)
+            constraints(j, i) = constraints(j, i) * mReferenceModulus
+        Next i
+    Next j
+    TryReadHybridGaugeBlocks = True
+End Function
+
+' Возвращает производную по множителю в строках равновесия и аффинного управления.
+Friend Function TryReadHybridAffineLoadColumn(ByRef mechanical() As Double, ByRef control As Double) As Boolean
+    If EquationContext = 0 Or mFixedForceEquations Or mSpatialArcRadius > 0# Or Not mScalarControl Is Nothing Then Exit Function
+    If WallTimeExpired Then Exit Function
+    Dim physical As Long, degree As Long, loadScale As Double
+    physical = mGaugeStart - 1: loadScale = mHybridScales(mDegreeCount + 1)
+    ReDim mechanical(1 To physical)
+    For degree = 1 To physical: mechanical(degree) = -mDirectionEquations(degree) * loadScale: Next degree
+    control = (mArcLoadProjection * mReferenceModulus) * loadScale
+    TryReadHybridAffineLoadColumn = True
+End Function
+
 ' Собирает нормированные уравнения одного неизменного контекста; уточнённая ветвь применяется только к запрошенной касательной.
 Private Function ReadEquationSystem(ByRef coordinates() As Double, ByVal withJacobian As Boolean, _
         ByRef residual() As Double, ByRef jacobian() As Double, ByVal refinedBranch As Boolean, Optional ByVal centeredProbe As Boolean = False, _
@@ -10049,7 +10085,9 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     seedCoordinates(columns) = (savedSeed(size) - mHybridSeed(size)) / mHybridScales(size)
     Dim secantCoordinates() As Double: secantCoordinates = seedCoordinates
     Erase seedCoordinates: ReDim seedCoordinates(1 To columns)
-    If Not system.TryEvaluate(seedCoordinates, True, residual, matrix) Then GoTo RestoreContext
+    If Not system.TryRefreshAffineLoadColumn(matrix) Then
+        If Not system.TryEvaluate(seedCoordinates, True, residual, matrix) Then GoTo RestoreContext
+    End If ' В нулевой поправке поле и невязка прежние, изменился только масштаб множителя.
     Dim affine() As Double, affineScales() As Double, affineMatrix() As Double, affineQr As New CCoupledHybridFactorization
     Dim affineDerivative As Double
     ReDim affineScales(1 To columns): affineMatrix = matrix

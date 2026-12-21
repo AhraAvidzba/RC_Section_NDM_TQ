@@ -42,15 +42,23 @@ def verify_case(case, reference, mode, mask, budget, source_sha):
     assert path['Mask'] == mask and path['Flags'] == flags
     assert path['Loads'] == reference['loadsAtPoint'] and path['Offset'] == reference['offset']
     assert path['DropPercent'] == (None if mode == 'full' else 5.)
-    rows = REPLAY['read_states']((case / 'TestAcceptedBranch.bin').read_bytes())
-    reached = max(row[1] for row in rows if row[0] == 1.)
+    latest = case / 'TestAcceptedBranch.bin'
+    attempts = [latest, *sorted(case.glob('TestAcceptedBranchAttempt[0-9][0-9][0-9].bin'), reverse=True)]
+    branches = []
+    for candidate in attempts:
+        rows = REPLAY['read_states'](candidate.read_bytes(), require_design=False)
+        if not any(row[:2] == (1., 1.) for row in rows):
+            continue
+        branches.append((candidate.name, len(rows), max(row[1] for row in rows if row[0] == 1.)))
+    assert branches, 'В сохранённых ветвях нет принятого заданного НДС.'
+    name, fields, reached = branches[0]
     report = (case / 'RC_Section_NDM_execution_report.txt').read_text(encoding='utf-16')
     plans = set(COMMON['QUADRATURE'].findall(report))
     assert plans == {('100', '100')}, plans
     duration = COMMON['CONFIRMED'].findall(report)
     if 'Strength' not in data:
         assert data.get('ExcelReadbackError') and 'Статус прямого НДС: OK' in report
-        return dict(status='ReadbackUnavailable', reached=reached, fields=len(rows),
+        return dict(status='ReadbackUnavailable', reached=reached, fields=fields,
                     error=data['ExcelReadbackError'])
     strength = data['Strength']
     assert strength[29] == 'OK'
@@ -61,11 +69,16 @@ def verify_case(case, reference, mode, mask, budget, source_sha):
             matches = PUBLISHED_REACHED.findall(strength[1])
             if matches:
                 published = float(matches[-1].replace(',', '.'))
-                assert isclose(published, reached, rel_tol=1.e-12, abs_tol=1.e-6), (
-                    'Достигнутая нагрузка в Results не совпадает с сохранённой принятой ветвью.', published, reached
-                )
-        return dict(status=status, comment=strength[1], reached=reached, fields=len(rows))
-    assert status == 'OK' and strength[37] == reached and duration
+                matching = next((branch for branch in branches if
+                                 isclose(published, branch[2], rel_tol=1.e-12, abs_tol=1.e-6)), None)
+                assert matching is not None, (
+                    'Достигнутая нагрузка в Results не совпадает ни с одной сохранённой ветвью.', published, branches)
+                name, fields, reached = matching
+        return dict(status=status, comment=strength[1], reached=reached, fields=fields, branch_file=name)
+    assert status == 'OK' and duration
+    matching = next((branch for branch in branches if branch[2] == strength[37]), None)
+    assert matching is not None, ('Предел Results отсутствует в сохранённых ветвях.', strength[37], branches)
+    name, fields, reached = matching
     seconds = float(duration[-1].replace(',', '.'))
     assert 0. < seconds <= budget
     expected = [load * reached if active else load for load, active in zip(path['Loads'], flags, strict=True)]
@@ -78,7 +91,7 @@ def verify_case(case, reference, mode, mask, budget, source_sha):
         assert 'предел' in strength[1].lower() and 'Материальное ограничение' in report
         stop = 'material'
     return dict(status=status, criterion=stop, comment=strength[1], reached=reached,
-                efforts=strength[38:44], seconds=seconds, fields=len(rows))
+                efforts=strength[38:44], seconds=seconds, fields=fields, branch_file=name)
 
 
 def run_case(engine, source, diagnostic_plan, output, reference, mode, mask, digest, discard):

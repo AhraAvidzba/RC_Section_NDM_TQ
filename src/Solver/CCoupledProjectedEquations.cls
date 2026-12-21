@@ -23,7 +23,7 @@ Private mColumns As Long, mForceTolerance As Double, mControlTolerance As Double
 Private mAcceptanceRadius As Double, mLastAccepted As Boolean, mLastReady As Boolean
 Private mLastCoordinates() As Double, mLastContext As Long, mLastRevision As Long
 
-' Готовит постоянные проекции по одной касательной, не вычисляя новую материальную историю.
+' Готовит постоянные проекции по строкам связей без обновления принятой материальной истории.
 Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Double, ByRef forces() As Double, _
         ByVal physical As Long, ByVal gauges As Long, ByVal forceTolerance As Double, ByVal controlTolerance As Double) As Boolean
     If owner Is Nothing Or physical <= gauges Or gauges < 1 Or forceTolerance <= 0# Or controlTolerance <= 0# Then _
@@ -37,8 +37,6 @@ Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Do
     mLastReady = False: mAcceptanceRadius = 0#
     ReDim mOrigin(1 To mSize)
     Dim raw() As Double, matrix() As Double, coupling() As Double, constraints() As Double, rhs() As Double, correction() As Double
-    If Not mOwner.TryReadBranchLinearization(mOrigin, raw, matrix) Then Exit Function
-    ReDim coupling(1 To gauges, 1 To physical), constraints(1 To gauges, 1 To physical), rhs(1 To gauges)
     Dim i As Long, j As Long, k As Long, value As Double
     ReDim mRightFirst(1 To mColumns), mRightLast(1 To mColumns)
     For j = 1 To mColumns
@@ -50,13 +48,17 @@ Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Do
             End If
         Next i
     Next j
-    For j = 1 To gauges
-        rhs(j) = -raw(physical + j)
-        For i = 1 To physical
-            coupling(j, i) = matrix(physical + j, i)
-            constraints(j, i) = matrix(i, physical + j)
-        Next i
-    Next j
+    If Not mOwner.TryReadHybridGaugeBlocks(mOrigin, physical, gauges, coupling, constraints, rhs) Then
+        If Not mOwner.TryReadBranchLinearization(mOrigin, raw, matrix) Then Exit Function
+        ReDim coupling(1 To gauges, 1 To physical), constraints(1 To gauges, 1 To physical), rhs(1 To gauges)
+        For j = 1 To gauges
+            rhs(j) = -raw(physical + j)
+            For i = 1 To physical
+                coupling(j, i) = matrix(physical + j, i)
+                constraints(j, i) = matrix(i, physical + j)
+            Next i
+        Next j
+    End If
     Set mReaction = New CCoupledNullSpace
     If Not mReaction.Prepare(coupling, physical, gauges) Then Exit Function
     mReaction.CopyNullBasis mLeft
@@ -73,6 +75,34 @@ Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Do
     rightSpace.SolveTranspose rhs, correction
     For i = 1 To physical: mOrigin(i) = correction(i): Next i
     Prepare = True
+End Function
+
+' Обновляет только столбец множителя после изменения его масштаба в нулевой поправке.
+' Формирование каждой строки сохраняет порядок операций полного проектирования.
+Friend Function TryRefreshAffineLoadColumn(ByRef matrix() As Double) As Boolean
+    If mLastReady Or mAcceptanceRadius <> 0# Then Exit Function
+    If mRightFirst(mColumns) <> mSize Or mRightLast(mColumns) <> mSize Then Exit Function
+    If mRight(mSize, mColumns) <> 1# Then Exit Function
+    Dim raw() As Double, controlSlope As Double, row As Long, i As Long, weight As Double
+    If Not mOwner.TryReadHybridAffineLoadColumn(raw, controlSlope) Then Exit Function
+    If UBound(raw) <> mPhysical Then Exit Function
+    For i = 1 To mPhysical: raw(i) = 0# + raw(i) * mRight(mSize, mColumns): Next i
+    For row = 1 To mPhysical
+        matrix(mColumns, row) = 0#
+        For i = 1 To mPhysical
+            weight = mProjector(row, i)
+            If weight <> 0# Then matrix(mColumns, row) = matrix(mColumns, row) + weight * raw(i) / mForceTolerance
+        Next i
+    Next row
+    For row = 1 To 6
+        matrix(mColumns, mPhysical + row) = 0#
+        For i = 1 To mPhysical
+            weight = mForces(i, row)
+            If weight <> 0# Then matrix(mColumns, mPhysical + row) = matrix(mColumns, mPhysical + row) + weight * raw(i) / mForceTolerance
+        Next i
+    Next row
+    matrix(mColumns, mPhysical + 7) = (0# + controlSlope * mRight(mSize, mColumns)) / mControlTolerance
+    TryRefreshAffineLoadColumn = True
 End Function
 
 ' Переводит независимые координаты в полное поле и при запросе восстанавливает четыре реакции из всех слабых строк.

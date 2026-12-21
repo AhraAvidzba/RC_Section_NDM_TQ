@@ -28,6 +28,24 @@ function Replace-SingleFragment([string]$Text, [string]$Before, [string]$After) 
 }
 
 $Source = $Source.Replace("`r`n", "`n")
+$writerPath = '    path = ThisWorkbook.Path & "\TestAcceptedBranch.bin"'
+$writerWithAttempts = @'
+    Static testStarted As Boolean
+    path = ThisWorkbook.Path & "\TestAcceptedBranch.bin"
+    If Not testStarted Then
+        testStarted = True
+        If Len(Dir$(path)) > 0 Then
+            ' Новый экземпляр продолжения открывает отдельную историю. Последний файл сохраняет привычное имя.
+            Dim testAttempt As Long, previousPath As String
+            Do
+                testAttempt = testAttempt + 1
+                previousPath = ThisWorkbook.Path & "\TestAcceptedBranchAttempt" & Format$(testAttempt, "000") & ".bin"
+            Loop While Len(Dir$(previousPath)) > 0
+            FileCopy path, previousPath
+        End If
+    End If
+'@
+$BranchWriter = Replace-SingleFragment $BranchWriter $writerPath $writerWithAttempts
 if ($CloseContractedWindowGap) {
     $site = '        width = 0.5 * width' + "`n" + '    Next cut' + "`n" + 'End Function'
     $Source = Replace-SingleFragment $Source $site $site.Replace('0.5 * width', 'width / WINDOW_SPAN')

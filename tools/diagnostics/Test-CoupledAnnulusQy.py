@@ -34,12 +34,13 @@ SOURCE_SHA = 'B8ADD0B448F91965F5FF1FEF819B62F8F44577D0B0AB5E9B39EED6E04BBCFC43'
 NUMBER = r'([-+]?\d+(?:\.\d*)?(?:[Ee][-+]?\d+)?)'
 
 
-def read_states(data):
+def read_states(data, *, require_design=True):
     count, width = unpack_from('<2i', data)
     assert count > 0 and width > 0
     rows = list(Struct(f'<{width + 2}d').iter_unpack(data[8:]))
     assert len(rows) == count and all(isfinite(value) for row in rows for value in row)
-    assert any(row[:2] == (1., 1.) for row in rows)
+    if require_design:
+        assert any(row[:2] == (1., 1.) for row in rows)
     return rows
 
 
