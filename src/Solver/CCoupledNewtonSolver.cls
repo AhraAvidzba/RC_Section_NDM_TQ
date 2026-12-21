@@ -213,6 +213,7 @@ Private mBaseLoad() As Double, mLoadDirection() As Double
 Private mBaseEquations() As Double, mDirectionEquations() As Double
 Private mTrialLambda As Double
 Private mDegreeCount As Long, mPointCount As Long, mGaugeStart As Long
+Private mRecoverPostPeakReactions As Boolean
 Private mIterations As Long, mEvaluations As Long, mMaterialPoint As Long
 Private mTestProfileMatrixSeconds As Double, mTestProfileResidualSeconds As Double
 Private mTestProfileReplayAcceptedFieldsSeconds As Double, mTestProfileSolveCorrectionSeconds As Double
@@ -11331,3 +11332,12 @@ Private Function TryBuildPeakCompressionBasis(ByRef matrix() As Double, ByVal wi
     Next j
     TryBuildPeakCompressionBasis = True
 End Function
+
+' Включает минимаксную поправку на принятой ветви с численно различимым спадом.
+Friend Property Let RecoverPostPeakReactions(ByVal enabled As Boolean)
+    mRecoverPostPeakReactions = enabled
+End Property
+
+Friend Property Get RecoverPostPeakReactions() As Boolean
+    RecoverPostPeakReactions = mRecoverPostPeakReactions
+End Property

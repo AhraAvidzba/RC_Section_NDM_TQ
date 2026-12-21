@@ -93,7 +93,7 @@ Friend Function TryMap(ByRef coordinates() As Double, ByRef full() As Double, Op
         For i = 1 To mPhysical: physical(i) = raw(i): Next i
         mReaction.FitColumns physical, coefficients
         For j = 1 To mGauges: full(mPhysical + j) = full(mPhysical + j) - coefficients(j): Next j
-        If mAcceptanceRadius > 0# Then
+        If mAcceptanceRadius > 0# And mOwner.RecoverPostPeakReactions Then
             Dim tolerance As Double, extra() As Double
             If mOwner.ReadProjectedEquilibriumBounds(full, mAcceptanceRadius, tolerance) Then
                 For i = 1 To mPhysical
@@ -176,10 +176,13 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As B
         mLastAccepted = mOwner.ReadProjectedEquilibriumBounds(full, mAcceptanceRadius, tolerance)
         mLastAccepted = (mLastAccepted And Abs(residual(rows)) <= 1#)
         If mLastAccepted And maximum > tolerance Then
-            Dim projectedWeak() As Double, projectedExtra() As Double
-            ReDim projectedWeak(1 To mPhysical)
-            For row = 1 To mPhysical: projectedWeak(row) = residual(row) * mForceTolerance: Next row
-            mLastAccepted = TryFitReactionTolerance(projectedWeak, tolerance, projectedExtra)
+            mLastAccepted = False
+            If mOwner.RecoverPostPeakReactions Then
+                Dim projectedWeak() As Double, projectedExtra() As Double
+                ReDim projectedWeak(1 To mPhysical)
+                For row = 1 To mPhysical: projectedWeak(row) = residual(row) * mForceTolerance: Next row
+                mLastAccepted = TryFitReactionTolerance(projectedWeak, tolerance, projectedExtra)
+            End If
         End If
         mLastCoordinates = coordinates: mLastContext = mOwner.EquationContext: mLastRevision = mOwner.AcceptedRevision
         mLastReady = True

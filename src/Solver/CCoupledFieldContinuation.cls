@@ -201,6 +201,9 @@ End Sub
 
 ' Сначала продолжает выбранную оконную фазу. При отказе обычный шаг получает ту же принятую ревизию.
 Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
+    Dim recoverReactions As Boolean
+    If mPeak > 0# Then recoverReactions = (mPeak - factor > mPolicy.PeakTolerance(mPeak))
+    mSolver.RecoverPostPeakReactions = recoverReactions
     If mUsePhaseWindow And mDesignBranch Is Nothing Then
         If mWindowWidth <= 0# Then
             mWindowWidth = InitialWindowWidth(factor)
@@ -315,9 +318,9 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
     initialWidth = width
     ' При первом входе проверяем ближайшее окно обычной поправкой. После поворота начинаем с первого деления.
     If mFields.Count = mWindowFirstIndex And mWindowAccepted = 0 Then firstCut = -1
-    shortenAfterTurn = (mWindowTurned And firstCut = 0)
-    ordinaryAtFirstWidth = (mLastOrdinaryWindowIndex = mFields.Count Or _
-        (mWindowUseLastStep And rate > 0# And factor < mPeak))
+    shortenAfterTurn = (mWindowTurned And firstCut = 0 And mWindowAccepted = 1)
+    ordinaryAtFirstWidth = mWindowUseLastStep And _
+        (mLastOrdinaryWindowIndex = mFields.Count Or (rate > 0# And factor < mPeak))
     For orderedCut = firstCut To WINDOW_CUTS
         cut = orderedCut
         If shortenAfterTurn And orderedCut < 2 Then cut = 1 - orderedCut
@@ -777,8 +780,18 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 firstOrderedAttempt = firstAttempt - 1
             End If
         End If
+        ' После наблюдаемого спада сначала проверяем короткий касательный шаг по нисходящей ветви.
+        Dim shortDropFirst As Boolean
+        shortDropFirst = (sweep = fsTangent And firstAttempt = 0 And shortFirst And material Is Nothing And _
+            deferredMaterial Is Nothing And mPolicy.HasRequiredPeakDrop(mPeak, 0#, factor, 0#))
+        If shortDropFirst Then firstOrderedAttempt = -1
         For orderedAttempt = firstOrderedAttempt To lastAttempt + preferredCount
             attempt = orderedAttempt
+            If shortDropFirst And orderedAttempt = -1 Then attempt = middleCut + 1
+            If shortDropFirst And orderedAttempt = 0 Then
+                Erase availableCalls: Erase deferredSeed
+                tangentStep = 0#
+            End If
             If middleFirst Then
                 If orderedAttempt < firstAttempt Then
                     attempt = middleCut
@@ -896,6 +909,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     End If
                     predictionWidth = h
                     If preferredCount > 0 And orderedAttempt < preferredCount Then predictionWidth = firstWidth
+                    If shortDropFirst And orderedAttempt = -1 Then predictionWidth = firstWidth
                     probeFraction = 0.01 * priorDistance / predictionWidth
                     If Not mSolver.PredictJointArcPlane(mOffset, mDirection, priorAccepted, anchor, factor, predictionWidth, probeFraction, forecast, guess, tangentPhase, desiredCoordinate, predictionPasses, predictionChange, singlePass:=True) Then
                         mLastFailure = "Не подготовлен касательный прогноз продолжения."
