@@ -1601,14 +1601,15 @@ Private Function TryAdvanceToPathOrigin(ByRef factor As Double) As Boolean
     mTrace.ReadPoint mFields.Count - 1, fraction, previousLoad
     If fraction <> 1# Then Exit Function
     loadStep = previousLoad - factor
-    If loadStep < factor Then Exit Function
+    ' Нуль может лежать немного дальше одного шага при последовательном делении остатка нагрузки.
+    If STEP_GROWTH * loadStep < factor Then Exit Function
     mTrace.ReadPoint mFields.Count - 2, fraction, olderLoad
     If fraction <> 1# Or olderLoad <= previousLoad Then Exit Function
     Dim anchor() As Double, previous() As Double, field() As Double, distance As Double, use As Double
     anchor = mFields(mFields.Count): previous = mFields(mFields.Count - 1)
     distance = mSolver.SpatialFieldDistance(previous, anchor)
     If distance <= 0# Then Exit Function
-    If Not mSolver.TryFixedOffsetBoundary(mOffset, anchor, previous, -factor / loadStep, distance, _
+    If Not mSolver.TryFixedOffsetBoundary(mOffset, anchor, previous, -factor / loadStep, STEP_GROWTH * distance, _
             mAbsolute, mRelative, mIterations, verifyPredictionOnly:=True) Then Exit Function
     use = mSolver.GoverningMaterialUse(False)
     If mBudget.IsExpired Or use > 1# Or mPolicy.IsMaterialStrainLocalized(use) Then mSolver.DiscardStep: Exit Function

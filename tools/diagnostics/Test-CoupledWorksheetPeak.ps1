@@ -178,7 +178,10 @@ if(-not ('CoupledWorksheetOwner' -as [type])){
  Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public static class CoupledWorksheetOwner{[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);}'
 }
 $prior=@(Get-Process -Name EXCEL -ErrorAction SilentlyContinue | ForEach-Object {
-    [pscustomobject]@{PID=$_.Id;UtcStartTicks=$_.StartTime.ToUniversalTime().Ticks}
+    # Завершающийся экземпляр может остаться в списке, когда время его запуска уже недоступно.
+    $start=$_.StartTime
+    $ticks=if ($null -ne $start) { $start.ToUniversalTime().Ticks }
+    [pscustomobject]@{PID=$_.Id;UtcStartTicks=$ticks}
 })
 $excel=New-Object -ComObject Excel.Application
 $verifiedOwner=$false
@@ -188,7 +191,9 @@ try {
  [void][CoupledWorksheetOwner]::GetWindowThreadProcessId([IntPtr]$excel.Hwnd,[ref]$ownedExcelID)
  $ownedExcelProcess=Get-Process -Id ([int]$ownedExcelID) -ErrorAction Stop
  $ownedTicks=$ownedExcelProcess.StartTime.ToUniversalTime().Ticks
- if($ownedExcelProcess.ProcessName -ine 'EXCEL' -or @($prior | Where-Object {$_.PID -eq $ownedExcelID -and $_.UtcStartTicks -eq $ownedTicks}).Count){
+ if($ownedExcelProcess.ProcessName -ine 'EXCEL' -or @($prior | Where-Object {
+    $_.PID -eq $ownedExcelID -and ($null -eq $_.UtcStartTicks -or $_.UtcStartTicks -eq $ownedTicks)
+ }).Count){
     throw 'Собственный процесс Excel не подтверждён. Существующий экземпляр оставлен без изменений.'
  }
  $verifiedOwner=$true
