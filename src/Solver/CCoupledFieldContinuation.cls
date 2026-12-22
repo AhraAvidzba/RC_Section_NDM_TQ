@@ -54,6 +54,7 @@ Private Enum EFieldSweep
     fsTangent = 0
     fsShortRisingCompression
     fsNearbyMaterial
+    fsReboundMaterial
     fsRemainingTangent
     fsAffine
     fsRemainingMaterial
@@ -701,9 +702,11 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     ' Отложенный выход к границе материала и специальные шаги на спаде сохраняют прежний порядок.
     interleave = (mDesignIndex > 0 And previousFraction = 1# And firstCut = 0 And material Is Nothing And _
         deferredMaterial Is Nothing And Not tryShortFirst And Not shortFirst And Not repeatTensionPhase)
-    Dim lastTangentCut As Long, earlyMiddlePhase As Boolean: lastTangentCut = middleCut
+    Dim lastTangentCut As Long, earlyMiddlePhase As Boolean, firstRebound As Boolean
+    lastTangentCut = middleCut
     If interleave And mFields.Count >= mVariableStart + 2 And factor <> previousLoad Then
         mTrace.ReadPoint mFields.Count - 2, earlierFraction, earlierLoad
+        firstRebound = (earlierFraction = 1# And previousLoad < earlierLoad And factor > previousLoad And factor < mPeak)
         If earlierFraction = 1# And previousLoad > earlierLoad Then
             Dim earlierFieldForOrder() As Double, previousFieldForOrder() As Double
             Dim incomingLength As Double, precedingLength As Double, nearbyWidth As Double
@@ -739,6 +742,14 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             Case fsNearbyMaterial
                 If Not interleave Or prioritizeShort Then GoTo NextSweep
                 predictor = 2 ' Две соседние цели по растущей деформации.
+            Case fsReboundMaterial
+                ' При восстановлении нагрузки раньше меняем координату, если новая проба в опорном поле
+                ' требует уравновешивания и ближайшие обычные плоскости уже отклонены.
+                If Not firstRebound Or Not hasRecentRejection Or mPolicy.StopAfterFirstPeak Or triedNearby Or _
+                        prioritizeShort Or mRejected - rejectedAtStart < 2 Or mBudget.IsExpired Then GoTo NextSweep
+                If Not mSolver.AcceptedFieldNeedsBalance(mOffset, mDirection, factor, anchor, mAbsolute, mRelative) Then GoTo NextSweep
+                Set material = Nothing
+                predictor = 2
             Case fsRemainingTangent
                 If Not interleave Then GoTo NextSweep
                 Set material = Nothing
@@ -768,6 +779,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                         GoTo NextSweep
                     End If
                 End If
+                If sweep = fsReboundMaterial And material.Kind <> cplConcreteCompression Then GoTo NextSweep
                 If sweep = fsNearbyMaterial Then
                     ' Сравниваем одну точку, станцию и знак ограничения в обоих полях, даже если сменился лидер.
                     ' Обе ранние цели должны укладываться в последний фактический прирост этой деформации.
@@ -801,6 +813,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     If earlyMiddlePhase And middleCut > lastTangentCut + 1 Then lastAttempt = lastAttempt + 1
                 Case fsShortRisingCompression: firstAttempt = risingCut: lastAttempt = risingCut
                 Case fsNearbyMaterial: firstAttempt = middleCut: lastAttempt = middleCut + 1
+                Case fsReboundMaterial: firstAttempt = middleCut: lastAttempt = middleCut
                 Case fsRemainingTangent: firstAttempt = lastTangentCut + 1
             End Select
         End If
