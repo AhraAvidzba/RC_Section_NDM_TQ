@@ -2643,7 +2643,8 @@ End Function
 ' Уточняет пробное конечное равновесие по чувствительным к нагрузке невязкам на неизменной предыстории.
 Private Function TryRefineMaterialAdjoint(ByVal material As CCoupledFieldMaterialControl, ByRef phase() As Double, _
         ByVal coordinate As Double, ByRef anchor() As Double, ByRef older() As Double, ByVal prior As Double, _
-        ByVal stepLength As Double, ByVal relativeWidth As Double, ByRef field() As Double, ByRef factor As Double) As Boolean
+        ByVal stepLength As Double, ByVal relativeWidth As Double, ByRef field() As Double, ByRef factor As Double, _
+        Optional ByVal shortDistantSearch As Boolean = False) As Boolean
     Dim weighted() As Double, planes() As Double, bounds() As Double, widths() As Double, motion() As Double
     Dim trial() As Double, best() As Double, radius As Double, initial As Double, changed As Boolean
     Dim forecast As Double, current As Double, aim As Double, initialError As Double, strainTolerance As Double
@@ -2660,7 +2661,11 @@ Private Function TryRefineMaterialAdjoint(ByVal material As CCoupledFieldMateria
     requested = stepLength * relativeWidth ' Размер пробы и масштаб координат поля различаются при изменении шага.
     initial = mUncertainty + mRemainder: initialError = initial: radius = 0.02 * relativeWidth
     changed = True
-    For attempt = 1 To 20
+    Dim maximumAttempts As Long
+    maximumAttempts = 20
+    ' Промежуточной цели достаточно короткой поправки. У самой границы относимся к ней как к конечной.
+    If shortDistantSearch And (1# - targetUse > mPolicy.MaterialStrainRelativeTolerance ^ 2) Then maximumAttempts = 6
+    For attempt = 1 To maximumAttempts
         If mBudget.IsExpired Or radius < 0.00000001 * relativeWidth Then Exit Function
         If changed Then
             If Not mSolver.TryPrepareMaterialAdjoint(stepLength, mAbsolute, mRelative, weighted, planes, bounds, widths, strainTolerance, _
@@ -2830,7 +2835,7 @@ Private Function TryConfirmPhaseMaterial(ByRef previous() As Double, ByRef ancho
     mUncertainty = estimate: mRemainder = remainder
     If mUncertainty + mRemainder > mPolicy.MaterialTolerance(factor, factor) Then
         If Not TryRefineMaterialAdjoint(material, phase, coordinate, anchor, previous, _
-            prior, spacing, width / spacing, field, factor) Then Exit Function
+            prior, spacing, width / spacing, field, factor, shortDistantSearch:=True) Then Exit Function
     End If
     moved = mSolver.SpatialFieldDistance(anchor, field)
     For i = 1 To UBound(phase): advance = advance + phase(i) * (field(i) - anchor(i)): Next i

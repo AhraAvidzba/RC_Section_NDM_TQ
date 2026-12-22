@@ -395,6 +395,36 @@ Friend Function TryRecordedPhaseResponse(ByRef offset() As Double, ByRef directi
     TryRecordedPhaseResponse = True
 End Function
 
+' Уточняет опору при том же lambda, фазе и предыстории; основная ветвь не меняется.
+Friend Function TryRefineRecordedPhaseSupport(ByRef origin() As Double, ByVal factor As Double, _
+        ByVal width As Double, ByVal absolute As Double, ByVal relative As Double, _
+        ByRef estimate As Double) As Boolean
+    If mHybridActive Or Not mControlActive Or width <= 0# Or factor <= 0# Then Exit Function
+    If Not PrepareHybridScales() Then Exit Function
+    Dim solution() As Double, field() As Double, reached As Double, i As Long
+    Dim number As Long, source As String, description As String
+    ReDim mHybridSeed(1 To mDegreeCount + 1)
+    For i = 1 To mDegreeCount: mHybridSeed(i) = origin(i): Next i
+    mHybridSeed(mDegreeCount + 1) = factor: mHybridOriginRevision = mAcceptedRevision
+    mHybridAbsoluteTolerance = absolute: mHybridRelativeTolerance = relative
+    On Error GoTo Failed
+    ActivateHybridContext
+    If TryShearChordCorrection(solution, 6, 0.5 * width, goal:=0.003, fixedLoad:=True) Then
+        ReadEquationField solution, field, reached
+        If reached = factor Then
+            If VerifyDropEquilibrium(field, factor, width, absolute, relative, estimate) Then
+                TryRefineRecordedPhaseSupport = Not WallTimeExpired
+            End If
+        End If
+    End If
+    mHybridActive = False
+    Exit Function
+Failed:
+    number = Err.Number: source = Err.Source: description = Err.Description
+    mHybridActive = False
+    Err.Raise number, source, description
+End Function
+
 ' Повторяет неудачную силовую пробу с независимым прогнозом только за оставшиеся итерации.
 ' Прогноз меняет начальное поле; нагрузка, принятая история и критерии равновесия сохраняются.
 Private Function TryAlternativeForceField(ByRef load() As Double, ByRef prediction As Variant, _
@@ -7863,8 +7893,9 @@ Private Function ReadBalancedPhaseEquations(ByRef coordinates() As Double, ByRef
 End Function
 
 ' Корректирует слабые уравнения, связи и шесть усилий на промежуточной плоскости хорды.
-Private Function TryShearChordCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double) As Boolean
-    Const GOAL As Double = 0.96, MAX_PLANES As Long = 8, USE_DIFFERENCES As Boolean = False
+Private Function TryShearChordCorrection(ByRef solution() As Double, ByVal iterations As Long, ByVal width As Double, _
+        Optional ByVal goal As Double = 0.96, Optional ByVal fixedLoad As Boolean = False) As Boolean
+    Const MAX_PLANES As Long = 8, USE_DIFFERENCES As Boolean = False
     Dim physical As Long, size As Long, count As Long, pivot As Long, i As Long, j As Long, k As Long
     physical = mGaugeStart - 1: size = mDegreeCount + 1: count = mDegreeCount + COMPONENT_COUNT
     Dim plane() As Double, planeMatrix() As Double, largest As Double, offset As Double
@@ -7891,6 +7922,7 @@ Private Function TryShearChordCorrection(ByRef solution() As Double, ByVal itera
     If Not basis.Prepare(physical, GAUGE_COUNT, tangent, mSpatialArcMetric, mHybridScales) Then Exit Function
     basis.Reduce planeMatrix, width, reducedPlane
     free = physical - GAUGE_COUNT: actual = free - 1: columns = size - GAUGE_COUNT - 1
+    If fixedLoad Then columns = columns - 1
     If actual < 1 Then Exit Function
     ReDim normal(1 To 1, 1 To free)
     For i = 1 To free: normal(1, i) = reducedPlane(i, 1): Next i
@@ -8004,7 +8036,7 @@ End Function
 Private Sub ExpandShearChordPlane(ByVal basis As CCoupledMinimaxBasis, ByRef directions() As Double, ByVal actual As Long, _
         ByVal free As Long, ByRef column() As Double, ByVal width As Double, ByRef full() As Double)
     Dim movement() As Double, j As Long, k As Long
-    ReDim movement(1 To UBound(column) + 1)
+    ReDim movement(1 To free + GAUGE_COUNT + 1)
     For j = 1 To actual
         For k = 1 To free: movement(k) = movement(k) + directions(j, k) * column(j): Next k
     Next j

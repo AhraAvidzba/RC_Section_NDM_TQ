@@ -324,17 +324,19 @@ Private Function SolveCapacityFixed(ByVal loads As CSectionLoadState, ByVal load
     If Not result.HasConfirmedLowerBound Then Exit Function
     Dim meta As CResultMeta: Set meta = result.ResultMeta
     If meta.InternalStatus <> rsNumericalFailure Then Exit Function
+    Dim postTargetRetry As Boolean
+    postTargetRetry = Not mAutomaticIntegration And Not prepareJointArc And maximumLambda > 1# And _
+        Not mBuildingQuadratureGuide And Not mFollowingQuadratureGuide And Not provisionalPeakOutgrown
     If meta.ResultCode = rcLoadPathReturnedToZero Then
-        If Not normalizedDeparture Then Exit Function ' После смены стартовой секущей проверяем, достигает ли второй старт материального предела.
+        ' В полном User проверяем также нормированный старт, если к нулю вернулся обычный.
+        If Not normalizedDeparture And (Not postTargetRetry Or mCapacityStopAfterPeak) Then Exit Function
     ElseIf Not CapacityRetryCode(meta.ResultCode) Then
         Exit Function
     End If
     Dim repeated As CCapacityResult, repeatedTrace As CCoupledLoadTrace, repeatedFields As Collection
     Dim retryInitial As Double, retryTolerance As Double
-    Dim retryRecoveredTurn As Boolean, postTargetRetry As Boolean
+    Dim retryRecoveredTurn As Boolean
     ' В User повторяем исходную историю до заданного НДС. Уменьшение шага касается только продолжения за единицей.
-    postTargetRetry = Not mAutomaticIntegration And Not prepareJointArc And maximumLambda > 1# And _
-        Not mBuildingQuadratureGuide And Not mFollowingQuadratureGuide And Not provisionalPeakOutgrown
     If postTargetRetry Then
         governingLower = GeomMax(governingLower, result.ConfirmedLowerLambda)
     ElseIf Not provisionalPeakOutgrown And Not mCapacityStopAfterPeak And Not unresolvedMaterial And Not acceptedTrace Is Nothing Then
@@ -401,11 +403,24 @@ FinishRetry:
             retryDescription = retryDescription & "Выдержанная нагрузка до повтора: " & CStr(governingLower) & _
                 "; совместная оценка отклонения пика: " & CStr(difference) & "; допуск: " & CStr(policy.PeakTolerance(factor)) & ". "
             If difference > policy.PeakTolerance(factor) Then
-                result.AppendCoupledSearchDiagnostic "Независимый предел расходится с выдержанной нагрузкой первой ветви. Достигнуто " & _
-                    CStr(governingLower) & "; в повторе " & CStr(factor) & "; погрешность пика " & CStr(repeated.PeakAccuracy) & "."
-                result.StoreCoupledStopComment "NumFail: подтверждённые нагрузки двух попыток не согласуются с точностью поиска."
-                ReportAcceptedProgress progress, originalFields, acceptedTrace, result.ResultMeta
-                Exit Function
+                Dim lower As Double
+                If postTargetRetry And Not mCapacityStopAfterPeak Then
+                    lower = VerifyRetryLowerSupport(spec, BuildPath(loads, loadPath), repeatedFields, repeatedTrace, _
+                        GeomMax(factor, governingLower) - policy.PeakTolerance(factor), maxIterations)
+                End If
+                If mCapacityBudget.IsExpired Then
+                    Dim expired As CCapacityResult
+                    Set expired = RetrySupportTimeOut(repeated, loadPath, repeatedTrace)
+                    Set repeated = expired: retryInterrupted = True
+                ElseIf lower > 0# Then
+                    retryDescription = retryDescription & " Проверенная нижняя опора " & CStr(lower) & ". "
+                Else
+                    result.AppendCoupledSearchDiagnostic "Независимый предел расходится с выдержанной нагрузкой первой ветви. Достигнуто " & _
+                        CStr(governingLower) & "; в повторе " & CStr(factor) & "; погрешность пика " & CStr(repeated.PeakAccuracy) & "."
+                    result.StoreCoupledStopComment "NumFail: подтверждённые нагрузки двух попыток не согласуются с точностью поиска."
+                    ReportAcceptedProgress progress, originalFields, acceptedTrace, result.ResultMeta
+                    Exit Function
+                End If
             End If
         End If
     End If
@@ -2957,6 +2972,56 @@ ReplayWithShortStep:
     details = details & " | Повтор от восходящей ветви с уменьшенным стартовым шагом: " & CStr(givenPeak) & " и " & CStr(top) & _
         "; частичные оценки " & CStr(givenError) & " и " & CStr(refinedError) & "; оценка погрешности " & CStr(totalError) & "."
     ConfirmPeakByReplay = True
+End Function
+
+' Доказывает близость принятого повторного пика к выдержанной нагрузке по одной нижней опоре.
+' Проверяет поля на исходной предыстории. При необходимости меняет только пробное поле с тем же lambda.
+Private Function VerifyRetryLowerSupport(ByVal spec As CMaterialModelSpec, ByVal path As CLoadPathVector, _
+        ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, ByVal required As Double, _
+        ByVal iterations As Long) As Double
+    If fields Is Nothing Or trace Is Nothing Or path Is Nothing Or required <= 1# Then Exit Function
+    If fields.Count <> trace.Count Then Exit Function
+    Dim index As Long, fraction As Double, factor As Double, estimate As Double, refined As Double
+    Dim offset() As Double, direction() As Double, observer As CCoupledNewtonSolver
+    Dim origin() As Double, prior() As Double, earlier() As Double, width As Double
+    On Error GoTo Interrupted
+    path.Components offset, direction
+    For index = 3 To trace.Count
+        If mCapacityBudget.IsExpired Then Exit Function
+        trace.ReadPoint index, fraction, factor
+        If fraction = 1# And factor >= required Then
+            If TryRecordedPeakError(spec, offset, direction, fields, index, factor, estimate, iterations, observer:=observer) Then
+                If factor - estimate < required Then
+                    origin = fields(index): prior = fields(index - 1): earlier = fields(index - 2)
+                    width = observer.SpatialFieldDistance(prior, earlier)
+                    If observer.TryRefineRecordedPhaseSupport(origin, factor, width, STRESS_TOLERANCE, _
+                            RELATIVE_TOLERANCE, refined) Then estimate = GeomMin(estimate, refined)
+                End If
+                If factor - estimate >= required Then
+                    VerifyRetryLowerSupport = factor - estimate
+                    Exit Function
+                End If
+            End If
+        End If
+    Next index
+    Exit Function
+Interrupted:
+    Dim number As Long, source As String, description As String
+    number = Err.Number: source = Err.Source: description = Err.Description
+    If number <> vbObjectError + 1874 Or source <> "CCoupledWallBudget" Then Err.Raise number, source, description
+End Function
+
+' Сохраняет достигнутую нагрузку повторной ветви, если завершилась проверка материала, а срок проверки пика истёк.
+Private Function RetrySupportTimeOut(ByVal repeated As CCapacityResult, ByVal loadPath As String, _
+        ByVal trace As CCoupledLoadTrace) As CCapacityResult
+    Dim meta As New CResultMeta, unresolved As New CCapacityResult
+    Dim maximum As Double, declined As Boolean, descending As Boolean
+    If Not trace Is Nothing Then trace.ReadAcceptedStage RELATIVE_TOLERANCE, maximum, declined, descending
+    meta.SetResult rsTimeOut, rcTimeLimitReached, rkCapacity, _
+        mCapacityPolicy.MaterialEndAwaitingPeakComment(mCapacityBudget.LimitComment, declined, descending), _
+        repeated.ResultMeta.DiagnosticDetails
+    unresolved.InitializeCoupledUnresolved meta, loadPath, repeated.LambdaCapacity, materialEndObserved:=True
+    Set RetrySupportTimeOut = unresolved
 End Function
 
 ' Проверяет сохранённое равновесие на входящей секущей после восстановления его материального префикса.
