@@ -81,6 +81,7 @@ Private mTryOrdinary As Boolean, mOrdinaryAttempts As Long, mOrdinaryAccepted As
 Private mOrdinarySeedReused As Long
 Private mApproachOrderProbes As Long
 Private mSecantTrials As Long, mSecantSolved As Long
+Private mLastShortSecantIndex As Long, mShortSecantGrowthAttempts As Long, mShortSecantGrowthAccepted As Long
 Private mRisingForceAttempts As Long, mRisingForceAccepted As Long
 Private mTurnChecks As Long, mTurnSolved As Long
 Private mOriginalForecastAttempts As Long, mOriginalForecastAccepted As Long
@@ -137,6 +138,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mTryOrdinary = tryOrdinaryCorrection
     mPredictionHistoryFallbacks = 0
     mSecantTrials = 0: mSecantSolved = 0
+    mLastShortSecantIndex = 0: mShortSecantGrowthAttempts = 0: mShortSecantGrowthAccepted = 0
     mTurnChecks = 0: mTurnSolved = 0
     mOriginalForecastAttempts = 0: mOriginalForecastAccepted = 0: mRefinementRebases = 0
     mPreviousPhaseWidth = 0#: mPhaseStepOnBranch = False
@@ -565,7 +567,8 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim tangentOrigin As Double, tangentRevision As Long, stepScale As Double
     Dim backboneAvailable As Boolean
     Dim rejectedAtStart As Long, hasRecentRejection As Boolean
-    Dim failedShortSecant As Double, shortSecantRevision As Long
+    Dim failedShortSecant As Double, shortSecantRevision As Long, shortSecantSolved As Boolean
+    Dim triedSecantGrowth As Boolean, grewShortSecant As Boolean
     Dim rebalancedCandidate As Boolean
     rejectedAtStart = mRejected: hasRecentRejection = (mRecentPhaseRejectionSteps > 0)
     If hasRecentRejection Then mRecentPhaseRejectionSteps = mRecentPhaseRejectionSteps - 1
@@ -797,6 +800,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         Dim heldField() As Double, heldPhase() As Double, heldLoad As Double, heldCoordinate As Double, heldWidth As Double
         Dim heldRevision As Long, heldReady As Boolean
         Dim heldTensionPhase As Boolean, heldEarlyAffine As Boolean
+        Dim heldShortSecant As Boolean, heldSecantGrowth As Boolean
         lastAttempt = MAX_STEP_CUTS
         If predictor = 0 And probeShortStep Then lastAttempt = MAX_STEP_CUTS + 2
         firstAttempt = 0
@@ -895,6 +899,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             If attempt = -1 And Not tryShortFirst And Not tryDecliningSecant Then GoTo NextCut
             If attempt = -2 And Not startPhaseStep Then GoTo NextCut
             cut = attempt: stage = fcsUsual: earlyAffine = False: solvedTensionPhase = False
+            shortSecantSolved = False: grewShortSecant = False
             ' После сокращения принятого шага первой проверяется меньшая из двух соседних материальных целей.
             If sweep = fsNearbyMaterial And lastLength > 0# And STEP_GROWTH * lastLength <= nominal Then
                 cut = middleCut + (lastAttempt - attempt)
@@ -1125,10 +1130,24 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                         ' При отказе широких касательных проверяем короткую секущую один раз для той же ширины и истории.
                         Dim shortWidth As Double, shortPhase() As Double, shortTarget As Double, shortLoad As Double
                         shortWidth = STEP_GROWTH * lastLength / (2# ^ MAX_STEP_CUTS)
-                        If failedShortSecant <> shortWidth Or shortSecantRevision <> mSolver.AcceptedRevision Then
+                        ' Повторное сокращение уже короткой секущей может остановить продвижение поля.
+                        ' Пробуем ширину по фактическому последнему ходу, оставляя короткую поправку в резерве.
+                        If Not triedSecantGrowth And mLastShortSecantIndex = mFields.Count And factor < mPeak And priorUse < bandFloor Then
+                            triedSecantGrowth = True: mShortSecantGrowthAttempts = mShortSecantGrowthAttempts + 1
+                            Dim growthWidth As Double
+                            growthWidth = GeomMin(STEP_GROWTH * lastLength, nominal)
+                            solved = TryForwardSecant(priorAccepted, anchor, factor, shortPhase, shortTarget, growthWidth, shortLoad, _
+                                maximumLengthFactor:=STEP_GROWTH)
+                            If solved Then
+                                phase = shortPhase: desiredCoordinate = shortTarget: found = shortLoad: h = growthWidth
+                                shortSecantSolved = True: grewShortSecant = True
+                            End If
+                        End If
+                        If Not solved And (failedShortSecant <> shortWidth Or shortSecantRevision <> mSolver.AcceptedRevision) Then
                             solved = TryForwardSecant(priorAccepted, anchor, factor, shortPhase, shortTarget, shortWidth, shortLoad)
                             If solved Then
                                 phase = shortPhase: desiredCoordinate = shortTarget: found = shortLoad: h = shortWidth
+                                shortSecantSolved = True
                             Else
                                 failedShortSecant = shortWidth: shortSecantRevision = mSolver.AcceptedRevision
                             End If
@@ -1246,6 +1265,7 @@ InspectSolvedTrial:
                             heldField = field: heldPhase = phase: heldLoad = found: heldCoordinate = desiredCoordinate
                             heldWidth = h: heldRevision = mSolver.AcceptedRevision: heldReady = True
                             heldTensionPhase = solvedTensionPhase: heldEarlyAffine = earlyAffine
+                            heldShortSecant = shortSecantSolved: heldSecantGrowth = grewShortSecant
                             mSolver.DiscardStep: mRejected = mRejected + 1
                             orderedAttempt = preferredCount - 1
                             GoTo NextCut
@@ -1264,6 +1284,8 @@ InspectSolvedTrial:
                         CacheTrialPrefix mFields.Count + 1, (found > mPeak)
                         mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1
                         If rebalancedCandidate Then mAnchorRebalanceUsed = True
+                        If shortSecantSolved Then mLastShortSecantIndex = mFields.Count
+                        If grewShortSecant Then mShortSecantGrowthAccepted = mShortSecantGrowthAccepted + 1
                         If contractedProbe Then mContractedAccepted = mContractedAccepted + 1
                         If sweep = fsShortRisingCompression Then mEarlyCompressionAccepted = mEarlyCompressionAccepted + 1
                         If predictor = 1 Or earlyAffine Then mAffineAccepted = mAffineAccepted + 1
@@ -1319,6 +1341,7 @@ NextCut:
                             heldField, mAbsolute, mRelative) Then
                         phase = heldPhase: desiredCoordinate = heldCoordinate: found = heldLoad: h = heldWidth: solved = True
                         solvedTensionPhase = heldTensionPhase: earlyAffine = heldEarlyAffine
+                        shortSecantSolved = heldShortSecant: grewShortSecant = heldSecantGrowth
                         Set plane = New CCoupledFieldPhaseControl: plane.Initialize phase, desiredCoordinate: Set selected = plane
                         GoTo InspectSolvedTrial
                     End If
@@ -1947,6 +1970,8 @@ Friend Function Diagnostics() As String
         " Отклонено по шести усилиям без повторной сборки " & CStr(mWindowResultantRejections) & "."
     If mCompressionAdvances > 0 Then Diagnostics = Diagnostics & " Шагов с контролем роста сжатия: " & CStr(mCompressionAdvances) & "."
     If mTurnChecks > 0 Then Diagnostics = Diagnostics & " Обратимая разгрузка. Продолжено по секущей " & CStr(mTurnSolved) & " из " & CStr(mTurnChecks) & "."
+    If mShortSecantGrowthAttempts > 0 Then Diagnostics = Diagnostics & " Укрупнение короткой секущей: " & _
+        CStr(mShortSecantGrowthAccepted) & " из " & CStr(mShortSecantGrowthAttempts) & " проб."
     If mSecantTrials > 0 Then Diagnostics = Diagnostics & " Поправок по секущей решено " & CStr(mSecantSolved) & " из " & CStr(mSecantTrials) & "."
     If mRisingForceAttempts > 0 Then Diagnostics = Diagnostics & " Продолжений роста при проверке спада: " & _
         CStr(mRisingForceAccepted) & " из " & CStr(mRisingForceAttempts) & "."
