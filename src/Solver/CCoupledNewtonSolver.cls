@@ -58,6 +58,7 @@ Private Const MIN_FRACTION As Double = 0.0078125
 Private Const STEEL_MIN_FRACTION As Double = 0.000244140625 ' Дополнительные пробы силового шага после смены ветви стали.
 Private Const MAX_STEEL_FIELD_TANGENTS As Long = 2 ' Ограничивает дорогие разностные сборки одним силовым шагом.
 Private Const MIN_PROGRESS As Double = 0.0001
+Private Const COMPRESSION_ADVANCE_MIN_USE As Double = 0.0001001
 Private Const SMALL_STRAIN_MAX_NORM As Double = 2# ' Локальная поправка завершает состояние вблизи допуска.
 Private Const SMALL_STRAIN_RADIUS As Double = 2.5 ' Радиус через силовую невязку в масштабированных столбцах.
 Private Const SMALL_STRAIN_FORCE_FRACTION As Double = 0.92 ' Запас до допуска для нелинейной пробы.
@@ -10306,6 +10307,11 @@ Friend Sub DiscardFieldSeed()
     Erase mFieldSeed
 End Sub
 
+' Возвращает минимальный пробный прирост в долях предельной меры сжатия.
+Friend Property Get MinimumCompressionAdvanceUse() As Double
+    MinimumCompressionAdvanceUse = COMPRESSION_ADVANCE_MIN_USE
+End Property
+
 ' Пробует рост сжатия после поворота поля. Полные равновесие, пределы и история проверяются перед принятием.
 Friend Function TryCompressionAdvanceTrial(ByRef base() As Double, ByRef direction() As Double, ByRef previous() As Double, _
         ByVal last As Double, ByVal prior As Double, ByVal width As Double, ByVal absolute As Double, ByVal relative As Double, _
@@ -10349,7 +10355,7 @@ Friend Function TryCompressionAdvanceTrial(ByRef base() As Double, ByRef directi
     Set material = CreateFieldMaterialControl(p, side, kind)
     If material Is Nothing Then GoTo Finish
     limit = material.LimitValue
-    aim = GeomMin(0.995, previousUse + GeomMax(0.0001001, 0.5 * (aim - previousUse)))
+    aim = GeomMin(0.995, previousUse + GeomMax(COMPRESSION_ADVANCE_MIN_USE, 0.5 * (aim - previousUse)))
     material.SetTarget aim * limit
     Set mFieldConstraint = material
     ActivateHybridContext

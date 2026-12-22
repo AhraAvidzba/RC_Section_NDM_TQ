@@ -90,6 +90,7 @@ Private mPhaseStepOnBranch As Boolean
 Private mContinueTensionPhase As Boolean, mTensionPhaseAttempts As Long, mTensionPhaseAccepted As Long
 Private mContractedAttempts As Long, mContractedAccepted As Long
 Private mEarlyCompressionAttempts As Long, mEarlyCompressionAccepted As Long
+Private mDeferredCompressionTurns As Long
 Private mDesignAttempts As Long
 Private mDesignBranch As CCoupledLoadContinuation ' При перехвате единицы возвращает принятую историю силовому шагу.
 Private mAffineAttempts As Long, mAffineAccepted As Long
@@ -558,38 +559,31 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     rejectedAtStart = mRejected: hasRecentRejection = (mRecentPhaseRejectionSteps > 0)
     If hasRecentRejection Then mRecentPhaseRejectionSteps = mRecentPhaseRejectionSteps - 1
     mLastTrialAboveMaximum = False
+    Dim compressionOrderChecked As Boolean, deferCompression As Boolean
+    Dim retryRetainedCompression As Boolean, retainedSignPlanes As Boolean
+    anchor = mFields(mFields.Count)
     If mCompressionAdvanceActive Then
-        mPostTurnPhaseWidth = PostTurnPhaseWidth(factor)
-        If mPostTurnPhaseWidth = 0# Then
-            If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then AdvanceField = True: Exit Function
-        Else
-            ' Подтверждённое продолжение спада или приближение к пределу сохраняет текущую ветвь.
-            If TryAdvanceCompression(factor, True, backboneAvailable) Then
-                mPostTurnPhaseWidth = 0#: AdvanceField = True: Exit Function
-            End If
-        End If
+        retryRetainedCompression = PreferOrdinaryOnCompressionReload(anchor, compressionOrderChecked, deferCompression)
+    End If
+    If retryRetainedCompression Then
+        retainedSignPlanes = mCompressionSignPlanes
         mCompressionAdvanceActive = False: mCompressionSignPlanes = False
-        mPhaseAfterCompression = True
+        mPhaseAfterCompression = False: mPostTurnPhaseWidth = 0#
+    ElseIf TryRetainedCompression(factor, backboneAvailable) Then
+        AdvanceField = True: Exit Function
     End If
-    If mPhaseAfterCompression Then
-        If mPostTurnPhaseWidth > 0# Then
-            If TryAdvanceAfterCompression(factor, mPostTurnPhaseWidth) Then AdvanceField = True: Exit Function
-            mPostTurnPhaseWidth = 0# ' На отказе возвращаемся к исходному фазовому корректору с той же историей.
-        End If
-        If TryAdvanceAfterCompression(factor) Then AdvanceField = True: Exit Function
-        mPhaseAfterCompression = False
-    End If
+    If mBudget.IsExpired Then Exit Function
     If TryAdvanceToPathOrigin(factor) Then AdvanceField = True: Exit Function
-    anchor = mFields(mFields.Count): older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
+    older = GeomMax(mVariableStart, mFields.Count - DIRECTION_WINDOW): past = mFields(older)
     motion = anchor
     For i = 1 To UBound(anchor): motion(i) = anchor(i) - past(i): Next i
     If Not mSolver.SelectSpatialDirectionControl(past, anchor, motion, phase, coordinate, span) Then
         mLastFailure = "Не определено ненулевое направление продолжения поля."
-        Exit Function
+        GoTo CompressionReserve
     End If
     nominal = GeomMax(MedianStep(LONG_WINDOW), MedianStep(SHORT_WINDOW))
     If nominal <= 0# Then nominal = span / (mFields.Count - older)
-    If nominal <= 0# Then mLastFailure = "Принятые поля не образуют ненулевого шага.": Exit Function
+    If nominal <= 0# Then mLastFailure = "Принятые поля не образуют ненулевого шага.": GoTo CompressionReserve
     If mPolicy.StopAfterFirstPeak And mStepErrorShare > 0# Then _
         nominal = GeomMin(nominal, CurvatureStepLimit(factor) / STEP_GROWTH)
     mTrace.ReadPoint older, fraction, priorFactor
@@ -1098,16 +1092,20 @@ InspectSolvedTrial:
                     If material Is Nothing And previousFraction = 1# And factor < mPeak And factor > previousLoad And _
                             found < factor - mPolicy.PeakTolerance(factor) And use < bandFloor Then
                         If IsCompressionAdvanceTurn(field, moved, h) Then
-                            If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then AdvanceField = True: Exit Function
-                            If mBudget.IsExpired Then Exit Function
-                            If Not mSolver.TryRestoreControlledTrial(mOffset, mDirection, phase, desiredCoordinate, found, field, mAbsolute, mRelative) Then GoTo RejectTrial
+                            If Not PreferOrdinaryOnCompressionReload(anchor, compressionOrderChecked, deferCompression) Then
+                                If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then AdvanceField = True: Exit Function
+                                If mBudget.IsExpired Then Exit Function
+                                If Not mSolver.TryRestoreControlledTrial(mOffset, mDirection, phase, desiredCoordinate, found, field, mAbsolute, mRelative) Then GoTo RejectTrial
+                            End If
                         End If
                     End If
                     ' При падении нагрузки и большом повороте поля сначала проверяем более близкое продолжение.
                     If material Is Nothing And mDesignIndex > 0 And previousFraction = 1# And factor > previousLoad And _
                             found < factor - mPolicy.PeakTolerance(factor) And priorDistance > 0# And use < bandFloor Then
                         If IsAbruptFieldTurn(priorAccepted, anchor, field, moved, priorDistance) Then
-                            If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then AdvanceField = True: Exit Function
+                            If Not PreferOrdinaryOnCompressionReload(anchor, compressionOrderChecked, deferCompression) Then
+                                If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then AdvanceField = True: Exit Function
+                            End If
                             If Not TryResolveFieldTurn(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found, field) Then GoTo RejectTrial
                             mSolver.CopyTrial field, mActual
                             use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
@@ -1268,8 +1266,78 @@ NextCut:
         Next orderedAttempt
 NextSweep:
     Next sweep
+CompressionReserve:
+    If mBudget.IsExpired Then Exit Function
+    If retryRetainedCompression Then
+        mCompressionAdvanceActive = True: mCompressionSignPlanes = retainedSignPlanes
+        If TryRetainedCompression(factor, backboneAvailable) Then AdvanceField = True: Exit Function
+    End If
+    If deferCompression And Not mBudget.IsExpired Then
+        If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then AdvanceField = True: Exit Function
+    End If
     ' Ограничения участков диаграмм применяем как резерв после штатных направлений и ширин на той же принятой истории.
     If backboneAvailable And Not mBudget.IsExpired Then AdvanceField = TryAdvanceCompression(factor, backboneOnly:=True)
+End Function
+
+' Переносит сжатие в резерв, когда два последних шага не подтверждают прогноз роста выбранной меры.
+Private Function PreferOrdinaryOnCompressionReload(ByRef anchor() As Double, ByRef checked As Boolean, _
+        ByRef deferCompression As Boolean) As Boolean
+    If Not checked Then
+        checked = True
+        deferCompression = IsCompressionReloadEstimateSmall(anchor)
+        If deferCompression Then mDeferredCompressionTurns = mDeferredCompressionTurns + 1
+    End If
+    PreferOrdinaryOnCompressionReload = deferCompression
+End Function
+
+' Считает прирост той же меры сжатия на одной точке и станции по двум принятым шагам.
+Private Function IsCompressionReloadEstimateSmall(ByRef anchor() As Double) As Boolean
+    If mDesignIndex = 0 Or mFields.Count < mDesignIndex + 2 Then Exit Function
+    If mSolver.GoverningMaterialUse(True) >= 1# - 5# * mPolicy.MaterialStrainRelativeTolerance Then Exit Function
+    Dim control As CCoupledFieldMaterialControl
+    Set control = mSolver.CreateGoverningFieldControl()
+    If control Is Nothing Then Exit Function
+    If control.Kind <> cplConcreteCompression Then Exit Function
+    Dim previous() As Double, earlier() As Double, first As Double, prior As Double, current As Double
+    previous = mFields(mFields.Count - 1): earlier = mFields(mFields.Count - 2)
+    If Not control.TryValueAt(earlier, first) Then Exit Function
+    If Not control.TryValueAt(previous, prior) Then Exit Function
+    If Not control.TryValueAt(anchor, current) Then Exit Function
+    Dim lastGrowth As Double, minimumGrowth As Double
+    lastGrowth = (current - prior) / control.LimitValue: minimumGrowth = mSolver.MinimumCompressionAdvanceUse
+    If current < prior Or prior >= first Or lastGrowth >= minimumGrowth Then Exit Function
+    Dim previousSpan As Double, currentSpan As Double, forecast As Double
+    previousSpan = mSolver.SpatialFieldDistance(earlier, previous)
+    currentSpan = mSolver.SpatialFieldDistance(previous, anchor)
+    If previousSpan <= 0# Or currentSpan <= 0# Then Exit Function
+    ' Секущая по двум шагам прогнозирует рост на ширине самой широкой резервной пробы.
+    forecast = STEP_GROWTH * currentSpan * (current - first) / ((currentSpan + previousSpan) * control.LimitValue)
+    IsCompressionReloadEstimateSmall = (forecast < minimumGrowth)
+End Function
+
+' Выполняет сохранённую фазу и её резервы, пока они согласуются с принятой историей.
+Private Function TryRetainedCompression(ByRef factor As Double, ByRef backboneAvailable As Boolean) As Boolean
+    If mCompressionAdvanceActive Then
+        mPostTurnPhaseWidth = PostTurnPhaseWidth(factor)
+        If mPostTurnPhaseWidth = 0# Then
+            If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then TryRetainedCompression = True: Exit Function
+        Else
+            ' Подтверждённое продолжение спада или приближение к пределу сохраняет текущую ветвь.
+            If TryAdvanceCompression(factor, True, backboneAvailable) Then
+                mPostTurnPhaseWidth = 0#: TryRetainedCompression = True: Exit Function
+            End If
+        End If
+        mCompressionAdvanceActive = False: mCompressionSignPlanes = False
+        mPhaseAfterCompression = True
+    End If
+    If mPhaseAfterCompression Then
+        If mPostTurnPhaseWidth > 0# Then
+            If TryAdvanceAfterCompression(factor, mPostTurnPhaseWidth) Then TryRetainedCompression = True: Exit Function
+            mPostTurnPhaseWidth = 0# ' На отказе возвращаемся к исходному фазовому корректору с той же историей.
+        End If
+        If TryAdvanceAfterCompression(factor) Then TryRetainedCompression = True: Exit Function
+        mPhaseAfterCompression = False
+    End If
 End Function
 
 ' Выбирает наибольшее из оставшихся приращений, помещающееся в наблюдавшийся рост меры.
@@ -1771,6 +1839,8 @@ Friend Function Diagnostics() As String
     If mAffineAttempts > 0 Then Diagnostics = Diagnostics & " Аффинный резерв: принято " & CStr(mAffineAccepted) & " из " & CStr(mAffineAttempts) & " проб."
     If mTensionPhaseAttempts > 0 Then Diagnostics = Diagnostics & " Поправки по фазе растяжения ASD: принято " & _
         CStr(mTensionPhaseAccepted) & " из " & CStr(mTensionPhaseAttempts) & " проб."
+    If mDeferredCompressionTurns > 0 Then Diagnostics = Diagnostics & " Отложено проб сжатия после смены знака прироста: " & _
+        CStr(mDeferredCompressionTurns) & "."
     If mEarlyCompressionAttempts > 0 Then Diagnostics = Diagnostics & " Ранние короткие цели сжатия: принято " & _
         CStr(mEarlyCompressionAccepted) & " из " & CStr(mEarlyCompressionAttempts) & " проб."
     If mContractedAttempts > 0 Then Diagnostics = Diagnostics & " Короткие поправки после сокращения шага: принято " & _
