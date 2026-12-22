@@ -64,7 +64,7 @@ def verify_saved(archive):
             assert archive.read('Traced/' + name) == reference.read(name)
 
 
-def replay(archive):
+def replay(archive, paths=tuple('Traced/' + label + '/' for label in CASES)):
     """ДЛЯ ТЕСТОВ. Воспроизводит шесть усилий и материалы без запуска книги и диска D."""
     import numpy as np
 
@@ -80,8 +80,8 @@ def replay(archive):
         material, limit = witness['DATA']['read_material'](files / 'TestHollowMaterial.bin')
         section = witness['REBALANCE']['Operator'](files / 'TestHollowEquations.bin', grid)
         geometry = clean_geometry(load(source, prefix + 'GeometryReadback.json'))
-    for label in CASES:
-        path = 'Traced/' + label + '/'
+    for path in paths:
+        label = path.rstrip('/').rsplit('/', 1)[-1]
         assert clean_geometry(load(archive, path + 'GeometryReadback.json')) == geometry
         inputs = load(archive, path + 'InputToResults.json')
         reference = {**inputs, 'offset': (grid[1] + np.array(inputs['offset'])).tolist()}
@@ -90,7 +90,9 @@ def replay(archive):
         law.witness = witness['CompressionWitness'](ops, section, material, limit)
         scale = np.max(abs(law.reaction), axis=0)
         states = methods['REPLAY']['read_states'](archive.read(path + FIELDS))
-        saved, = load(archive, path + 'OpenSees.json')
+        saved = load(archive, path + 'OpenSees.json')
+        if isinstance(saved, list):
+            saved, = saved
         assert len(states) == saved['count']
         ops.logFile(os.devnull, '-noEcho')
         try:

@@ -23,6 +23,9 @@ Private mMapped() As Double, mDefect() As Double, mDefectScale As Double, mStage
 Private mSpan As Double, mDirectTrial As Boolean, mDefectStages As Boolean, mRestrictStageGrowth As Boolean
 Private mPhasePivot As Long, mPhaseRatios() As Double
 Private mOrthogonalTrust As Boolean, mPhaseReflector() As Double
+Private mAffineResidual() As Double, mAffineJacobian() As Double, mAffineDefect() As Double
+Private mAffineOptimizer As CCoupledMinimaxStep
+Private mUseAffineLoad As Boolean
 Private mEvaluations As Long, mResultantRejections As Long, mInitialNorm As Double
 
 ' Задаёт ширину окна относительно запрошенного шага и разрешённые стадии одной пробы.
@@ -57,6 +60,7 @@ End Property
 Friend Function TrySolve(ByVal window As CCoupledPhaseWindow, ByRef seed() As Double, ByVal maximumCalls As Long, _
         ByRef solution() As Double) As Boolean
     mEvaluations = 0: mResultantRejections = 0: mInitialNorm = -1#: mDefectScale = 0#
+    mUseAffineLoad = False: Set mAffineOptimizer = Nothing
     If window Is Nothing Or maximumCalls < 1 Then Exit Function
     If mSpan < 1# Then Exit Function
     Set mWindow = window: Set mLoadProjection = New CCoupledLoadMinimaxProjection
@@ -72,9 +76,16 @@ Friend Function TrySolve(ByVal window As CCoupledPhaseWindow, ByRef seed() As Do
     ReDim slope(1 To rows), initial(1 To mCoordinateCount - 1)
     For i = 1 To rows: slope(i) = matrix(mCoordinateCount, i): Next i
     If Not mLoadProjection.Prepare(slope, mCoordinateCount - 1) Then Exit Function
+    ' Компактная система нужна, только когда устраняемые пары увеличивают размер таблицы.
+    mUseAffineLoad = (mSpan > 1# And 4 * mLoadProjection.ResidualCount > 5 * rows)
+    If mUseAffineLoad Then
+        Set mAffineOptimizer = New CCoupledMinimaxStep
+        mAffineOptimizer.EnableWindowBasis True
+    End If
     For i = 1 To mCoordinateCount - 1: initial(i) = seed(i): Next i
     If Not TryEvaluate(initial, False, residual, matrix) Then Exit Function
     mEvaluations = 1: mDefect = residual: mInitialNorm = MaximumResidual(residual)
+    If mUseAffineLoad Then mAffineDefect = mAffineResidual
     Dim result() As Double, used As Long, cap As Long, solved As Boolean
     If mDirectTrial Then
         If Not mDefectStages Or maximumCalls > mEvaluations + DIRECT_CALLS Then
@@ -125,6 +136,14 @@ Private Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As 
     full(mCoordinateCount) = mLoadOrigin
     If Not mWindow.TryEvaluate(full, withMatrix, raw, matrix) Then Exit Function
     If Not mLoadProjection.TryReduce(raw, withMatrix, matrix, residual, jacobian, loadShift) Then Exit Function
+    If mUseAffineLoad Then
+        mAffineResidual = raw
+        If withMatrix Then mAffineJacobian = matrix
+        If mDefectScale <> 0# Then
+            ' Сдвиг стадий коммутирует с линейным попарным исключением нагрузки.
+            For i = 1 To UBound(raw): mAffineResidual(i) = mAffineResidual(i) - mDefectScale * mAffineDefect(i): Next i
+        End If
+    End If
     full(mCoordinateCount) = mLoadOrigin + loadShift
     If mDefectScale <> 0# Then
         For i = 1 To mLoadProjection.ResidualCount: residual(i) = residual(i) - mDefectScale * mDefect(i): Next i
@@ -260,7 +279,7 @@ End Function
 Private Function MinimizeInWindow(ByVal optimizer As CCoupledMinimaxStep, ByRef solution() As Double, _
         ByRef matrix() As Double, ByRef residual() As Double, ByRef widths() As Double, _
         ByRef planes() As Double, ByRef bounds() As Double, ByVal count As Long, _
-        ByRef movement() As Double, ByRef predicted As Double) As Boolean
+        ByRef movement() As Double, ByRef predicted As Double, Optional ByVal allowAffine As Boolean = True) As Boolean
     Const MAXIMUM_CUTS As Long = 6
     Dim trial() As Double, row() As Double, cut As Long, i As Long, excess As Double, gap As Double
     ReDim Preserve planes(1 To UBound(solution), 1 To count + MAXIMUM_CUTS), bounds(1 To count + MAXIMUM_CUTS)
@@ -270,7 +289,14 @@ Private Function MinimizeInWindow(ByVal optimizer As CCoupledMinimaxStep, ByRef 
         ElseIf mPhasePivot > 0 Then
             If Not MinimizeOnFixedPhase(optimizer, matrix, residual, widths, planes, bounds, count, movement, predicted) Then Exit Function
         Else
-            If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then Exit Function
+            Dim solved As Boolean
+            solved = False
+            If allowAffine And mUseAffineLoad Then
+                solved = TryMinimizeWithAffineLoad(matrix, residual, widths, planes, bounds, count, movement, predicted)
+            End If
+            If Not solved Then
+                If Not optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, count, movement, predicted) Then Exit Function
+            End If
         End If
         If cut = MAXIMUM_CUTS Then Exit For
         trial = mMapped
@@ -375,7 +401,7 @@ Private Function TrySecantTrial(ByVal optimizer As CCoupledMinimaxStep, ByRef so
     Dim current() As Double, unused() As Double, fraction As Double, cut As Long
     mMapped = origin
     If Not mWindow.TryLinearize(origin, widths, planes, bounds, count, fixedPhaseEliminated:=(mSpan = 1#)) Then Exit Function
-    If Not MinimizeInWindow(optimizer, solution, secant, residual, widths, planes, bounds, count, correction, predicted) Then Exit Function
+    If Not MinimizeInWindow(optimizer, solution, secant, residual, widths, planes, bounds, count, correction, predicted, False) Then Exit Function
     fraction = 1#
     For cut = 0 To 1
         If evaluations >= limit Then Exit Function
@@ -404,4 +430,34 @@ End Function
 Private Function MaximumResidual(ByRef residual() As Double) As Double
     Dim i As Long
     For i = 1 To UBound(residual): MaximumResidual = GeomMax(MaximumResidual, Abs(residual(i))): Next i
+End Function
+
+' Решает исходную систему с дополнительной свободной координатой нагрузки.
+' Геометрические ограничения не содержат нагрузку. Компактная и попарная задачи имеют один оптимум.
+Private Function TryMinimizeWithAffineLoad(ByRef projected() As Double, ByRef residual() As Double, _
+        ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, ByVal count As Long, _
+        ByRef movement() As Double, ByRef predicted As Double) As Boolean
+    Dim size As Long, row As Long, i As Long
+    Dim extendedWidths() As Double, extendedPlanes() As Double, correction() As Double
+    Dim withLoad As Double, withoutLoad As Double, old As Double, value As Double, roundoff As Double
+    size = UBound(widths)
+    ReDim extendedWidths(1 To size + 1), extendedPlanes(1 To size + 1, 1 To UBound(bounds))
+    For i = 1 To size: extendedWidths(i) = widths(i): Next i
+    extendedWidths(size + 1) = -1# ' Скаляру нагрузки не соответствует физическая длина перемещений.
+    For row = 1 To count
+        For i = 1 To size: extendedPlanes(i, row) = planes(i, row): Next i
+    Next row
+    If Not mAffineOptimizer.TryMinimizeConstrained(mAffineJacobian, mAffineResidual, extendedWidths, _
+        extendedPlanes, bounds, count, correction, withLoad) Then Exit Function
+    For row = 1 To UBound(residual)
+        value = residual(row): old = GeomMax(old, Abs(value))
+        For i = 1 To size: value = value + projected(i, row) * correction(i): Next i
+        withoutLoad = GeomMax(withoutLoad, Abs(value))
+    Next row
+    roundoff = 0.00000002 * GeomMax(1#, GeomMax(old, withLoad))
+    If Abs(withoutLoad - withLoad) > roundoff Or withoutLoad >= old Then Exit Function
+    ReDim movement(1 To size)
+    For i = 1 To size: movement(i) = correction(i): Next i
+    predicted = withoutLoad
+    TryMinimizeWithAffineLoad = True
 End Function

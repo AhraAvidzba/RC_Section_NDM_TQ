@@ -336,9 +336,15 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
     End If
     ' На растущей ветви новый ход после резкого поворота начинаем с ближайшего окна.
     shortenAfterTurn = (firstCut = 0 And mWindowTurned And factor = mPeak And rate > 0#)
-    For orderedCut = firstCut To WINDOW_CUTS
+    Dim startCut As Long, useShortEntry As Boolean, shortEntryTrial As Boolean
+    useShortEntry = firstWindow And Not splitArc ' На входе в окно сначала проверяем короткую обычную поправку с теми же условиями приёмки.
+    startCut = firstCut
+    If useShortEntry Then startCut = firstCut - 1
+    For orderedCut = startCut To WINDOW_CUTS
+        shortEntryTrial = (orderedCut < firstCut)
         cut = orderedCut
         If shortenAfterTurn And orderedCut < 2 Then cut = 1 - orderedCut
+        If shortEntryTrial Then cut = 2 ' Четверть ширины. При отказе прежние пробы идут в исходном порядке.
         trialWidth = width / (2# ^ Abs(cut))
         coordinate = origin + trialWidth: forecast = anchor
         For i = 1 To UBound(anchor): forecast(i) = anchor(i) + (trialWidth / spacing) * motion(i): Next i
@@ -346,7 +352,7 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
         arcCalls = 0: arcNorm = -1#: ordinaryFirst = False
         For choice = 1 To choiceCount
             calls = maximumCalls
-            If cut < 0 Then
+            If shortEntryTrial Or cut < 0 Then
                 If choice > 1 Then Exit For
                 mode = wcOrdinary
             ElseIf splitArc Then
@@ -364,6 +370,7 @@ Private Function AdvanceWindow(ByRef factor As Double) As Boolean
             End If
             ' Не повторяем отвергнутую обычную пробу на той же ширине и предыстории.
             If firstCut < 0 And cut = 1 And mode = wcOrdinary Then GoTo NextChoice
+            If useShortEntry And Not shortEntryTrial And cut = 2 And mode = wcOrdinary Then GoTo NextChoice
             If calls <= 0 Then GoTo NextChoice
             If mBudget.IsExpired Then Exit Function
             field = forecast: current = 0#
