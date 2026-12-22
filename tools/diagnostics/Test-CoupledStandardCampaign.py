@@ -1,4 +1,4 @@
-"""ДЛЯ ТЕСТОВ. Сводка 630 путей и 120 одиночных расчётов без смешивания разных испытаний."""
+"""ДЛЯ ТЕСТОВ. Сводка путей и одиночных расчётов всех контрольных геометрий."""
 
 import argparse
 from collections import Counter
@@ -112,8 +112,14 @@ def inspect(root, equivalent_drivers=()):
     singles = root/'Singles'
     driver = READ(singles/'Inputs.json')['driver_sha256']
     single_inputs = plan(singles,driver)
-    queue = list(SINGLES['cases'](SHAPES,MODES,SINGLES['SINGLE']['COMPONENTS']))
-    assert single_inputs['queue']==queue and len(queue)==120
+    queue = single_inputs['queue']
+    components = SINGLES['SINGLE']['COMPONENTS']
+    queued_shapes = tuple(dict.fromkeys(test['geometry'] for test in queue))
+    # Серия с частью геометрий оставляет остальные расчёты в числе ожидаемых.
+    assert queued_shapes and set(queued_shapes) <= set(SHAPES)
+    assert queue == list(SINGLES['cases'](queued_shapes, MODES, components))
+    all_masks = tuple(range(1, 1 << len(components)))
+    singles_per_mode = len(components) * len(SINGLES['SINGLE']['SIGNS'])
     signed = READ(singles/'Latest.json') if (singles/'Latest.json').exists() else []
     assert len(signed)<=len(queue)
     matrix_source = None
@@ -129,7 +135,7 @@ def inspect(root, equivalent_drivers=()):
             if series_driver != driver:
                 summary.setdefault('equivalent_path_driver_sha256', {})[shape] = series_driver
             assert inputs['geometry']==shape and inputs['modes']==list(MODES)
-            assert sorted(inputs['masks'])==list(range(1,64)) and inputs['max_lambda']==1024
+            assert tuple(sorted(inputs['masks'])) == all_masks and inputs['max_lambda']==1024
             matrix_source = matrix_source or inputs['source_sha256']
             assert matrix_source==inputs['source_sha256']
             if (series/'Latest.json').exists():
@@ -146,8 +152,8 @@ def inspect(root, equivalent_drivers=()):
                 assert all(record[k]==v for k,v in test.items())
                 label=test['component']+test['sign']
                 singles_rows[label]=case(singles/shape/mode/label,record,single_inputs,shape,mode,test['mask'],load=test['load'])
-            masks = {str(mask):matrix[mode,mask] for mask in range(1,64) if (mode,mask) in matrix}
-            for category,items,total in [('paths',masks,63),('single',singles_rows,12)]:
+            masks = {str(mask):matrix[mode,mask] for mask in all_masks if (mode,mask) in matrix}
+            for category,items,total in [('paths',masks,len(all_masks)),('single',singles_rows,singles_per_mode)]:
                 counts=Counter(r['status'] for r in items.values())
                 details[category+'_'+mode]=dict(planned=total,processed=len(items),pending=total-len(items),
                                               confirmed=counts['OK'],counts=dict(counts),cases=items)
@@ -155,7 +161,7 @@ def inspect(root, equivalent_drivers=()):
                 summary['processed']+=len(items)
                 summary['confirmed']+=counts['OK']
         summary['shapes'][shape]=details
-    assert summary['planned']==750
+    assert summary['planned'] == len(SHAPES) * len(MODES) * (len(all_masks) + singles_per_mode)
     summary.update(matrix_sha256=matrix_source,pending=summary['planned']-summary['processed'],
                    unresolved=summary['processed']-summary['confirmed'])
     return summary
