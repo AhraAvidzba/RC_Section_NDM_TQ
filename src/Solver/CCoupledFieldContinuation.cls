@@ -87,6 +87,7 @@ Private mPreviousPhaseWidth As Double
 Private mRecentPhaseRejectionSteps As Long ' Сколько следующих шагов учитывают недавний отказ фазовой поправки.
 Private mPhaseStepOnBranch As Boolean
 Private mContinueTensionPhase As Boolean, mTensionPhaseAttempts As Long, mTensionPhaseAccepted As Long
+Private mContractedAttempts As Long, mContractedAccepted As Long
 Private mDesignAttempts As Long
 Private mDesignBranch As CCoupledLoadContinuation ' При перехвате единицы возвращает принятую историю силовому шагу.
 Private mAffineAttempts As Long, mAffineAccepted As Long
@@ -805,10 +806,22 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         shortDropFirst = (sweep = fsTangent And firstAttempt = 0 And shortFirst And material Is Nothing And _
             deferredMaterial Is Nothing And mPolicy.HasRequiredPeakDrop(mPeak, 0#, factor, 0#))
         If shortDropFirst Then firstOrderedAttempt = -1
+        Dim contractedCut As Long, regularFirst As Long, contractedProbe As Boolean
+        contractedCut = 0
+        If sweep = fsTangent And shortFirst And preferredCount = 0 And material Is Nothing And deferredMaterial Is Nothing Then
+            contractedCut = ContractedDescendingCut(firstWidth, factor)
+        End If
+        regularFirst = firstOrderedAttempt
+        If contractedCut > 0 Then firstOrderedAttempt = regularFirst - 1
         For orderedAttempt = firstOrderedAttempt To lastAttempt + preferredCount
             attempt = orderedAttempt
+            contractedProbe = (orderedAttempt < regularFirst)
             If shortDropFirst And orderedAttempt = -1 Then attempt = middleCut + 1
-            If shortDropFirst And orderedAttempt = 0 Then
+            If contractedProbe Then
+                attempt = contractedCut: mContractedAttempts = mContractedAttempts + 1
+            End If
+            If (shortDropFirst And orderedAttempt = 0) Or (contractedCut > 0 And orderedAttempt = regularFirst) Then
+                ' При отказе короткой пробы штатные ширины сохраняют свои прогнозы и бюджеты.
                 Erase availableCalls: Erase deferredSeed
                 tangentStep = 0#
             End If
@@ -1171,6 +1184,7 @@ InspectSolvedTrial:
                         If attempt = -2 Then mPhaseStepOnBranch = True
                         CacheTrialPrefix mFields.Count + 1, (found > mPeak)
                         mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1
+                        If contractedProbe Then mContractedAccepted = mContractedAccepted + 1
                         If predictor = 1 Or earlyAffine Then mAffineAccepted = mAffineAccepted + 1
                         If found > mPeak Then mPeak = found: mPeakIndex = mFields.Count: mPeakActual = mActual
                         factor = found
@@ -1193,6 +1207,10 @@ InspectSolvedTrial:
                 End If
             End If
 RejectTrial:
+            If contractedProbe Then
+                mSolver.DiscardStep
+                GoTo NextCut
+            End If
             mRejected = mRejected + 1
             If Len(mLastFailure) = 0 Then mLastFailure = mSolver.ResultMeta.DiagnosticDetails
             mSolver.DiscardStep
@@ -1225,6 +1243,30 @@ NextSweep:
     Next sweep
     ' Ограничения участков диаграмм применяем как резерв после штатных направлений и ширин на той же принятой истории.
     If backboneAvailable And Not mBudget.IsExpired Then AdvanceField = TryAdvanceCompression(factor, backboneOnly:=True)
+End Function
+
+' При последовательном сокращении шагов после пика выбирает деление штатной ширины, не превышающее половины последнего шага.
+' Мера использует только принятые поля и применяется в обоих режимах поиска предела.
+Private Function ContractedDescendingCut(ByVal firstWidth As Double, ByVal factor As Double) As Long
+    Dim index As Long: index = mFields.Count
+    If mPeakIndex <= 0 Or mDesignIndex <= 0 Or index - mPeakIndex < 3 Or index - mDesignIndex < 3 Then Exit Function
+    If mPeak - factor <= mPolicy.PeakTolerance(mPeak) Then Exit Function
+    Dim first() As Double, earlier() As Double, previous() As Double, current() As Double
+    first = mFields(index - 3): earlier = mFields(index - 2)
+    previous = mFields(index - 1): current = mFields(index)
+    Dim earlyLength As Double, middleLength As Double, latestLength As Double
+    earlyLength = mSolver.SpatialFieldDistance(first, earlier)
+    middleLength = mSolver.SpatialFieldDistance(earlier, previous)
+    latestLength = mSolver.SpatialFieldDistance(previous, current)
+    If latestLength <= 0# Or latestLength >= middleLength Or middleLength >= earlyLength Or _
+            STEP_GROWTH * latestLength > earlyLength Then Exit Function
+    Dim cut As Long
+    For cut = 1 To MAX_STEP_CUTS
+        If firstWidth / (2# ^ cut) <= latestLength / STEP_GROWTH Then
+            ContractedDescendingCut = cut
+            Exit Function
+        End If
+    Next cut
 End Function
 
 ' Считает пробу вперёд от принятой истории, поскольку обратный ход может пересечь другую ветвь материала.
@@ -1681,6 +1723,8 @@ Friend Function Diagnostics() As String
     If mAffineAttempts > 0 Then Diagnostics = Diagnostics & " Аффинный резерв: принято " & CStr(mAffineAccepted) & " из " & CStr(mAffineAttempts) & " проб."
     If mTensionPhaseAttempts > 0 Then Diagnostics = Diagnostics & " Поправки по фазе растяжения ASD: принято " & _
         CStr(mTensionPhaseAccepted) & " из " & CStr(mTensionPhaseAttempts) & " проб."
+    If mContractedAttempts > 0 Then Diagnostics = Diagnostics & " Короткие поправки после сокращения шага: принято " & _
+        CStr(mContractedAccepted) & " из " & CStr(mContractedAttempts) & " проб."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Материал " & CStr(mEndKind) & ", точка " & CStr(mEndPoint) & _
         ", станция " & CStr(mEndSide) & ", использование " & CStr(mEndUse) & ", ошибка lambda " & CStr(mUncertainty + mRemainder) & "."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Определяющая мера " & CStr(mEndMeasure) & ", физический предел " & CStr(mEndPhysicalLimit) & "."
