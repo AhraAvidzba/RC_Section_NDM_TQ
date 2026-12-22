@@ -24,7 +24,7 @@ def equilibrium(law, field, target, reactions):
     return np.r_[weak, force], float(response['tolerance'])
 
 
-def split_resultants(law, witness, steel, residual, target):
+def split_resultants(law, witness, steel, observed, target):
     """Вычитает бетон на месте стержней и возвращает вклады трёх групп в центре сечения."""
     material = law.material
     native_at_bars = np.array([witness['OPS'].NDTest('GetStress', material.count + index + 1)
@@ -39,7 +39,6 @@ def split_resultants(law, witness, steel, residual, target):
     longitudinal = np.einsum('npc,pc->n', at_bars[:, ~transverse], bar_stress[~transverse])
     hoops = np.einsum('npc,pc->n', at_bars[:, transverse], bar_stress[transverse])
     recovered = concrete + longitudinal + hoops
-    observed = target + residual[-6:] * law.section.scale
     np.testing.assert_allclose((recovered - observed) / law.section.scale, 0., rtol=0., atol=1.e-12)
     # След одноосного тензора равен знаковому напряжению вдоль стержня.
     hoop_axial = bar_stress[transverse, :3].sum(axis=1)
@@ -125,7 +124,8 @@ def inspect(law, witness, rows, position, state, offset, direction, steel, refin
     phase = (prior - earlier) @ law.metric @ orthogonal / width
     basis = orthogonal @ null_space(phase[None]) * width
     residual, tolerance, shaped, reaction_columns = coefficients(law, witness, state, target, reactions, basis)
-    resultants = split_resultants(law, witness, steel, residual, target)
+    observed = target + residual[-6:] * law.section.scale
+    resultants = split_resultants(law, witness, steel, observed, target)
     load = -np.r_[law.load @ direction, direction / law.section.scale]
     scale = ABSOLUTE / np.max(abs(law.reaction), axis=0)
     physical = np.column_stack((reaction_columns * scale, load))

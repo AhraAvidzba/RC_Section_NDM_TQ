@@ -59,9 +59,13 @@ def check_material(law, coordinates):
     return dict(concrete=native / law.witness.limit, **law.material.steel_criteria())
 
 
-def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, zero_boundary=False, recorded_replay=False):
+def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, zero_boundary=False,
+                    recorded_replay=False, include_resultants=False):
     """Пересчитывает принятые поля VBA и проверяет исходные уравнения OpenSees."""
     continuation = run_path(str(HERE / 'Run-CoupledAnnulusExternalContinuation.py'))
+    split_resultants = None
+    if include_resultants:
+        split_resultants = run_path(str(HERE / 'Audit-CoupledAnnulusPeakSupport.py'))['split_resultants']
     witness = continuation['OPERATORS']['test_operators']()
     with ZipFile(FIXTURES / 'CoupledAnnulusQyColdLateMaterial20261220.zip') as cold, \
             ZipFile(FIXTURES / 'CoupledAnnulusQyEarlySecant20261220.zip') as operators, \
@@ -156,6 +160,9 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, 
                 assert 0. <= max(measures.values()) <= 1., (name, index, measures)
                 item = dict(index=index, factor=factor, ratio=ratio, weak_ratio=weak_ratio,
                             force_ratio=force_ratio, material=measures)
+                if split_resultants is not None:
+                    # ДЛЯ ТЕСТОВ. Сохраняет вклад бетона, продольных стержней и хомутов на каждом равновесии.
+                    item['resultants'] = split_resultants(law, witness, grid[4], forces, target)
                 if previous is not None:
                     step = coordinates - previous
                     item['movement'] = float(law.norm(step))
@@ -198,6 +205,8 @@ def main():
     branches.add_argument('--masked-recorded-replay-archive', type=Path,
                           help='Архив повторного чтения заданной истории в VBA и OpenSees.')
     parser.add_argument('--continuation-report', type=Path)
+    parser.add_argument('--material-resultants', action='store_true',
+                        help='Добавляет в протокол вклады бетона, продольной арматуры и хомутов в усилия.')
     args = parser.parse_args()
     continuation_archive = args.continuation_archive or args.masked_continuation_archive
     recorded_archive = args.masked_zero_boundary_archive or args.masked_recorded_replay_archive
@@ -205,12 +214,15 @@ def main():
                       or args.masked_cold_archive or recorded_archive)
     if args.continuation_report and not branch_archive:
         parser.error('Для протокола укажите архив расчётных ветвей.')
+    if args.material_resultants and not args.continuation_report:
+        parser.error('Для сохранения вкладов материалов укажите путь протокола.')
     if branch_archive:
         with ZipFile(branch_archive) as evidence:
             zero_boundary = bool(args.masked_zero_boundary_archive)
             result = replay_branches(evidence, cold_start=not (continuation_archive or recorded_archive),
                                      isolated=bool(args.isolated_archive), zero_boundary=zero_boundary, recorded_replay=bool(recorded_archive),
-                                     masked=bool(args.masked_cold_archive or args.masked_continuation_archive or recorded_archive))
+                                     masked=bool(args.masked_cold_archive or args.masked_continuation_archive or recorded_archive),
+                                     include_resultants=args.material_resultants)
         if args.continuation_report:
             args.continuation_report.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n', encoding='utf-8')
         return
