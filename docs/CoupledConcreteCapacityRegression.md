@@ -1267,3 +1267,7 @@ Qx с предыдущей версией 14,09 %, быстрый Qy и итог
 ### Короткая начальная поправка фазового окна, 22.12.2026
 
 Команда `python -B tools/diagnostics/Test-CoupledASDAffineShortEntry.py` сравнивает подтверждённые холодные запуски на 100 силовых точках. Для Mx+My+Qx+Qy проверяются общая история полного и быстрого расчётов, шесть предельных усилий, окончание по сжатию и совпадение 95 равновесий двух холодных повторов. Для N+Mx+T+Qx+Qy проверяется сохранность 48 прежних полей. Ключ `--native` повторяет состояния OpenSeesPy с ASDConcrete3D. [Условия расчёта и результаты](reports/Coupled6DASDRectangleAffineShortEntry_2026-12-22.md).
+
+### Отклик бетона при дроблении приращения деформации, 22.12.2026
+
+В [архиве опытов](../tests/fixtures/CoupledRectangleMaterialOnset20261223.zip) сохранены независимые продолжения, холодный VBA-повтор и скрипты воспроизведения. После распаковки каталога `Reproduction` в корень проекта скрипты `tmp/Test-RectangleSubintegratedEquilibrium20261223.py` и `tmp/Test-RectangleSoftSeedFollow20261223.py` принимают входные поля из `tests/fixtures/CoupledRectangleOpenShearWindow20261222.zip`. Требуется OpenSeesPy с ASDConcrete3D, NumPy и SciPy. Для Qx+Qy сравнивать остаток при принятии поля с отдельной повторной пробой материала при той же деформации. Для My+Qx+Qy сверять историю и изменение материальных деформаций вместе с длиной пройденного участка. [Результаты и границы применимости опытов](reports/Coupled6DASDRectangleMaterialOnset_2026-12-22.md).
