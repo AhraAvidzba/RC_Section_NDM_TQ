@@ -50,6 +50,7 @@ End Enum
 ' Очерёдность проб одного шага. Промежуточная смена координаты не принимает историю.
 Private Enum EFieldSweep
     fsTangent = 0
+    fsShortRisingCompression
     fsNearbyMaterial
     fsRemainingTangent
     fsAffine
@@ -88,6 +89,7 @@ Private mRecentPhaseRejectionSteps As Long ' Сколько следующих �
 Private mPhaseStepOnBranch As Boolean
 Private mContinueTensionPhase As Boolean, mTensionPhaseAttempts As Long, mTensionPhaseAccepted As Long
 Private mContractedAttempts As Long, mContractedAccepted As Long
+Private mEarlyCompressionAttempts As Long, mEarlyCompressionAccepted As Long
 Private mDesignAttempts As Long
 Private mDesignBranch As CCoupledLoadContinuation ' При перехвате единицы возвращает принятую историю силовому шагу.
 Private mAffineAttempts As Long, mAffineAccepted As Long
@@ -716,9 +718,15 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             End If
         End If
     End If
+    Dim risingCut As Long
     For sweep = fsTangent To fsRemainingMaterial
         Select Case sweep
             Case fsTangent: predictor = 0 ' Обычные длины в касательной плоскости.
+            Case fsShortRisingCompression
+                ' После обычных проб на растущей ветви проверяем одну близкую цель по сжатию.
+                If Not interleave Or prioritizeShort Or mFields.Count < 2 Or factor <> mPeak Or _
+                        factor <= previousLoad Or priorUse >= bandFloor Or Not material Is Nothing Then GoTo NextSweep
+                predictor = 2
             Case fsNearbyMaterial
                 If Not interleave Or prioritizeShort Then GoTo NextSweep
                 predictor = 2 ' Две соседние цели по растущей деформации.
@@ -738,8 +746,19 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 Set material = mSolver.CreateGoverningFieldControl()
                 If material Is Nothing Then GoTo NextSweep
                 materialAnchor = material.ValueAt(anchor): materialUse = materialAnchor / material.LimitValue
-                If materialUse <= 0# Or materialUse >= 1# Then GoTo NextSweep
+                If materialUse <= 0# Or materialUse >= 1# Then
+                    If sweep = fsShortRisingCompression Then Set material = Nothing
+                    GoTo NextSweep
+                End If
                 materialGoal = GeomMin(1# - 0.5 * mPolicy.MaterialStrainRelativeTolerance, 0.5 * (1# + materialUse)) * material.LimitValue
+                If sweep = fsShortRisingCompression Then
+                    priorAccepted = mFields(mFields.Count - 1)
+                    risingCut = ShortRisingCompressionCut(material, priorAccepted, materialAnchor, materialGoal, priorUse, middleCut)
+                    If risingCut = 0 Then
+                        Set material = Nothing
+                        GoTo NextSweep
+                    End If
+                End If
                 If sweep = fsNearbyMaterial Then
                     ' Сравниваем одну точку, станцию и знак ограничения в обоих полях, даже если сменился лидер.
                     ' Обе ранние цели должны укладываться в последний фактический прирост этой деформации.
@@ -769,6 +788,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         If interleave Then
             Select Case sweep
                 Case fsTangent: lastAttempt = lastTangentCut
+                Case fsShortRisingCompression: firstAttempt = risingCut: lastAttempt = risingCut
                 Case fsNearbyMaterial: firstAttempt = middleCut: lastAttempt = middleCut + 1
                 Case fsRemainingTangent: firstAttempt = lastTangentCut + 1
             End Select
@@ -984,6 +1004,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             ' После отказа прямоугольной поправки откладываем её повтор на соседней цели до прохода остальных фаз.
             deferRectangular = (sweep = fsNearbyMaterial And nearbyReserveFailed)
             previousReserves = mRectangularAttempts
+            If sweep = fsShortRisingCompression Then mEarlyCompressionAttempts = mEarlyCompressionAttempts + 1
             solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, _
                 affineForecast:=(predictor = 1), maximumCalls:=IIf(predictor = 2, 0, availableCalls(cut)), _
                 retryOriginalForecast:=(predictor = 2 And Not hadMaterialControl), stage:=stage, deferredSeed:=deferredSeed(cut), _
@@ -1185,6 +1206,7 @@ InspectSolvedTrial:
                         CacheTrialPrefix mFields.Count + 1, (found > mPeak)
                         mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1
                         If contractedProbe Then mContractedAccepted = mContractedAccepted + 1
+                        If sweep = fsShortRisingCompression Then mEarlyCompressionAccepted = mEarlyCompressionAccepted + 1
                         If predictor = 1 Or earlyAffine Then mAffineAccepted = mAffineAccepted + 1
                         If found > mPeak Then mPeak = found: mPeakIndex = mFields.Count: mPeakActual = mActual
                         factor = found
@@ -1207,6 +1229,11 @@ InspectSolvedTrial:
                 End If
             End If
 RejectTrial:
+            If sweep = fsShortRisingCompression Then
+                mSolver.DiscardStep
+                Set material = Nothing ' Следующие фазы сохраняют прежнюю последовательность и принятую историю.
+                GoTo NextCut
+            End If
             If contractedProbe Then
                 mSolver.DiscardStep
                 GoTo NextCut
@@ -1243,6 +1270,27 @@ NextSweep:
     Next sweep
     ' Ограничения участков диаграмм применяем как резерв после штатных направлений и ширин на той же принятой истории.
     If backboneAvailable And Not mBudget.IsExpired Then AdvanceField = TryAdvanceCompression(factor, backboneOnly:=True)
+End Function
+
+' Выбирает наибольшее из оставшихся приращений, помещающееся в наблюдавшийся рост меры.
+Private Function ShortRisingCompressionCut(ByVal control As CCoupledFieldMaterialControl, ByRef previous() As Double, _
+        ByVal anchor As Double, ByVal goal As Double, ByVal previousMaximumUse As Double, _
+        ByVal middleCut As Long) As Long
+    If control.Kind <> cplConcreteCompression Then Exit Function
+    Dim previousValue As Double
+    If Not control.TryValueAt(previous, previousValue) Then Exit Function
+    Dim observedAdvance As Double, gap As Double
+    observedAdvance = anchor - previousValue: gap = goal - anchor
+    ' Когда прирост уже достаточен для соседних целей, действует общий порядок их проверки.
+    If observedAdvance <= 0# Or observedAdvance >= gap / (2# ^ (middleCut + 1)) Then Exit Function
+    Dim cut As Long, increment As Double
+    For cut = middleCut + 2 To MAX_STEP_CUTS
+        increment = gap / (2# ^ cut)
+        If increment <= observedAdvance And anchor + increment > previousMaximumUse * control.LimitValue Then
+            ShortRisingCompressionCut = cut
+            Exit Function
+        End If
+    Next cut
 End Function
 
 ' При последовательном сокращении шагов после пика выбирает деление штатной ширины, не превышающее половины последнего шага.
@@ -1723,6 +1771,8 @@ Friend Function Diagnostics() As String
     If mAffineAttempts > 0 Then Diagnostics = Diagnostics & " Аффинный резерв: принято " & CStr(mAffineAccepted) & " из " & CStr(mAffineAttempts) & " проб."
     If mTensionPhaseAttempts > 0 Then Diagnostics = Diagnostics & " Поправки по фазе растяжения ASD: принято " & _
         CStr(mTensionPhaseAccepted) & " из " & CStr(mTensionPhaseAttempts) & " проб."
+    If mEarlyCompressionAttempts > 0 Then Diagnostics = Diagnostics & " Ранние короткие цели сжатия: принято " & _
+        CStr(mEarlyCompressionAccepted) & " из " & CStr(mEarlyCompressionAttempts) & " проб."
     If mContractedAttempts > 0 Then Diagnostics = Diagnostics & " Короткие поправки после сокращения шага: принято " & _
         CStr(mContractedAccepted) & " из " & CStr(mContractedAttempts) & " проб."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Материал " & CStr(mEndKind) & ", точка " & CStr(mEndPoint) & _
