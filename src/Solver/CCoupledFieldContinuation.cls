@@ -904,11 +904,16 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                     End If
                 End If
             End If
-            ' В резерве начинаем с геометрической середины диапазона и исключаем уже проверенные цели.
+            ' После геометрических отказов сначала проверяем ближайшую материальную цель.
+            ' Если она не решается, оставшиеся длины сохраняют прежнюю очерёдность.
             If sweep = fsRemainingMaterial And Not hadMaterialControl Then
                 If attempt = 0 Then
-                    cut = MAX_STEP_CUTS \ 2
-                ElseIf attempt <= MAX_STEP_CUTS \ 2 Then
+                    cut = MAX_STEP_CUTS
+                ElseIf attempt = 1 Then
+                    cut = middleCut
+                ElseIf attempt <= middleCut + 1 Then
+                    cut = attempt - 2
+                Else
                     cut = attempt - 1
                 End If
                 If triedNearby And cut <> deferredNearbyCut And (cut = middleCut Or cut = middleCut + 1) Then GoTo NextCut
