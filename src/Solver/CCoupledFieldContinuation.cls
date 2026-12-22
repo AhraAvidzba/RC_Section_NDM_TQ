@@ -22,6 +22,8 @@ Private Const DIRECTION_WINDOW As Long = 3
 Private Const STEP_GROWTH As Double = 2#
 Private Const DESCENDING_SECANT_GROWTH As Double = 1.5
 Private Const ORDINARY_CORRECTION_ITERATIONS As Long = 6
+Private Const REBALANCE_STEP_SHARE As Double = 0.0625 ' Первая проба берёт 1/16 принятого шага, вторая — его четверть.
+Private Const REBALANCE_TRUST_CALLS As Long = 28
 Private Const REPEAT_TENSION_PHASE_ATTEMPT As Long = -3
 Private Const TENSION_PHASE_GROWTH As Double = 1.15
 Private Const TENSION_TRUST_PROBE_CALLS As Long = 24 ' Короткая проба полной ширины при наблюдаемом повороте.
@@ -109,6 +111,8 @@ Private mWindowArcCalls As Long, mWindowArcNorm As Double
 Private mWindowFirstIndex As Long, mWindowAccepted As Long, mWindowReturns As Long
 Private mStableWindowSteps As Long
 Private mWindowResultantRejections As Long
+Private mAnchorRebalanceRevision As Long, mAnchorRebalanceAttempts As Long
+Private mAnchorRebalanceUsed As Boolean
 
 ' Фиксирует общий бюджет и единые допуски; отдельные значения по типу нагрузки отсутствуют.
 Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadPathVector, _
@@ -561,6 +565,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     Dim backboneAvailable As Boolean
     Dim rejectedAtStart As Long, hasRecentRejection As Boolean
     Dim failedShortSecant As Double, shortSecantRevision As Long
+    Dim rebalancedCandidate As Boolean
     rejectedAtStart = mRejected: hasRecentRejection = (mRecentPhaseRejectionSteps > 0)
     If hasRecentRejection Then mRecentPhaseRejectionSteps = mRecentPhaseRejectionSteps - 1
     mLastTrialAboveMaximum = False
@@ -1008,6 +1013,22 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             ' После отказа прямоугольной поправки откладываем её повтор на соседней цели до прохода остальных фаз.
             deferRectangular = (sweep = fsNearbyMaterial And nearbyReserveFailed)
             previousReserves = mRectangularAttempts
+            ' После отказов касательной проверяем исходное поле на уже принятой материальной истории.
+            If Not mAnchorRebalanceUsed And sweep = fsRemainingTangent And mDesignIndex > 0 And previousFraction = 1# And _
+                    material Is Nothing And mRejected - rejectedAtStart >= 2 And Not mPolicy.StopAfterFirstPeak And _
+                    mAnchorRebalanceRevision <> mSolver.AcceptedRevision Then
+                mAnchorRebalanceRevision = mSolver.AcceptedRevision
+                If mSolver.AcceptedFieldNeedsBalance(mOffset, mDirection, factor, anchor, mAbsolute, mRelative) Then
+                    mAnchorRebalanceAttempts = mAnchorRebalanceAttempts + 1
+                    Dim incoming() As Double, balancedPhase() As Double, balancedWidth As Double, balancedCoordinate As Double
+                    incoming = mFields(mFields.Count - 1)
+                    If TryRebalancedStep(anchor, incoming, factor, balancedPhase, balancedCoordinate, balancedWidth, found) Then
+                        phase = balancedPhase: h = balancedWidth: desiredCoordinate = balancedCoordinate
+                        solved = True: rebalancedCandidate = True
+                        GoTo InspectSolvedTrial
+                    End If
+                End If
+            End If
             If sweep = fsShortRisingCompression Then mEarlyCompressionAttempts = mEarlyCompressionAttempts + 1
             solved = TryCorrection(phase, desiredCoordinate, guess, found, forecast, h, factor, selected, _
                 affineForecast:=(predictor = 1), maximumCalls:=IIf(predictor = 2, 0, availableCalls(cut)), _
@@ -1205,7 +1226,7 @@ InspectSolvedTrial:
                         If solvedTensionPhase Then mTensionPhaseAccepted = mTensionPhaseAccepted + 1
                         mPreviousPhaseWidth = 0#
                         If material Is Nothing Then mPreviousPhaseWidth = h
-                        If Not material Is Nothing Then
+                        If rebalancedCandidate Or Not material Is Nothing Then
                             mRecentPhaseRejectionSteps = 0
                         ElseIf mRejected > rejectedAtStart Then
                             mRecentPhaseRejectionSteps = 2
@@ -1213,6 +1234,7 @@ InspectSolvedTrial:
                         If attempt = -2 Then mPhaseStepOnBranch = True
                         CacheTrialPrefix mFields.Count + 1, (found > mPeak)
                         mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1
+                        If rebalancedCandidate Then mAnchorRebalanceUsed = True
                         If contractedProbe Then mContractedAccepted = mContractedAccepted + 1
                         If sweep = fsShortRisingCompression Then mEarlyCompressionAccepted = mEarlyCompressionAccepted + 1
                         If predictor = 1 Or earlyAffine Then mAffineAccepted = mAffineAccepted + 1
@@ -1237,6 +1259,7 @@ InspectSolvedTrial:
                 End If
             End If
 RejectTrial:
+            rebalancedCandidate = False
             If sweep = fsShortRisingCompression Then
                 mSolver.DiscardStep
                 Set material = Nothing ' Следующие фазы сохраняют прежнюю последовательность и принятую историю.
@@ -1287,6 +1310,72 @@ CompressionReserve:
     End If
     ' Ограничения участков диаграмм применяем как резерв после штатных направлений и ширин на той же принятой истории.
     If backboneAvailable And Not mBudget.IsExpired Then AdvanceField = TryAdvanceCompression(factor, backboneOnly:=True)
+End Function
+
+' Уточняет исходный прогноз в плоскости опоры и пробует короткий шаг на той же предыстории.
+' Обычная секущая остаётся резервом, когда поправленный прогноз не даёт допустимого равновесия.
+Private Function TryRebalancedStep(ByRef anchor() As Double, ByRef previous() As Double, ByVal factor As Double, _
+        ByRef phase() As Double, ByRef coordinate As Double, ByRef width As Double, ByRef found As Double) As Boolean
+    Dim movement() As Double, normal() As Double, actual() As Double, initial() As Double
+    Dim reference() As Double, base() As Double, length As Double, origin As Double, center As Double
+    Dim share As Double, target As Double, previousFactor As Double, fraction As Double
+    Dim corrected As Boolean, ordinary As Boolean, accepted As Boolean, stepWidth As Double
+    Dim i As Long, trial As Long, revision As Long, originalLambda As Double, correctionLength As Double
+    revision = mSolver.AcceptedRevision: movement = anchor: base = anchor
+    For i = 1 To UBound(anchor): movement(i) = anchor(i) - previous(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(previous, anchor, movement, normal, origin, length) Then Exit Function
+    mTrace.ReadPoint mFields.Count - 1, fraction, previousFactor
+    corrected = RebalancePhaseProbe(normal, origin, factor, REBALANCE_STEP_SHARE * length, anchor, factor, center)
+    If corrected Then
+        mSolver.CopyTrial base, actual
+        correctionLength = mSolver.SpatialFieldDistance(anchor, base)
+    End If
+    mSolver.DiscardStep
+    share = REBALANCE_STEP_SHARE
+    For trial = 1 To 2
+        If mBudget.IsExpired Then Exit Function
+        stepWidth = share * length: target = origin + stepWidth
+        initial = anchor
+        For i = 1 To UBound(anchor): initial(i) = anchor(i) + share * movement(i): Next i
+        ordinary = RebalancePhaseProbe(normal, target, factor, stepWidth, initial, _
+            factor + share * (factor - previousFactor), originalLambda)
+        If ordinary Then mSolver.CopyTrial reference, actual
+        mSolver.DiscardStep
+        accepted = False
+        If corrected And correctionLength <= stepWidth Then
+            For i = 1 To UBound(anchor): initial(i) = base(i) + share * movement(i): Next i
+            accepted = RebalancePhaseProbe(normal, target, factor, stepWidth, initial, _
+                center + share * (factor - previousFactor), found)
+        End If
+        If revision <> mSolver.AcceptedRevision Then InvalidInput "Поправка опоры изменила принятую историю."
+        If Not accepted And ordinary And Not mBudget.IsExpired Then
+            accepted = mSolver.TryRestoreControlledTrial(mOffset, mDirection, normal, target, originalLambda, reference, mAbsolute, mRelative)
+            If accepted Then found = originalLambda
+        End If
+        If accepted Then
+            phase = normal: coordinate = target: width = stepWidth
+            If TryLocateMaterialCrossing(phase, coordinate, width, factor, found) Then
+                TryRebalancedStep = True
+                Exit Function
+            End If
+        End If
+        mSolver.DiscardStep
+        share = 0.25 * share
+    Next trial
+End Function
+
+' Сверяет пробу уточнения опоры с силовыми и материальными ограничениями исходной постановки.
+Private Function RebalancePhaseProbe(ByRef phase() As Double, ByVal target As Double, ByVal factor As Double, _
+        ByVal width As Double, ByRef seed() As Double, ByVal guess As Double, ByRef reached As Double) As Boolean
+    If mBudget.IsExpired Then Exit Function
+    reached = 0#
+    If Not mSolver.TryFixedPhaseCorrection(mOffset, mDirection, phase, target, factor, width, seed, guess, _
+            reached, mAbsolute, mRelative, mIterations, REBALANCE_TRUST_CALLS) Then Exit Function
+    Dim field() As Double, actual() As Double, anchor() As Double
+    mSolver.CopyTrial field, actual: mSolver.CopyAccepted anchor
+    RebalancePhaseProbe = (mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1# And reached > 0# And _
+        reached <= mMaximum And mSolver.GoverningMaterialUse(False) <= 1# And _
+        mSolver.SpatialFieldDistance(anchor, field) <= 2# * width)
 End Function
 
 ' Переносит сжатие в резерв, когда два последних шага не подтверждают прогноз роста выбранной меры.
@@ -1856,6 +1945,8 @@ Friend Function Diagnostics() As String
         CStr(mEarlyCompressionAccepted) & " из " & CStr(mEarlyCompressionAttempts) & " проб."
     If mContractedAttempts > 0 Then Diagnostics = Diagnostics & " Короткие поправки после сокращения шага: принято " & _
         CStr(mContractedAccepted) & " из " & CStr(mContractedAttempts) & " проб."
+    If mAnchorRebalanceAttempts > 0 Then Diagnostics = Diagnostics & " Поправка равновесия принятой опоры: принято " & _
+        CStr(Abs(CLng(mAnchorRebalanceUsed))) & " из " & CStr(mAnchorRebalanceAttempts) & " проб."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Материал " & CStr(mEndKind) & ", точка " & CStr(mEndPoint) & _
         ", станция " & CStr(mEndSide) & ", использование " & CStr(mEndUse) & ", ошибка lambda " & CStr(mUncertainty + mRemainder) & "."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Определяющая мера " & CStr(mEndMeasure) & ", физический предел " & CStr(mEndPhysicalLimit) & "."

@@ -6576,7 +6576,8 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         Optional ByVal affineFieldForecast As Boolean = False, Optional ByVal maximumFieldCalls As Long = 0, _
         Optional ByVal rectangularFieldCorrection As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False, _
         Optional ByVal balanceLinearPhase As Boolean = False, _
-        Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing, Optional ByVal trustOnlyCalls As Long = 0) As Boolean
+        Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing, Optional ByVal trustOnlyCalls As Long = 0, _
+        Optional ByVal exactLinearPhase As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     If rectangularFieldCorrection Then
         If fullSectionCorrection Or checkSeed Or constraint Is Nothing Or acceptedFieldRadius <= 0# Or acceptedLambda <= 0# Then _
@@ -6590,6 +6591,10 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
     If trustOnlyCalls < 0 Or (trustOnlyCalls > 0 And _
             (Not rectangularFieldCorrection Or requireNondecreasingLoad Or Not windowCorrector Is Nothing)) Then _
         Err.Raise 5, , "Доверительная проба применяется к прямоугольной поправке со свободным множителем."
+    If exactLinearPhase Then
+        If trustOnlyCalls <= 0 Or Not TypeOf constraint Is CCoupledFieldPhaseControl Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Для точного исключения фазы нужна ограниченная доверительная проба на линейной плоскости."
+    End If
     If loadProjection <> 0# Then
         If Not fullSectionCorrection Or useStrainMetric Or Not constraint Is Nothing Then _
             Err.Raise 5, "CCoupledNewtonSolver", "Совместная дуга требует линейной плоскости полного корректора."
@@ -6626,7 +6631,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         If Not checkSeed And Not mFieldConstraint Is Nothing And acceptedFieldRadius > 0# And acceptedLambda > 0# Then
             If Not TryReducedFieldCorrection(increment, maxIterations, solution, acceptedFieldRadius, acceptedLambda, _
                     affineFieldForecast, maximumFieldCalls, rectangularFieldCorrection, requireNondecreasingLoad, _
-                    windowCorrector, trustOnlyCalls) Then GoTo Finished
+                    windowCorrector, trustOnlyCalls, exactLinearPhase) Then GoTo Finished
         Else
             If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, fieldRadius:=acceptedFieldRadius, _
                     centerRadiusAtAccepted:=(acceptedFieldRadius > 0#), checkSeed:=checkSeed, _
@@ -6659,6 +6664,44 @@ Failed:
     mHybridActive = False: Set mFieldConstraint = Nothing
     mCacheMaterialTrial = False: mCompletionReady = False
     Err.Raise number, origin, problem
+End Function
+
+' Читает силовую невязку принятого поля с уже обновлённой историей.
+' Граница равновесия та же, что при приёмке поля. Пробная история отбрасывается.
+Friend Function AcceptedFieldNeedsBalance(ByRef offset() As Double, ByRef direction() As Double, ByVal factor As Double, _
+        ByRef field() As Double, ByVal absolute As Double, ByVal relative As Double) As Boolean
+    If WallTimeExpired Then Exit Function
+    Dim load(1 To COMPONENT_COUNT) As Double
+    ConfigureControlledLoad offset, direction
+    SetControlledLoad factor, load
+    If Evaluate(field, False) Then
+        AcceptedFieldNeedsBalance = (EquilibriumNorm(load, field, includeControl:=False) > EquilibriumTolerance(absolute, relative))
+    End If
+    DiscardStep
+End Function
+
+' Исправляет прогноз на точной линейной фазе и подбирает реакции связей по максимальной невязке.
+' Подбор действует только внутри этого вызова. Переданное поле сохраняется как проба до проверки продолжением.
+Friend Function TryFixedPhaseCorrection(ByRef offset() As Double, ByRef direction() As Double, ByRef phase() As Double, _
+        ByVal target As Double, ByVal anchorFactor As Double, ByVal width As Double, ByRef seed() As Double, _
+        ByVal guess As Double, ByRef reached As Double, ByVal absolute As Double, ByVal relative As Double, _
+        ByVal iterations As Long, ByVal trustCalls As Long) As Boolean
+    Dim plane As New CCoupledFieldPhaseControl, recoveryWasEnabled As Boolean
+    plane.Initialize phase, target
+    recoveryWasEnabled = mRecoverPostPeakReactions
+    On Error GoTo Failed
+    mRecoverPostPeakReactions = True
+    TryFixedPhaseCorrection = TryGuidedEquilibrium(offset, direction, phase, target, guess, reached, seed, width, _
+        absolute, relative, iterations, constraint:=plane, refinedControl:=True, _
+        acceptedFieldRadius:=width, acceptedLambda:=anchorFactor, rectangularFieldCorrection:=True, _
+        maximumFieldCalls:=2 * trustCalls, trustOnlyCalls:=trustCalls, exactLinearPhase:=True)
+    mRecoverPostPeakReactions = recoveryWasEnabled
+    Exit Function
+Failed:
+    Dim number As Long, source As String, description As String
+    number = Err.number: source = Err.source: description = Err.description
+    mRecoverPostPeakReactions = recoveryWasEnabled
+    Err.Raise number, source, description
 End Function
 
 ' Проверяет силы, связи и радиус последней читающей пробы; не пересчитывает отклик и не принимает материал.
@@ -10012,7 +10055,8 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
         ByRef solution() As Double, ByVal fieldRadius As Double, ByVal acceptedLambda As Double, _
         Optional ByVal affineForecast As Boolean = False, Optional ByVal maximumCalls As Long = 0, _
         Optional ByVal rectangular As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False, _
-        Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing, Optional ByVal trustOnlyCalls As Long = 0) As Boolean
+        Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing, Optional ByVal trustOnlyCalls As Long = 0, _
+        Optional ByVal exactLinearPhase As Boolean = False) As Boolean
     If mFieldConstraint Is Nothing Or strainStep <= 0# Or fieldRadius <= 0# Then Exit Function
     mReducedFieldDetails = "подготовка исходной системы"
     Dim savedSeed() As Double, savedScales() As Double, changed As Boolean, succeeded As Boolean
@@ -10025,7 +10069,10 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     Dim seedCoordinates() As Double, zero() As Double, raw() As Double, tangent() As Double
     prediction = savedSeed: ReDim Preserve prediction(1 To mDegreeCount)
     gap = Abs(mFieldConstraint.Residual(mAccepted)) * mReferenceModulus
-    If gap <= 0# Then Exit Function
+    If gap <= 0# Then
+        If Not exactLinearPhase Then Exit Function
+        gap = strainStep * mReferenceModulus ' Для фазы через опору масштаб строки определяется положительной шириной пробы.
+    End If
     controlTolerance = GeomMin(mHybridAbsoluteTolerance, 0.05 * gap)
     For i = 1 To physical: mHybridSeed(i) = mAccepted(i): Next i
     For i = mGaugeStart To mDegreeCount: mHybridSeed(i) = 0#: Next i
@@ -10180,8 +10227,17 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
         If trustOnlyCalls > 0 Then
             trustCalls = GeomMin(trustCalls, trustOnlyCalls): trustSteps = GeomMin(trustSteps, trustOnlyCalls)
         End If
-        solved = hybrid.TrySolveLeastSquaresTrust(squareSystem, normalized, trustCalls, trustSteps, 0.5, _
-            squareResult, relativeDifferenceStep:=0#, acceptance:=acceptance, residualCount:=rows)
+        If exactLinearPhase Then
+            Dim exact As New CCoupledReducedEquations, exactSeed() As Double, exactResult() As Double, mechanical As Long
+            If Not exact.InitializeFixedPhase(system, normalized, mWallBudget, exactSeed, mechanical) Then GoTo RestoreContext
+            Set squareSystem = exact: Set acceptance = exact
+            solved = hybrid.TrySolveLeastSquaresTrust(squareSystem, exactSeed, trustCalls, trustSteps, 0.5, _
+                exactResult, relativeDifferenceStep:=0#, acceptance:=acceptance, residualCount:=mechanical)
+            If hybrid.HasBestPoint Then exact.Unpack exactResult, squareResult
+        Else
+            solved = hybrid.TrySolveLeastSquaresTrust(squareSystem, normalized, trustCalls, trustSteps, 0.5, _
+                squareResult, relativeDifferenceStep:=0#, acceptance:=acceptance, residualCount:=rows)
+        End If
         Dim minimax As CCoupledHybridSolver, minimaxInitial() As Double, minimaxResult() As Double, minimaxDetails As String
         If trustOnlyCalls = 0 And Not solved And hybrid.HasBestPoint And _
                 remainingCalls > hybrid.FunctionCalls And remainingSteps > hybrid.Steps Then
