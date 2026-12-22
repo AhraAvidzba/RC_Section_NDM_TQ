@@ -461,7 +461,8 @@ Private Function AcceptWindowTrial(ByRef previous() As Double, ByRef anchor() As
                     field, foundWidth, mAbsolute, mRelative, 0, checkSeed:=True, refinedControl:=True) Then Exit Function
             If current <> originalFactor Then Exit Function
         End If
-        If Not WindowTrialFits(anchor, phase, width, field, current, mode, actual, moved, forward, use, point, side, kind) Then Exit Function
+        If Not WindowTrialFits(anchor, phase, width, field, current, mode, actual, moved, forward, use, point, side, kind, _
+                               localizedMaterialEnd:=done) Then Exit Function
     End If
     If mSolver.AcceptedRevision <> revision Then InvalidInput "Оконная проба изменила историю материала до приёмки."
     If mBudget.IsExpired Then Exit Function
@@ -480,7 +481,7 @@ End Function
 Private Function WindowTrialFits(ByRef anchor() As Double, ByRef phase() As Double, ByVal width As Double, _
         ByRef field() As Double, ByVal current As Double, ByVal mode As EWindowCorrection, ByRef actual() As Double, _
         ByRef moved As Double, ByRef forward As Double, ByRef use As Double, ByRef point As Long, ByRef side As Long, _
-        ByRef kind As ECoupledPhysicalLimitKind) As Boolean
+        ByRef kind As ECoupledPhysicalLimitKind, Optional ByVal localizedMaterialEnd As Boolean = False) As Boolean
     If current <= 0# Or current > mMaximum Then Exit Function
     mSolver.CopyTrial field, actual
     moved = mSolver.SpatialFieldDistance(anchor, field): forward = 0#
@@ -491,8 +492,12 @@ Private Function WindowTrialFits(ByRef anchor() As Double, ByRef phase() As Doub
     If mode = wcOrdinary Then
         WindowTrialFits = (moved <= 2# * width And forward >= 0.5 * GeomMax(moved, width))
     Else
+        Dim minimumForward As Double: minimumForward = width
+        ' Подтверждённая материальная точка завершает ветвь. Уточнение может укоротить исходный ход окна.
+        If localizedMaterialEnd Then minimumForward = 0.5 * width
         roundoff = 0.0000000001 * WINDOW_SPAN * width
-        WindowTrialFits = (forward + roundoff >= 0.5 * moved And forward >= width - roundoff And forward <= WINDOW_SPAN * width + roundoff)
+        WindowTrialFits = (forward + roundoff >= 0.5 * moved And forward >= minimumForward - roundoff And _
+                           forward <= WINDOW_SPAN * width + roundoff)
     End If
 End Function
 
