@@ -701,7 +701,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
     ' Отложенный выход к границе материала и специальные шаги на спаде сохраняют прежний порядок.
     interleave = (mDesignIndex > 0 And previousFraction = 1# And firstCut = 0 And material Is Nothing And _
         deferredMaterial Is Nothing And Not tryShortFirst And Not shortFirst And Not repeatTensionPhase)
-    Dim lastTangentCut As Long: lastTangentCut = middleCut
+    Dim lastTangentCut As Long, earlyMiddlePhase As Boolean: lastTangentCut = middleCut
     If interleave And mFields.Count >= mVariableStart + 2 And factor <> previousLoad Then
         mTrace.ReadPoint mFields.Count - 2, earlierFraction, earlierLoad
         If earlierFraction = 1# And previousLoad > earlierLoad Then
@@ -718,6 +718,11 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                         STEP_GROWTH * Abs(factor - previousLoad) * precedingLength <= _
                         (previousLoad - earlierLoad) * incomingLength) Then
                     lastTangentCut = 1
+                    ' На растущем участке после смены направления уменьшение наклона при длинном шаге
+                    ' служит поводом сначала испытать среднюю ширину в прежней касательной плоскости.
+                    earlyMiddlePhase = (Not mPolicy.StopAfterFirstPeak And hasRecentRejection And factor > previousLoad And _
+                        incomingLength >= precedingLength And incomingLength >= nearbyWidth And _
+                        STEP_GROWTH * (factor - previousLoad) * precedingLength <= (previousLoad - earlierLoad) * incomingLength)
                 End If
             End If
         End If
@@ -791,7 +796,9 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         End If
         If interleave Then
             Select Case sweep
-                Case fsTangent: lastAttempt = lastTangentCut
+                Case fsTangent
+                    lastAttempt = lastTangentCut
+                    If earlyMiddlePhase And middleCut > lastTangentCut + 1 Then lastAttempt = lastAttempt + 1
                 Case fsShortRisingCompression: firstAttempt = risingCut: lastAttempt = risingCut
                 Case fsNearbyMaterial: firstAttempt = middleCut: lastAttempt = middleCut + 1
                 Case fsRemainingTangent: firstAttempt = lastTangentCut + 1
@@ -813,7 +820,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
         End If
         Dim firstOrderedAttempt As Long, middleFirst As Boolean
         firstOrderedAttempt = firstAttempt: middleFirst = False
-        If sweep = fsRemainingTangent And firstAttempt < middleCut And middleCut <= lastAttempt And _
+        If sweep = fsRemainingTangent And Not earlyMiddlePhase And firstAttempt < middleCut And middleCut <= lastAttempt And _
                 hasRecentRejection And factor > previousLoad And mPreviousPhaseWidth > 0# Then
             Dim recentPhaseField() As Double, recentPhaseLength As Double, middleWidth As Double
             recentPhaseField = mFields(mFields.Count - 1)
@@ -866,6 +873,10 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                         tangentStep = 0# ' После коротких проб исходные ширины получают исходные бюджеты.
                     End If
                 End If
+            End If
+            If earlyMiddlePhase And middleCut > lastTangentCut + 1 Then
+                If sweep = fsTangent And attempt = lastTangentCut + 1 Then attempt = middleCut
+                If sweep = fsRemainingTangent And attempt = middleCut Then GoTo NextCut
             End If
             If mBudget.IsExpired Then Exit Function
             If attempt = -1 And Not tryShortFirst And Not tryDecliningSecant Then GoTo NextCut
