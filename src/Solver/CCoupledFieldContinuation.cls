@@ -1133,7 +1133,12 @@ InspectSolvedTrial:
                     ' При падении нагрузки и большом повороте поля сначала проверяем более близкое продолжение.
                     If material Is Nothing And mDesignIndex > 0 And previousFraction = 1# And factor > previousLoad And _
                             found < factor - mPolicy.PeakTolerance(factor) And priorDistance > 0# And use < bandFloor Then
-                        If IsAbruptFieldTurn(priorAccepted, anchor, field, moved, priorDistance) Then
+                        ' Короткий почти поперечный шаг может начать разгрузку сразу после максимума.
+                        ' При остановившемся сжатии сначала проверяем допустимое продолжение с его ростом.
+                        Dim includeShortTurn As Boolean
+                        includeShortTurn = (Not mPolicy.StopAfterFirstPeak And factor = mPeak And _
+                            kind = cplConcreteCompression And use - priorUse < mSolver.MinimumCompressionAdvanceUse)
+                        If IsAbruptFieldTurn(priorAccepted, anchor, field, moved, priorDistance, includeShortTurn) Then
                             If Not PreferOrdinaryOnCompressionReload(anchor, compressionOrderChecked, deferCompression) Then
                                 If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then AdvanceField = True: Exit Function
                             End If
@@ -2849,8 +2854,9 @@ End Function
 
 ' Сравнивает принятый и пробный шаги в общей тензорной метрике. Порог угла равен 60 градусам.
 Private Function IsAbruptFieldTurn(ByRef previous() As Double, ByRef anchor() As Double, ByRef trial() As Double, _
-        ByVal moved As Double, ByVal last As Double) As Boolean
-    If moved <= last Or moved <= 0# Or last <= 0# Then Exit Function
+        ByVal moved As Double, ByVal last As Double, ByVal includeShort As Boolean) As Boolean
+    If moved <= 0# Or last <= 0# Then Exit Function
+    If moved <= last And (Not includeShort Or moved < 0.25 * last) Then Exit Function
     Dim chord As Double
     chord = mSolver.SpatialFieldDistance(previous, trial)
     IsAbruptFieldTurn = (chord ^ 2 - last ^ 2 - moved ^ 2 < last * moved) ' cos(theta) < 1/2.
