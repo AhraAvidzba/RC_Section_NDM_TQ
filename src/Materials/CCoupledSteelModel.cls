@@ -71,21 +71,26 @@ End Sub
 
 ' Обновляет пробную точку заданной деформации. Подтверждённые пластическая
 ' деформация и обратное напряжение передаются по значению для rollback.
+' Номер ветви определяется тем же сравнением, что и касательный модуль.
 Friend Sub EvaluateTrial(ByVal strain As Double, ByVal committedPlastic As Double, ByVal committedBackstress As Double, _
-        ByRef stress As Double, ByRef tangent As Double, ByRef trialPlastic As Double, ByRef trialBackstress As Double)
+        ByRef stress As Double, ByRef tangent As Double, ByRef trialPlastic As Double, ByRef trialBackstress As Double, _
+        Optional ByRef yieldBranch As Long = 0)
     If mElasticModulus = 0# Then InputError "Модель арматуры не подготовлена."
     stress = mElasticModulus * (strain - committedPlastic)
     tangent = mElasticModulus
     trialPlastic = committedPlastic
     trialBackstress = committedBackstress
+    yieldBranch = 0
     Dim relative As Double, signedExcess As Double, hardening As Double
     relative = stress - committedBackstress
     If relative > mTensionYield Then
         signedExcess = relative - mTensionYield
         hardening = mTensionHardening
+        yieldBranch = 1
     ElseIf relative < -mCompressionYield Then
         signedExcess = relative + mCompressionYield
         hardening = mCompressionHardening
+        yieldBranch = -1
     Else
         Exit Sub
     End If

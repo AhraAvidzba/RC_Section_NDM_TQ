@@ -41,12 +41,35 @@ Public Function RunCoupledSteelTests() As String
         "steel asymmetric compression hardening", passed, failed, report
     TestRecord Abs(steel.StrainUtilization(0.0125) - 0.5) < 1E-12 And _
         Abs(steel.StrainUtilization(-0.018) - 1#) < 1E-12, "steel sign dependent strain limits", passed, failed, report
+    TestYieldBranchAtRounding steel, passed, failed, report
 
     RunCoupledSteelTests = report & "TOTAL_COUPLED_STEEL: passed=" & passed & "; failed=" & failed
     Exit Function
 Failed:
     RunCoupledSteelTests = report & "RUNTIME ERROR: " & Err.Source & " " & Err.Description
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет оба знака текучести, когда приращение пластической деформации теряется при сложении.
+Private Sub TestYieldBranchAtRounding(ByVal steel As CCoupledSteelModel, ByRef passed As Long, _
+        ByRef failed As Long, ByRef report As String)
+    Const PLASTIC_HISTORY As Double = 0.02
+    Const STRESS_INCREMENT As Double = 0.0000000000001
+    Dim elastic As Double: elastic = steel.ElasticModulus
+    Dim tension As Double, compression As Double, stress As Double, tangent As Double
+    Dim trialPlastic As Double, trialBackstress As Double, yieldBranch As Long
+    tension = elastic * (0.0235 - PLASTIC_HISTORY) - 400# - STRESS_INCREMENT
+    compression = elastic * (0.0165 - PLASTIC_HISTORY) + 350# + STRESS_INCREMENT
+    steel.EvaluateTrial 0.0235, PLASTIC_HISTORY, tension, stress, tangent, trialPlastic, trialBackstress, yieldBranch
+    TestRecord trialPlastic = PLASTIC_HISTORY And yieldBranch = 1 And Abs(tangent - 1500#) < 1E-10, _
+        "steel tension branch at rounding", passed, failed, report
+    steel.EvaluateTrial 0.0165, PLASTIC_HISTORY, compression, stress, tangent, trialPlastic, trialBackstress, yieldBranch
+    TestRecord trialPlastic = PLASTIC_HISTORY And yieldBranch = -1 And Abs(tangent - 1000#) < 1E-10, _
+        "steel compression branch at rounding", passed, failed, report
+    steel.EvaluateTrial PLASTIC_HISTORY, PLASTIC_HISTORY, compression, stress, tangent, trialPlastic, trialBackstress, yieldBranch
+    TestRecord trialPlastic = PLASTIC_HISTORY And yieldBranch = 0 And tangent = elastic, _
+        "steel elastic branch on reuse", passed, failed, report
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Публикует напряжения двух классов при одной предписанной истории.

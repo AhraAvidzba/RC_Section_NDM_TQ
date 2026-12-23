@@ -361,24 +361,25 @@ Friend Function ReadConcreteStress(ByVal point As Long, ByRef strain() As Double
 End Function
 
 ' Считывает осевой отклик стали от принятого буфера без записи пробы.
-' Номер ветви равен знаку пластического приращения, ноль означает упругую ветвь.
+' Номер ветви берётся до округления накопленной пластической деформации.
 Friend Function ReadSteelBranch(ByVal point As Long, ByRef strain() As Double, ByRef axialStrain As Double, _
         ByRef axialStress As Double, ByRef axialTangent As Double) As Long
-    Dim plastic As Double, backstress As Double
-    ReadSteelTrial point, strain, axialStrain, axialStress, axialTangent, plastic, backstress
-    ReadSteelBranch = Sgn(plastic - mPlastic(point, mAcceptedBuffer))
+    Dim plastic As Double, backstress As Double, yieldBranch As Long
+    ReadSteelTrial point, strain, axialStrain, axialStress, axialTangent, plastic, backstress, yieldBranch
+    ReadSteelBranch = yieldBranch
 End Function
 
 ' Вычисляет скалярную пробу для полного отклика и для поправки касательной.
 Private Sub ReadSteelTrial(ByVal point As Long, ByRef strain() As Double, ByRef axialStrain As Double, _
-        ByRef axialStress As Double, ByRef axialTangent As Double, ByRef plastic As Double, ByRef backstress As Double)
+        ByRef axialStress As Double, ByRef axialTangent As Double, ByRef plastic As Double, ByRef backstress As Double, _
+        Optional ByRef yieldBranch As Long = 0)
     Dim i As Long
     axialStrain = 0#
     For i = 1 To COMPONENT_COUNT
         axialStrain = axialStrain + mDirection(i, point) * strain(i)
     Next i
     mSteel(point).EvaluateTrial axialStrain, mPlastic(point, mAcceptedBuffer), mBackstress(point, mAcceptedBuffer), _
-        axialStress, axialTangent, plastic, backstress
+        axialStress, axialTangent, plastic, backstress, yieldBranch
 End Sub
 
 ' Читает пробный критерий вытесненного или обычного бетона.
