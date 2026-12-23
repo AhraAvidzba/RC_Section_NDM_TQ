@@ -32,17 +32,21 @@ Private mRows() As Double, mOffsets() As Double, mBounds() As Double, mFreeBound
 Private mEquality() As Double, mEqualityOffset() As Double
 Private mForceNorm As Double, mStrainNorm As Double, mLinearSolveCount As Long
 Private mSystem As CCoupledLinearSystem
+Private mBudget As CCoupledWallBudget
 
 ' Подбирает поправку с ограниченной нормой силовых строк и малой
-' наибольшей деформацией. При отказе выходной массив очищен.
+' наибольшей деформацией в пределах общего срока расчёта. При отказе выходной массив очищен.
 Friend Function TryMinimizeStrain(ByRef force() As Double, ByRef forceResidual() As Double, _
         ByRef equality() As Double, ByRef equalityResidual() As Double, ByRef strain() As Double, _
-        ByVal radius As Double, ByVal forceLimit As Double, ByRef correction() As Double) As Boolean
+        ByVal radius As Double, ByVal forceLimit As Double, ByRef correction() As Double, _
+        Optional ByVal budget As CCoupledWallBudget = Nothing) As Boolean
     Dim state() As Double, cap As Double, maximum As Double, i As Long
     On Error GoTo ArithmeticFailure
     Erase correction
     mForceNorm = 0#: mStrainNorm = 0#: mLinearSolveCount = 0
     If radius <= 0# Or forceLimit <= 0# Then Exit Function
+    Set mBudget = budget
+    RequireWallTime
     PrepareWork force, forceResidual, equality, equalityResidual, radius, forceLimit
     If LBound(strain, 1) <> 1 Or LBound(strain, 2) <> 1 Or UBound(strain, 1) <> mSize Then _
         Err.Raise 5, "CCoupledStepOptimizer", "Размер оператора деформаций не совпадает с касательной."
@@ -58,6 +62,7 @@ Friend Function TryMinimizeStrain(ByRef force() As Double, ByRef forceResidual()
     mStrainNorm = MaximumStrain(strain, state)
     If mForceNorm > forceLimit * (1# + ROUNDING_GAP) Then Exit Function
     If Not VerifyConstraints(state) Then Exit Function
+    RequireWallTime
     ReDim correction(1 To mSize)
     For i = 1 To mSize
         correction(i) = state(i) * mRadius
@@ -180,6 +185,7 @@ Private Function AddStrainRows(ByRef strain() As Double, ByRef values() As Doubl
     Dim entry As Long, index As Long, j As Long, position As Long, best As Double, factor As Double
     factor = mRadius / mStrainScale
     For entry = 1 To STRAIN_BATCH
+        RequireWallTime
         If mRowCount >= mForceCount + MAX_STRAIN_ROWS Then Exit Function
         best = threshold: position = 0
         For index = 1 To UBound(values)
@@ -206,6 +212,7 @@ Private Function center(ByRef state() As Double, ByVal barrier As Double) As Boo
     epigraph = mSize + 1: count = epigraph + mConstraintCount
     ReDim trial(1 To epigraph)
     Do While mLinearSolveCount < MAX_LINEAR_SOLVES
+        RequireWallTime
         If Not NewtonSystem(state, barrier, matrix, gradient, correction, before) Then Exit Function
         mLinearSolveCount = mLinearSolveCount + 1
         If Not mSystem.Solve(matrix, correction, count) Then Exit Function
@@ -219,6 +226,7 @@ Private Function center(ByRef state() As Double, ByVal barrier As Double) As Boo
         End If
         fraction = 1#: accepted = False
         For attempt = 1 To MAX_BACKTRACK
+            RequireWallTime
             For i = 1 To epigraph
                 trial(i) = state(i) + fraction * correction(i)
             Next i
@@ -234,6 +242,11 @@ Private Function center(ByRef state() As Double, ByVal barrier As Double) As Boo
         state = trial
     Loop
 End Function
+
+' Проверяет срок перед очередной внутренней пробой; прерывание передаётся вызывающему решателю.
+Private Sub RequireWallTime()
+    If Not mBudget Is Nothing Then mBudget.RequireAvailable
+End Sub
 
 ' Формирует систему Ньютона с кинематическими равенствами. Положительные
 ' запасы двух знаков строки дают общий множитель для её внешнего произведения.

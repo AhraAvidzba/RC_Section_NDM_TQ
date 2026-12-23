@@ -3809,7 +3809,7 @@ Private Function TrySmallStrainEquilibrium(ByRef field() As Double, ByVal Lambda
     Next row
     radius = SMALL_STRAIN_RADIUS * norm ' Столбцы касательной приведены к единичному максимуму.
     If Not optimizer.TryMinimizeStrain(force, forceResidual, equality, equalityResidual, strain, _
-            radius, SMALL_STRAIN_FORCE_FRACTION * tolerance, correction) Then Exit Function
+            radius, SMALL_STRAIN_FORCE_FRACTION * tolerance, correction, mWallBudget) Then Exit Function
 
     For i = 1 To UBound(scales)
         correction(i) = correction(i) / scales(i)
@@ -5864,7 +5864,7 @@ Private Function TryEnvelopeResultantCorrection(ByVal equations As ICoupledEquat
     usedSteps = usedSteps + 1: mIterations = mIterations + 1: mHybridSteps = mHybridSteps + 1
     Dim optimizer As New CCoupledStepOptimizer
     If Not optimizer.TryMinimizeStrain(force, forceResidual, equality, equalityResidual, strain, _
-            SMALL_STRAIN_RADIUS * norm, SMALL_STRAIN_FORCE_FRACTION * tolerance, correction) Then Exit Function
+            SMALL_STRAIN_RADIUS * norm, SMALL_STRAIN_FORCE_FRACTION * tolerance, correction, mWallBudget) Then Exit Function
     ReDim trial(1 To size)
     fraction = 1#
     Do While fraction >= 0.125 And usedCalls < maximumCalls
