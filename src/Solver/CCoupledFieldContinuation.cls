@@ -1050,7 +1050,11 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             deferRectangular = (sweep = fsNearbyMaterial And nearbyReserveFailed)
             previousReserves = mRectangularAttempts
             ' После отказов касательной проверяем исходное поле на уже принятой материальной истории.
-            If Not mAnchorRebalanceUsed And sweep = fsRemainingTangent And mDesignIndex > 0 And previousFraction = 1# And _
+            ' На растущем максимуме проверка доступна с первой средней ширины, иначе сохраняется резервный порядок.
+            Dim tryEarlierBalance As Boolean
+            tryEarlierBalance = (sweep = fsTangent And cut = middleCut And factor = mPeak And factor > previousLoad)
+            If Not mAnchorRebalanceUsed And (sweep = fsRemainingTangent Or tryEarlierBalance) And _
+                    mDesignIndex > 0 And previousFraction = 1# And _
                     material Is Nothing And mRejected - rejectedAtStart >= 2 And Not mPolicy.StopAfterFirstPeak And _
                     mAnchorRebalanceRevision <> mSolver.AcceptedRevision Then
                 mAnchorRebalanceRevision = mSolver.AcceptedRevision
@@ -2422,8 +2426,13 @@ Private Function TryProjectedOutgoing(ByRef previous() As Double, ByRef anchor()
     Dim constraint As CCoupledFieldPhaseControl, i As Long, cut As Long, probeIndex As Long
     Dim firstProbe As Long, trustProbeCalls As Long
     firstProbe = 1
-    If tensilePhase And initialWidthFactor > 1# Then
-        If ProjectedTensionTurn(previous, anchor, last, lastLength, slope, lastLength * initialWidthFactor) Then firstProbe = 0
+    If tensilePhase Then
+        If initialWidthFactor <= 1# Then
+            ' После отказов обычных плоскостей короткая проверка широкой фазы предшествует половинной.
+            firstProbe = 0
+        ElseIf ProjectedTensionTurn(previous, anchor, last, lastLength, slope, lastLength * initialWidthFactor) Then
+            firstProbe = 0
+        End If
     End If
     For probeIndex = firstProbe To MAX_STEP_CUTS \ 2
         If mBudget.IsExpired Then Exit Function
