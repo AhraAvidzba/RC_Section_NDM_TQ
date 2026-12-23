@@ -1,4 +1,4 @@
-VERSION 1.0 CLASS
+﻿VERSION 1.0 CLASS
 BEGIN
   MultiUse = -1  'True
 END
@@ -34,7 +34,6 @@ Private mTension As CCoupledConcreteBackbone, mCompression As CCoupledConcreteBa
 Private mModulus As Double, mG As Double, mLame As Double, mAlpha As Double, mGamma As Double, mRatio As Double, mBeta As Double
 Private mClosureTolerance As Double, mClosureIterations As Long, mReady As Boolean
 Private mElastic(1 To 3, 1 To 3, 1 To 6) As Double
-Private mElasticRow(1 To 3, 1 To 6) As Long
 
 ' Подключает те же неизменяемые ветви и численные параметры замыкания, что использует основной закон.
 Friend Sub Initialize(ByVal tension As CCoupledConcreteBackbone, ByVal compression As CCoupledConcreteBackbone, _
@@ -55,17 +54,6 @@ Friend Sub Initialize(ByVal tension As CCoupledConcreteBackbone, ByVal compressi
     mElastic(1, 2, 4) = mG: mElastic(2, 1, 4) = mG
     mElastic(1, 3, 5) = mG: mElastic(3, 1, 5) = mG
     mElastic(2, 3, 6) = mG: mElastic(3, 2, 6) = mG
-    Dim column As Long
-    For column = 1 To 6
-        For j = 1 To 3
-            For i = 1 To 3
-                If mElastic(i, j, column) <> 0# Then
-                    If mElasticRow(j, column) <> 0 Then Err.Raise 5, "CCoupledASDTangent", "Неверная структура изотропного упругого тензора."
-                    mElasticRow(j, column) = i
-                End If
-            Next i
-        Next j
-    Next column
     mReady = True
 End Sub
 
@@ -193,21 +181,20 @@ Friend Function TryBuild(ByRef strain() As Double, ByRef oldStrain() As Double, 
     priorT.coordinate = oldT: priorC.coordinate = oldC
     Dim equivalent As Double, equivalentGradient(1 To 3) As Double
     Dim nominal(1 To 3) As Double, effective(1 To 3) As Double
-    Dim nominalJacobian(1 To 3, 1 To 3) As Double, effectiveJacobian(1 To 3, 1 To 3) As Double
+    Dim nominalJacobian(1 To 3, 1 To 3) As Double
     Dim stress(1 To 6) As Double, elasticStress(1 To 6) As Double, lastStress(1 To 6) As Double, lastEffective(1 To 6) As Double
     Dim iteration As Long, maximum As Double, error As Double
     For iteration = 0 To mClosureIterations
-        EquivalentCoordinate values, jacobian, False, equivalent, equivalentGradient
-        AdvanceBranch mTension, priorT, equivalent, equivalentGradient, nextT
-        EquivalentCoordinate values, jacobian, True, equivalent, equivalentGradient
-        AdvanceBranch mCompression, priorC, equivalent, equivalentGradient, nextC
+        EquivalentCoordinate values, jacobian, False, equivalent, equivalentGradient, nativeSingleUpdate
+        AdvanceBranch mTension, priorT, equivalent, equivalentGradient, nextT, Not nativeSingleUpdate
+        EquivalentCoordinate values, jacobian, True, equivalent, equivalentGradient, nativeSingleUpdate
+        AdvanceBranch mCompression, priorC, equivalent, equivalentGradient, nextC, Not nativeSingleUpdate
         For i = 1 To 3
             If values(i) < 0# Then selected = nextC Else selected = nextT
             nominal(i) = values(i) * selected.NominalFactor
             effective(i) = values(i) * selected.EffectiveFactor
             For j = 1 To 3
                 nominalJacobian(i, j) = jacobian(i, j) * selected.NominalFactor + values(i) * selected.NominalGradient(j)
-                effectiveJacobian(i, j) = jacobian(i, j) * selected.EffectiveFactor + values(i) * selected.EffectiveGradient(j)
             Next j
         Next i
         Reconstruct projectors, nominal, stress: Reconstruct projectors, effective, elasticStress
@@ -239,9 +226,13 @@ Friend Function TryBuild(ByRef strain() As Double, ByRef oldStrain() As Double, 
             End If
         End If
         priorT = nextT: priorC = nextC
+        ' Производная эффективных напряжений нужна только для следующего прохода замыкания.
         For i = 1 To 3
+            If values(i) < 0# Then selected = nextC Else selected = nextT
+            For j = 1 To 3
+                jacobian(i, j) = jacobian(i, j) * selected.EffectiveFactor + values(i) * selected.EffectiveGradient(j)
+            Next j
             values(i) = effective(i)
-            For j = 1 To 3: jacobian(i, j) = effectiveJacobian(i, j): Next j
         Next i
         For i = 1 To 6: lastStress(i) = stress(i): lastEffective(i) = elasticStress(i): Next i
     Next iteration
@@ -305,7 +296,7 @@ End Function
 
 ' Дифференцирует эквивалентную координату выбранной знаковой части по трём исходным главным напряжениям.
 Private Sub EquivalentCoordinate(ByRef values() As Double, ByRef jacobian() As Double, ByVal compression As Boolean, _
-        ByRef equivalent As Double, ByRef gradient() As Double)
+        ByRef equivalent As Double, ByRef gradient() As Double, Optional ByVal identityJacobian As Boolean = False)
     Dim selected(1 To 3) As Double, active(1 To 3) As Boolean, trace As Double, mean As Double, q As Double
     Dim i As Long, j As Long, factor As Double, derivative As Double, high As Double
     equivalent = 0#: For j = 1 To 3: gradient(j) = 0#: Next j
@@ -330,14 +321,19 @@ Private Sub EquivalentCoordinate(ByRef values() As Double, ByRef jacobian() As D
             If i = 1 Then
                 If compression Then derivative = derivative + mGamma Else derivative = derivative + mBeta
             End If
-            For j = 1 To 3: gradient(j) = gradient(j) + derivative * jacobian(i, j) / factor: Next j
+            If identityJacobian Then ' Однократный шаг дифференцируется прямо по главным напряжениям прогноза.
+                gradient(i) = derivative / factor
+            Else
+                For j = 1 To 3: gradient(j) = gradient(j) + derivative * jacobian(i, j) / factor: Next j
+            End If
         End If
     Next i
 End Sub
 
 ' Применяет правило цепочки к необратимой координате, обеим таблицам и знаменателю масштабирования.
 Private Sub AdvanceBranch(ByVal branch As CCoupledConcreteBackbone, ByRef prior As TBranchGradient, _
-        ByVal equivalent As Double, ByRef equivalentGradient() As Double, ByRef updated As TBranchGradient)
+        ByVal equivalent As Double, ByRef equivalentGradient() As Double, ByRef updated As TBranchGradient, _
+        ByVal carryEffectiveGradient As Boolean)
     Dim nominal As Double, effective As Double, nominalSlope As Double, effectiveSlope As Double
     Dim plastic As Double, plasticGradient(1 To 3) As Double, reference As Double, referenceGradient As Double, j As Long
     branch.StressesAndSlopes prior.coordinate, nominal, effective, nominalSlope, effectiveSlope
@@ -357,7 +353,8 @@ Private Sub AdvanceBranch(ByVal branch As CCoupledConcreteBackbone, ByRef prior 
     For j = 1 To 3
         referenceGradient = mModulus * (updated.gradient(j) - plasticGradient(j))
         updated.NominalGradient(j) = (nominalSlope * updated.gradient(j) - updated.NominalFactor * referenceGradient) / reference
-        updated.EffectiveGradient(j) = (effectiveSlope * updated.gradient(j) - updated.EffectiveFactor * referenceGradient) / reference
+        If carryEffectiveGradient Then _
+            updated.EffectiveGradient(j) = (effectiveSlope * updated.gradient(j) - updated.EffectiveFactor * referenceGradient) / reference
     Next j
 End Sub
 
@@ -378,27 +375,36 @@ End Sub
 ' Произведение каждого проектора на эту матрицу используется и в следе, и в смешанной производной.
 Private Sub AssembleTangent(ByRef initial() As Double, ByRef nominal() As Double, ByRef jacobian() As Double, _
         ByRef projectors() As Double, ByRef tangent() As Double)
-    Dim column As Long, a As Long, b As Long, i As Long, j As Long, component As Long
+    Dim column As Long, a As Long, b As Long, i As Long, j As Long, first As Long, second As Long
     Dim principalIncrement(1 To 3) As Double, derivative(1 To 3, 1 To 3) As Double
     Dim projected(1 To 3, 1 To 3, 1 To 3) As Double, mixed(1 To 3, 1 To 3) As Double
+    Dim shearFirst(1 To 3, 1 To 3) As Double, shearSecond(1 To 3, 1 To 3) As Double
     Dim ratios(1 To 3, 1 To 3) As Double, value As Double, coefficient As Double, ratio As Double
     For i = 1 To 2
         For j = i + 1 To 3: ratios(i, j) = (nominal(i) - nominal(j)) / (initial(i) - initial(j)): Next j
     Next i
     For column = 1 To 6
-        Erase projected
-        For b = 1 To 3
-            component = mElasticRow(b, column)
-            If component > 0 Then
-                coefficient = mElastic(component, b, column)
+        If column <= 3 Then
+            For b = 1 To 3
+                coefficient = mElastic(b, b, column)
                 For i = 1 To 3
-                    For a = 1 To 3: projected(a, b, i) = projectors(a, component, i) * coefficient: Next a
+                    For a = 1 To 3: projected(a, b, i) = projectors(a, b, i) * coefficient: Next a
                 Next i
-            End If
-        Next b
-        For i = 1 To 3
-            principalIncrement(i) = projected(1, 1, i) + projected(2, 2, i) + projected(3, 3, i)
-        Next i
+            Next b
+            For i = 1 To 3
+                principalIncrement(i) = projected(1, 1, i) + projected(2, 2, i) + projected(3, 3, i)
+            Next i
+        Else
+            first = 1: second = column - 2
+            If column = 6 Then first = 2: second = 3
+            For i = 1 To 3
+                For a = 1 To 3
+                    shearFirst(a, i) = projectors(a, second, i) * mG
+                    shearSecond(a, i) = projectors(a, first, i) * mG
+                Next a
+                principalIncrement(i) = shearFirst(first, i) + shearSecond(second, i)
+            Next i
+        End If
         Erase derivative
         For i = 1 To 3
             value = 0#
@@ -410,12 +416,20 @@ Private Sub AssembleTangent(ByRef initial() As Double, ByRef nominal() As Double
         For i = 1 To 2
             For j = i + 1 To 3
                 ratio = ratios(i, j)
-                For b = 1 To 3
-                    For a = 1 To 3
-                        mixed(a, b) = projected(a, 1, i) * projectors(1, b, j) + projected(a, 2, i) * projectors(2, b, j) _
-                                + projected(a, 3, i) * projectors(3, b, j)
-                    Next a
-                Next b
+                If column <= 3 Then
+                    For b = 1 To 3
+                        For a = 1 To 3
+                            mixed(a, b) = projected(a, 1, i) * projectors(1, b, j) + projected(a, 2, i) * projectors(2, b, j) _
+                                    + projected(a, 3, i) * projectors(3, b, j)
+                        Next a
+                    Next b
+                Else
+                    For b = 1 To 3
+                        For a = 1 To 3
+                            mixed(a, b) = shearFirst(a, i) * projectors(first, b, j) + shearSecond(a, i) * projectors(second, b, j)
+                        Next a
+                    Next b
+                End If
                 For a = 1 To 3
                     For b = a To 3: derivative(a, b) = derivative(a, b) + ratio * (mixed(a, b) + mixed(b, a)): Next b
                 Next a
