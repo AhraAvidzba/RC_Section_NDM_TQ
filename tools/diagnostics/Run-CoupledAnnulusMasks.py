@@ -173,7 +173,7 @@ def main():
             key = jobs[job]
             row = reports[key] = job.result()
             COMMON['write_json'](output / 'Latest.json', [reports[item] for item in queue if item in reports])
-            print(f'{key[0]} {key[1]:02d}: {row["status"]}, λ={row.get("reached")}, {row.get("criterion", "")}', flush=True)
+            print(f'{key[0]} {key[1]:02d}: {row["status"]}, lambda={row.get("reached")}, {row.get("criterion", "")}', flush=True)
     assert sha256(source.read_bytes()).hexdigest().upper() == digest
     return int(any(row['status'] in {'HarnessError', 'ReadbackUnavailable', 'SpaceUnavailable'}
                    or row.get('copy_removed', True) is False for row in reports.values()))
