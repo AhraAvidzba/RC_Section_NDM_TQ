@@ -102,7 +102,8 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withJacobian As
         ByRef residual() As Double, ByRef jacobian() As Double) As Boolean
     mLastReady = False
     If Not Contains(coordinates) Then Exit Function
-    If Not mEquations.TryEvaluate(coordinates, withJacobian, residual, jacobian) Then Exit Function
+    ' У окна собственная приёмка по механическим строкам, геометрии и исходным усилиям.
+    If Not mEquations.TryEvaluate(coordinates, withJacobian, residual, jacobian, cacheAcceptance:=False) Then Exit Function
     Dim i As Long, rows As Long
     rows = UBound(residual) - 1
     ReDim Preserve residual(1 To rows)

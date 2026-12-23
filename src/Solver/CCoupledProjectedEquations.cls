@@ -150,8 +150,9 @@ End Sub
 
 
 ' Считает проектированные слабые уравнения, шесть интегральных невязок и материальную строку с точной производной.
+' Сохраняет результат приёмки для вызывающего решателя, если тот использует проверку этой системы.
 Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As Boolean, _
-        ByRef residual() As Double, ByRef matrix() As Double) As Boolean
+        ByRef residual() As Double, ByRef matrix() As Double, Optional ByVal cacheAcceptance As Boolean = True) As Boolean
     mLastReady = False
     Dim full() As Double, raw() As Double, tangent() As Double, rows As Long
     If Not TryMap(coordinates, full) Then Exit Function
@@ -200,7 +201,7 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As B
         Next row
         For j = 1 To mColumns: matrix(j, rows) = reduced(j, mSize) / mControlTolerance: Next j
     End If
-    If mAcceptanceRadius > 0# Then
+    If cacheAcceptance And mAcceptanceRadius > 0# Then
         Dim tolerance As Double, maximum As Double
         For row = 1 To mPhysical: maximum = GeomMax(maximum, Abs(residual(row)) * mForceTolerance): Next row
         mLastAccepted = mOwner.ReadProjectedEquilibriumBounds(full, mAcceptanceRadius, tolerance)
