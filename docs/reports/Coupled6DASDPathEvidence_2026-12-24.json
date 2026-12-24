@@ -898,6 +898,25 @@
             },
             "supported_by": "Cold/Composite24/OpenSeesReplay.json",
             "fields": 68
+          },
+          {
+            "source": "CoupledASDComposite24AdaptiveTrust20261224.zip/ASDComposite24ColdTangentTrust_20261224/composite24/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 61.564998. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.8391780825208196,
+              "hoop": 0.24856900389198236,
+              "longitudinal": 0.48512113055188244
+            },
+            "last_recorded_factor": 61.564998129344666,
+            "maximum_recorded_material": {
+              "concrete": 0.8391780825208388,
+              "hoop": 0.24856900389198236,
+              "longitudinal": 0.48512113055188244
+            },
+            "supported_by": "ASDComposite24ColdTangentTrust_20261224/composite24/OpenSeesReplay.json",
+            "fields": 86,
+            "common_cold_prefix": 73
           }
         ],
         "52": [
