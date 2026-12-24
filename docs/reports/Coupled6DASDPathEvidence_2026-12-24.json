@@ -773,6 +773,7 @@
   "CompositeRectangles": {
     "full": {
       "confirmed": {
+        "16": "CoupledASDComposite16ColdConfirmed20261224.zip/Cold/NativeRun.json",
         "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "3": "Coupled6DASDStandardCampaign_2026-12-18.json",
@@ -835,91 +836,6 @@
         "22": "CoupledStandardReboundStepLength20261218.zip/Excel/CompositeFull22/InputToResults.json"
       },
       "open": {
-        "16": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 41.383303."
-          },
-          {
-            "source": "CoupledASDComposite16MaterialAndPeak20261224.zip/Cold/NativeRun.json",
-            "status": "TimeOut",
-            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 76.311545. Исходная строка сочетания: Config!H71:V71.",
-            "last_recorded_material": {
-              "concrete": 0.7546470130223478,
-              "hoop": 0.11430924669248027,
-              "longitudinal": 0.1572209632666658
-            },
-            "last_recorded_factor": 76.31154487127823,
-            "maximum_recorded_material": {
-              "concrete": 0.7546470130223478,
-              "hoop": 0.11430924669248027,
-              "longitudinal": 0.1572209632666658
-            },
-            "supported_by": "Cold/OpenSeesReplay.json",
-            "fields": 66,
-            "window_max": 0.265480221515944,
-            "window_final": 0.265480221515944,
-            "window_trace": "Cold/TestWindowPhase.csv"
-          },
-          {
-            "source": "CoupledASDComposite16RebuiltSupport20261224.zip/Cold/NativeRun.json",
-            "status": "TimeOut",
-            "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 32.975883. Исходная строка сочетания: Config!H71:V71.",
-            "last_recorded_material": {
-              "concrete": 0.28065102399043756,
-              "hoop": 0.03921373319720108,
-              "longitudinal": 0.06575091260810947
-            },
-            "last_recorded_factor": 0.0,
-            "maximum_recorded_material": {
-              "concrete": 0.2806510239904391,
-              "hoop": 0.039594750754812676,
-              "longitudinal": 0.06730070323780031
-            },
-            "supported_by": "Cold/OpenSeesReplay.json",
-            "fields": 82,
-            "window_max": 0.146949578142884,
-            "window_final": 0.146949578142884,
-            "window_trace": "Cold/TestWindowPhase.csv"
-          },
-          {
-            "source": "CoupledASDComposite16TrialOrder20261224.zip/TangentProbe/NativeRun.json",
-            "status": "TimeOut",
-            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 80.574129. Исходная строка сочетания: Config!H71:V71.",
-            "last_recorded_material": {
-              "concrete": 0.8649258763954084,
-              "hoop": 0.13058610443714966,
-              "longitudinal": 0.2586290826645043
-            },
-            "last_recorded_factor": 80.57412882997976,
-            "maximum_recorded_material": {
-              "concrete": 0.8649258763954084,
-              "hoop": 0.13058610443714966,
-              "longitudinal": 0.2586290826645043
-            },
-            "supported_by": "TangentProbe/OpenSeesReplay.json",
-            "fields": 80
-          },
-          {
-            "source": "CoupledASDComposite16EarlyCompression20261224.zip/Cold/NativeRun.json",
-            "status": "TimeOut",
-            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 83.194387. Исходная строка сочетания: Config!H71:V71.",
-            "last_recorded_material": {
-              "concrete": 0.9659491774143049,
-              "hoop": 0.1408421291088823,
-              "longitudinal": 0.3111143800657444
-            },
-            "last_recorded_factor": 83.19438718763088,
-            "maximum_recorded_material": {
-              "concrete": 0.9659491774143049,
-              "hoop": 0.1408421291088823,
-              "longitudinal": 0.3111143800657444
-            },
-            "supported_by": "Cold/OpenSeesReplay.json",
-            "fields": 84
-          }
-        ],
         "24": [
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
