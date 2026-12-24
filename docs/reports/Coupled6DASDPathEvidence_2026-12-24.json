@@ -893,6 +893,24 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
             "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 30.709612."
+          },
+          {
+            "source": "CoupledASDCompositeWeightedAndCold5220261224.zip/Cold/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 25.273187. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.41282041968426836,
+              "hoop": 0.062282140351028026,
+              "longitudinal": 0.14677346490041787
+            },
+            "last_recorded_factor": 25.273186508930923,
+            "maximum_recorded_material": {
+              "concrete": 0.41282041968426836,
+              "hoop": 0.062282140351028026,
+              "longitudinal": 0.14677346490041787
+            },
+            "supported_by": "Cold/OpenSeesReplay.json",
+            "fields": 76
           }
         ]
       }
