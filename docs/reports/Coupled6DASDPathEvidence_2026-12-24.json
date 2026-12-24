@@ -1157,7 +1157,18 @@
             "terminal_concrete_use": 0.9359807423596063,
             "accepted_steel_steps": 2,
             "all_equilibria_replayed": true,
-            "cold_confirmed": false
+            "cold_confirmed": false,
+            "observed_phase_followup": {
+              "source": "CoupledASDComposite52ObservedBranchVerified20261225.zip/Summary.json",
+              "native_warm_fields": 87,
+              "same_as_isolated_cold_branch": true,
+              "external_prefix_fields": 83,
+              "external_fields": 92,
+              "external_terminal_factor": 31.167169695088617,
+              "external_terminal_concrete_use": 0.9904858345701194,
+              "native_terminal_uncertainty_relative": 0.0515812901545221,
+              "material_confirmed_on_recorded_branch": false
+            }
           }
         ]
       }
