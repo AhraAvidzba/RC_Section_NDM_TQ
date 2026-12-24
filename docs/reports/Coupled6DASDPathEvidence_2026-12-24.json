@@ -1364,6 +1364,25 @@
               "fields": 101,
               "longitudinal_use": 0.6661744168351084
             }
+          },
+          {
+            "source": "CoupledASDCircle36EarlyTransfer20261224.zip/Summary.json",
+            "status": "TimeOut",
+            "variant": "early_transfer_after_ordinary_contraction_slows",
+            "fields": 127,
+            "shared_field_prefix": 48,
+            "peak_factor": 99.20715864214348,
+            "last_recorded_factor": 32.78946245457998,
+            "last_recorded_material": {
+              "concrete": 0.6244065689704817,
+              "hoop": 0.03158715117420109,
+              "longitudinal": 0.700446535418608
+            },
+            "control": {
+              "status": "TimeOut",
+              "fields": 101,
+              "longitudinal_use": 0.6661744168351084
+            }
           }
         ],
         "38": [
