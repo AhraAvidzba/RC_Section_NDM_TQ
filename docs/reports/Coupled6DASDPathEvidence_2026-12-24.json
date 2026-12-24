@@ -861,6 +861,27 @@
             "window_max": 0.265480221515944,
             "window_final": 0.265480221515944,
             "window_trace": "Cold/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledASDComposite16RebuiltSupport20261224.zip/Cold/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 32.975883. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.28065102399043756,
+              "hoop": 0.03921373319720108,
+              "longitudinal": 0.06575091260810947
+            },
+            "last_recorded_factor": 0.0,
+            "maximum_recorded_material": {
+              "concrete": 0.2806510239904391,
+              "hoop": 0.039594750754812676,
+              "longitudinal": 0.06730070323780031
+            },
+            "supported_by": "Cold/OpenSeesReplay.json",
+            "fields": 82,
+            "window_max": 0.146949578142884,
+            "window_final": 0.146949578142884,
+            "window_trace": "Cold/TestWindowPhase.csv"
           }
         ],
         "24": [
