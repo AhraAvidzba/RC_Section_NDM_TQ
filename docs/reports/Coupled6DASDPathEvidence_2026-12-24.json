@@ -1100,6 +1100,42 @@
             "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
           },
           {
+            "source": "CoupledASDCircle36Steel20261224.zip/Cold/Equality/full-36-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 99.161445. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.5726427088926387,
+              "hoop": 0.028896910422411607,
+              "longitudinal": 0.609835435495461
+            },
+            "last_recorded_factor": 35.11870923269362,
+            "maximum_recorded_material": {
+              "concrete": 0.5726427088926387,
+              "hoop": 0.029447606248015228,
+              "longitudinal": 0.609835435495461
+            },
+            "supported_by": "Cold/Equality/full-36-1/OpenSeesReplay.json",
+            "fields": 102
+          },
+          {
+            "source": "CoupledASDCircle36Steel20261224.zip/Cold/LowerBound/full-36-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 99.161445. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.7052193837511322,
+              "hoop": 0.028568944754036884,
+              "longitudinal": 0.8050587942681937
+            },
+            "last_recorded_factor": 35.445613960007286,
+            "maximum_recorded_material": {
+              "concrete": 0.7052193837511322,
+              "hoop": 0.03246275546194778,
+              "longitudinal": 0.8050587942681937
+            },
+            "supported_by": "Cold/LowerBound/full-36-1/OpenSeesReplay.json",
+            "fields": 106
+          },
+          {
             "source": "CoupledASDDepartureAblation20261224.zip/Circle36FullStepEarlyHandoff/Circle36FullStepEarlyHandoff20261224/full-36-1/NativeRun.json",
             "status": "TimeOut",
             "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 99.161445. Исходная строка сочетания: Config!H71:V71.",
