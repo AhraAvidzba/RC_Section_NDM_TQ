@@ -1124,6 +1124,28 @@
             "extended_secant_concrete_use": 0.900362533585477,
             "all_equilibria_replayed": true,
             "cold_confirmed": false
+          },
+          {
+            "source": "CoupledASDComposite52PhaseTrackingCold20261225.zip/Summary.json",
+            "status": "TimeOut",
+            "budget_seconds": 240,
+            "fields": 106,
+            "common_cold_prefix": 12,
+            "peak_factor": 30.41699011745557,
+            "terminal_factor": 30.05084289958127,
+            "terminal_concrete_use": 0.8370035084066832,
+            "forecasts_after_final_accepted_field": 3,
+            "all_equilibria_replayed": true,
+            "cold_confirmed": false,
+            "recorded_tracking": {
+              "source": "CoupledASDComposite52PhaseTracking20261225.zip/Summary.json",
+              "status": "TimeOut",
+              "common_cold_prefix": 82,
+              "budget_seconds": 45.5703125,
+              "fields": 86,
+              "terminal_concrete_use": 0.935980742359612,
+              "all_equilibria_replayed": true
+            }
           }
         ]
       }
