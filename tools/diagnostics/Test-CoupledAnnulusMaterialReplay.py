@@ -65,6 +65,56 @@ def check_material_trial(law, trial):
     return dict(concrete=native / law.witness.limit, **law.material.steel_criteria())
 
 
+def replay_exact_fields(witness, section, material, limit, fields, offset, direction, *, label, resultants=None):
+    """Проверяет принятую ветвь произвольного сечения с исходными тензорами и реакциями."""
+    # Повтор заданных тензоров читает напряжения и историю, без численной касательной.
+    law = witness['Equilibrium'](section, material, limit, direction, numerical_tangent=False)
+    law.witness = witness['CompressionWitness'](witness['OPS'], section, material, limit)
+    checks = []
+    previous = previous_step = None
+    try:
+        for index, (fraction, factor, *values) in enumerate(fields, 1):
+            field = np.array(values)
+            coordinates = law.coordinates(field)
+            target = fraction * offset + factor * direction
+            strains = section.b @ field
+            stress = law.material.response(strains)
+            # Сверяем реакции из полного поля VBA. Подстановка новых реакций из МНК меняет максимум строк.
+            weak = section.g @ field - section.l @ target + np.einsum('pcd,pc->d', section.w, stress[1])
+            station_gradient = (stress[2] - stress[0]) / (2. * witness['HALF_STATION'])
+            weak += np.einsum('pcd,pc->d', section.v, station_gradient)
+            forces = np.einsum('npc,pc->n', section.integrate, stress[1])
+            tolerance = witness['tolerance'](target, section)
+            weak_ratio = float(np.max(np.abs(weak * section.row_scale))) / tolerance
+            force_ratio = float(np.max(np.abs((forces - target) / section.scale))) / tolerance
+            ratio = max(weak_ratio, force_ratio)
+            assert 0. <= ratio <= 1., (label, index, ratio)
+            concrete_strains = strains[:, :section.nc].reshape(-1, 6)
+            trial = law.witness.model.evaluate_strain(concrete_strains)
+            measures = check_material_trial(law, trial)
+            assert 0. <= max(measures.values()) <= 1., (label, index, measures)
+            item = dict(index=index, factor=factor, ratio=ratio, weak_ratio=weak_ratio,
+                        force_ratio=force_ratio, material=measures)
+            if resultants is not None:
+                item['resultants'] = resultants(law, forces, target)
+            if previous is not None:
+                step = coordinates - previous
+                item['movement'] = float(law.norm(step))
+                if previous_step is not None:
+                    norm = law.norm(step) * law.norm(previous_step)
+                    if norm > 0.:
+                        item['cosine'] = float(previous_step @ law.metric @ step) / norm
+                previous_step = step
+            previous = coordinates
+            # В историю OpenSees передаём те же тензоры, по которым проверили равновесие.
+            law.material.response(strains, accept=True)
+            law.witness.commit(trial)
+            checks.append(item)
+    finally:
+        witness['OPS'].wipe()
+    return checks
+
+
 def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, zero_boundary=False,
                     recorded_replay=False, include_resultants=False):
     """Пересчитывает принятые поля VBA и проверяет исходные уравнения OpenSees."""
@@ -87,6 +137,11 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, 
                    read_states(higher.read('Higher/TestReplayInput.bin')))
         inputs = json.loads(reference.read('AnnulusAll6Verified/full-63-1/InputToResults.json'))
     fixed_loads, variable_loads = continuation['load_path'](inputs, grid[1])
+    resultants = None
+    if split_resultants is not None:
+        def resultants(law, forces, target):
+            """Возвращает вклады бетона и двух видов арматуры в усилия кольца."""
+            return split_resultants(law, witness, grid[4], forces, target)
     results = {}
     witness['OPS'].logFile(os.devnull, '-noEcho')
     branch_file = 'TestAcceptedBranch.bin' if cold_start else 'TestFollowedWorksheetBranch.bin'
@@ -142,52 +197,8 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, 
             else:
                 assert any(seed[:len(anchor)] == anchor for anchor in anchors)
             assert fields[:len(seed)] == seed
-        # Повтор заданных тензоров читает напряжения и историю, без численной касательной.
-        law = witness['Equilibrium'](section, material, limit, direction, numerical_tangent=False)
-        law.witness = witness['CompressionWitness'](witness['OPS'], section, material, limit)
-        checks = []
-        previous = previous_step = None
-        try:
-            for index, (fraction, factor, *values) in enumerate(fields, 1):
-                field = np.array(values)
-                coordinates = law.coordinates(field)
-                target = fraction * offset + factor * direction
-                strains = section.b @ field
-                stress = law.material.response(strains)
-                # Сверяем реакции из полного поля VBA. Подстановка новых реакций из МНК меняет максимум строк.
-                weak = section.g @ field - section.l @ target + np.einsum('pcd,pc->d', section.w, stress[1])
-                station_gradient = (stress[2] - stress[0]) / (2. * witness['HALF_STATION'])
-                weak += np.einsum('pcd,pc->d', section.v, station_gradient)
-                forces = np.einsum('npc,pc->n', section.integrate, stress[1])
-                tolerance = witness['tolerance'](target, section)
-                weak_ratio = float(np.max(np.abs(weak * section.row_scale))) / tolerance
-                force_ratio = float(np.max(np.abs((forces - target) / section.scale))) / tolerance
-                ratio = max(weak_ratio, force_ratio)
-                assert 0. <= ratio <= 1., (name, index, ratio)
-                concrete_strains = strains[:, :section.nc].reshape(-1, 6)
-                trial = law.witness.model.evaluate_strain(concrete_strains)
-                measures = check_material_trial(law, trial)
-                assert 0. <= max(measures.values()) <= 1., (name, index, measures)
-                item = dict(index=index, factor=factor, ratio=ratio, weak_ratio=weak_ratio,
-                            force_ratio=force_ratio, material=measures)
-                if split_resultants is not None:
-                    # ДЛЯ ТЕСТОВ. Сохраняет вклад бетона, продольных стержней и хомутов на каждом равновесии.
-                    item['resultants'] = split_resultants(law, witness, grid[4], forces, target)
-                if previous is not None:
-                    step = coordinates - previous
-                    item['movement'] = float(law.norm(step))
-                    if previous_step is not None:
-                        norm = law.norm(step) * law.norm(previous_step)
-                        if norm > 0.:
-                            item['cosine'] = float(previous_step @ law.metric @ step) / norm
-                    previous_step = step
-                previous = coordinates
-                # В историю OpenSees передаём те же тензоры, по которым проверили равновесие.
-                law.material.response(strains, accept=True)
-                law.witness.commit(trial)
-                checks.append(item)
-        finally:
-            witness['OPS'].wipe()
+        checks = replay_exact_fields(witness, section, material, limit, fields, offset, direction,
+                                    label=name, resultants=resultants)
         if read_recorded:
             final = checks[-1]
             # Спектральная мера VBA и OpenSees сравнивается с учётом округления после повтора истории.
