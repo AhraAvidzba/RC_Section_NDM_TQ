@@ -900,6 +900,24 @@
             },
             "supported_by": "TangentProbe/OpenSeesReplay.json",
             "fields": 80
+          },
+          {
+            "source": "CoupledASDComposite16EarlyCompression20261224.zip/Cold/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 83.194387. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.9659491774143049,
+              "hoop": 0.1408421291088823,
+              "longitudinal": 0.3111143800657444
+            },
+            "last_recorded_factor": 83.19438718763088,
+            "maximum_recorded_material": {
+              "concrete": 0.9659491774143049,
+              "hoop": 0.1408421291088823,
+              "longitudinal": 0.3111143800657444
+            },
+            "supported_by": "Cold/OpenSeesReplay.json",
+            "fields": 84
           }
         ],
         "24": [
