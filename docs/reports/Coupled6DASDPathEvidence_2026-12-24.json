@@ -1026,6 +1026,19 @@
               "terminal_factor": 29.9636938742279,
               "concrete_use": 0.9999813603554406
             }
+          },
+          {
+            "source": "CoupledASDComposite52SteelForecast20261224.zip/PositiveEntry/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика. Вход в стальную фазу от поля 107 после фактического роста деформации. Холодный поиск воспроизвёл 120 полей отдельного повтора, материальный предел ещё не подтверждён.",
+            "last_recorded_material": {
+              "concrete": 0.8799656753443674,
+              "hoop": 0.14654470467097067,
+              "longitudinal": 0.3480929427280494
+            },
+            "last_recorded_factor": 30.09668873024666,
+            "supported_by": "PositiveEntry/OpenSeesReplay.json",
+            "fields": 120
           }
         ]
       }
@@ -1288,7 +1301,19 @@
               "longitudinal": 0.8279211663274395
             },
             "supported_by": "Circle36FullStepEarlyHandoff/Circle36FullStepEarlyHandoff20261224/full-36-1/OpenSeesReplay.json",
-            "fields": 118
+            "fields": 118,
+            "recorded_extension": {
+              "source": "CoupledASDComposite52SteelForecast20261224.zip/Circle/ASDCircle36TerminalAffineVBAVerified20261224.zip/Verification.json",
+              "from_saved_history": true,
+              "common_cold_prefix": 100,
+              "fields": 112,
+              "material_confirmed": true,
+              "peak_factor": 99.16144500254063,
+              "terminal_factor": 34.079648152564715,
+              "longitudinal_use": 0.9939449584674259,
+              "native_terminal_uncertainty_relative": 0.015825427010712823,
+              "independent_terminal_uncertainty_relative": 0.03221432397408298
+            }
           },
           {
             "source": "CoupledASDDepartureAblation20261224.zip/Circle36Normalized/Circle36RequestedCompressionNormalized20261224/full-36-1/NativeRun.json",
