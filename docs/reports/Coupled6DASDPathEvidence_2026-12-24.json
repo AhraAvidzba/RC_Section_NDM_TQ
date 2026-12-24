@@ -52,8 +52,8 @@
         "57": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "62": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "25": "CoupledASDEarlyHandoffControls20261224.zip/Cold/Rectangle25/NativeRun.json",
         "59": "CoupledASDNativeTangentSpeed20261223.zip/Cold/59/InputToResults.json",
-        "25": "CoupledASDRemainingFastSections20261222.zip/Cold/RectangleNTQxFull241_20261222/rectangle25/NativeRun.json",
         "58": "CoupledFullPlateau20261222.zip/RectangleMxTQxQyShortFirstVerified20261222/RectangleMxTQxQyFullShortFirst241_20261222/rectangle58/NativeRun.json",
         "54": "CoupledRectangleAffineShortEntry20261222.zip/Clean/Full/InputToResults.json",
         "61": "CoupledRectangleCorrectionCost20261222.zip/Controls/full-61/Candidate/InputToResults.json",
@@ -851,6 +851,24 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "NumFail",
             "reason": "Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут."
+          },
+          {
+            "source": "CoupledASDPointed10SteelPlateau20261224.zip/Cold/Composite26/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 10.105076. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.31891377246423697,
+              "hoop": 0.01912569927568814,
+              "longitudinal": 0.07999986121063418
+            },
+            "last_recorded_factor": 10.084440830988665,
+            "maximum_recorded_material": {
+              "concrete": 0.3189137724642387,
+              "hoop": 0.01912569927568814,
+              "longitudinal": 0.07999999798502123
+            },
+            "supported_by": "Cold/Composite26/OpenSeesReplay.json",
+            "fields": 53
           }
         ],
         "40": [
@@ -1468,6 +1486,7 @@
         "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "57": "CoupledASDDepartureAblation20261224.zip/Pointed57Normalized/Pointed57RequestedCompressionNormalized20261224/pointed57/NativeRun.json",
+        "10": "CoupledASDPointed10SteelPlateau20261224.zip/Cold/Pointed10/NativeRun.json",
         "59": "CoupledStandardAdjointEnd20261218.zip/PointedWeightedColdB20261218/Cases/full-59-1/InputToResults.json",
         "55": "CoupledStandardBandCorrection20261218.zip/ASDBandSource20261218/Cases/full-55-1/InputToResults.json",
         "45": "CoupledStandardBandCorrection20261218.zip/PointedBandControl20261218/full-45-1/InputToResults.json"
@@ -1478,13 +1497,6 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "NumFail",
             "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
-          }
-        ],
-        "10": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут; сохранена граница первой попытки. Достигнуто λ = 32.189631."
           }
         ],
         "16": [
@@ -1537,6 +1549,27 @@
             "source": "CoupledASDComposite25Transfer20261224.zip/Diagnostics/Pointed20Original/NativeRun.json",
             "status": "TimeOut",
             "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с после пика: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 115.8836. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledASDEarlyHandoffControls20261224.zip/Cold/Pointed20/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с на нисходящей ветви: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 115.8836. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.09648073463810941,
+              "hoop": 0.005491013312776571,
+              "longitudinal": 0.0038221423048334312
+            },
+            "last_recorded_factor": 0.0,
+            "maximum_recorded_material": {
+              "concrete": 0.09648073463810941,
+              "hoop": 0.008273263409662729,
+              "longitudinal": 0.006712298067279284
+            },
+            "supported_by": "Cold/Pointed20/OpenSeesReplay.json",
+            "fields": 62,
+            "window_max": 0.0964807346380949,
+            "window_final": 0.0964807346380949,
+            "window_trace": "Cold/Pointed20/TestWindowPhase.csv"
           }
         ],
         "22": [
