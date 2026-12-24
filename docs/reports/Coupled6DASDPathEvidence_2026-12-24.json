@@ -1,0 +1,2687 @@
+{
+  "Rectangle": {
+    "full": {
+      "confirmed": {
+        "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "3": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "4": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "5": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "6": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "7": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "8": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "9": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "10": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "11": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "12": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "13": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "14": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "15": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "16": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "17": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "18": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "19": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "21": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "22": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "23": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "24": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "26": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "28": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "29": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "30": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "33": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "34": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "35": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "36": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "37": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "38": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "39": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "40": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "41": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "42": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "43": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "44": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "45": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "46": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "49": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "53": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "55": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "56": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "57": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "62": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "59": "CoupledASDNativeTangentSpeed20261223.zip/Cold/59/InputToResults.json",
+        "25": "CoupledASDRemainingFastSections20261222.zip/Cold/RectangleNTQxFull241_20261222/rectangle25/NativeRun.json",
+        "58": "CoupledFullPlateau20261222.zip/RectangleMxTQxQyShortFirstVerified20261222/RectangleMxTQxQyFullShortFirst241_20261222/rectangle58/NativeRun.json",
+        "54": "CoupledRectangleAffineShortEntry20261222.zip/Clean/Full/InputToResults.json",
+        "61": "CoupledRectangleCorrectionCost20261222.zip/Controls/full-61/Candidate/InputToResults.json",
+        "50": "CoupledRectangleNativeRebalance20261222.zip/Cold/AutomaticOnce/InputToResults.json",
+        "60": "CoupledRectanglePhaseNativeSpeed20261224.zip/Excel/NativeProjection/InputToResults.json",
+        "27": "CoupledRectangleRetrySupport20261222.zip/Clean/NMxTQx/InputToResults.json",
+        "31": "CoupledRectangleTerminalWindow20261222.zip/Controls/31/full/Candidate/InputToResults.json"
+      },
+      "open": {
+        "20": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.697722."
+          },
+          {
+            "source": "CoupledFullPlateau20261222.zip/RectangleMyQxShortFirstVerified20261222/RectangleMyQxFullShortFirst241_20261222/rectangle20/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 16.579602. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.16628486926709327,
+              "hoop": 0.053557909634729464,
+              "longitudinal": 0.08887590657753956
+            },
+            "last_recorded_factor": 16.518644518386484,
+            "maximum_recorded_material": {
+              "concrete": 0.16628486926709327,
+              "hoop": 0.05378613177708422,
+              "longitudinal": 0.08889931112423917
+            },
+            "supported_by": "RectangleMyQxShortFirstVerified20261222/RectangleMyQxFullShortFirst241_20261222/rectangle20/OpenSeesReplay.json",
+            "fields": 94,
+            "window_max": 0.166284869267371,
+            "window_final": 0.166284869267371,
+            "window_trace": "RectangleMyQxShortFirstVerified20261222/RectangleMyQxFullShortFirst241_20261222/rectangle20/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledRectangleMyQxCurrentProfile20261222.zip/Excel/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 18.474933. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleMyQxLatePlateau20261222.zip/ExcelEarlierSecant/Excel/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 18.474933. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRisingCompressionStock20261222.zip/Rectangle/Mask20/full/Baseline/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 13.696653. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRisingCompressionStock20261222.zip/Rectangle/Mask20/full/Candidate/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 18.464564. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRisingDyadic20261222.zip/Baseline/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 16.579602. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.16628486926709327,
+              "hoop": 0.053557909634729464,
+              "longitudinal": 0.08887590657753956
+            },
+            "last_recorded_factor": 16.518644518386484,
+            "maximum_recorded_material": {
+              "concrete": 0.16628486926709327,
+              "hoop": 0.05378613177708422,
+              "longitudinal": 0.08889931112423917
+            },
+            "supported_by": "Baseline/OpenSeesReplay.json",
+            "fields": 94,
+            "window_max": 0.166284869267371,
+            "window_final": 0.166284869267371,
+            "window_trace": "Baseline/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledRisingDyadic20261222.zip/Cold/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.769436. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.16628486926709327,
+              "hoop": 0.05410727097322077,
+              "longitudinal": 0.09154974527225673
+            },
+            "last_recorded_factor": 16.752512529208904,
+            "maximum_recorded_material": {
+              "concrete": 0.16628486926709327,
+              "hoop": 0.054123638090324146,
+              "longitudinal": 0.09154974527225673
+            },
+            "supported_by": "Cold/OpenSeesReplay.json",
+            "fields": 124,
+            "window_max": 0.166284869267371,
+            "window_final": 0.166284869267371,
+            "window_trace": "Cold/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledRisingDyadic20261222.zip/OriginalDeparture/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 16.579602. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.16628486926709327,
+              "hoop": 0.05351115633319243,
+              "longitudinal": 0.08887938980534155
+            },
+            "last_recorded_factor": 16.532124325101606,
+            "maximum_recorded_material": {
+              "concrete": 0.16628486926709327,
+              "hoop": 0.05378613177708422,
+              "longitudinal": 0.08887938980534155
+            },
+            "supported_by": "OriginalDeparture/OpenSeesReplay.json",
+            "fields": 91,
+            "window_max": 0.166284869267371,
+            "window_final": 0.166284869267371,
+            "window_trace": "OriginalDeparture/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledStandardAcceptedStepBracket20261218.zip/Excel/baseline/RectangleFull20/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.489802. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardAcceptedStepBracket20261218.zip/Excel/test/RectangleFull20/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.780121. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardAnalyticalCompression20261218.zip/Excel/Candidate/Rectangle20/full-20-1/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 17.932206. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardAnalyticalCompression20261218.zip/Excel/Control/Rectangle20/full-20-1/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 17.957046. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPreparedBasis20261218.zip/PreparedRectangleFull20/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.05489. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardReboundFollowup20261218.zip/RectangleFull20/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.489802. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardReboundFollowup20261218.zip/Trace/RectangleFull20/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.489802. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardVectorizedPairedSteps20261218.zip/Inputs/ReboundStepLengthGuard20261218Trace/RectangleFull20/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.489802. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "32": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.186396."
+          },
+          {
+            "source": "CoupledASDNativeTangentSpeed20261223.zip/Cold/32/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 107.586665. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledASDSparseProjection20261223.zip/Cold/Clean32/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 98.815506. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledASDSparseProjection20261223.zip/Cold/Shadow32/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 97.300065. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledFullShortSteps20261222.zip/Cold/Qy/FullQySteelRunway241_20261222/rectangle32/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 89.777686. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.34977687344866626,
+              "hoop": 0.060284100469893326,
+              "longitudinal": 0.11900310516594012
+            },
+            "last_recorded_factor": 89.77768581285687,
+            "maximum_recorded_material": {
+              "concrete": 0.34977687344866626,
+              "hoop": 0.06030016496944442,
+              "longitudinal": 0.11900310516594012
+            },
+            "supported_by": "Cold/Qy/FullQySteelRunway241_20261222/rectangle32/OpenSeesReplay.json",
+            "fields": 88,
+            "window_max": 0.349776873444885,
+            "window_final": 0.349776873444885,
+            "window_trace": "Cold/Qy/FullQySteelRunway241_20261222/rectangle32/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledRectangleNativeLongQy20261223.zip/Cold/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 95.806844. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleQyColdMinimumMove20261223.zip/Cold/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 100.660421. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleQyColdPhaseWidth20261223.zip/Adaptive/Cold/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 92.644119. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleQyColdPhaseWidth20261223.zip/Control/Cold/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 92.645805. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleQyLongRecovery20261223.zip/Recovery/Cold/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 95.839425. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleQyNativeCompressionPreference20261223.zip/Cold/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 92.645805. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleQyOrdinaryStallGuard20261223.zip/control/Data/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 91.910758. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleQyOrdinaryStallGuard20261223.zip/guard/Data/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с после пика: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 78.932075. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleQyStock20261222.zip/Rectangle/Mask32/full/Baseline/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 85.527819. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleQyStock20261222.zip/Rectangle/Mask32/full/Candidate/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 91.455015. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleQyTangentCost20261223.zip/Data/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 101.333428. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleQyTurn20261222.zip/ColdDiagnostic/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 89.777686. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.34977687344866626,
+              "hoop": 0.060284100469893326,
+              "longitudinal": 0.11900310516594012
+            },
+            "last_recorded_factor": 89.77768581285687,
+            "maximum_recorded_material": {
+              "concrete": 0.34977687344866626,
+              "hoop": 0.06030016496944442,
+              "longitudinal": 0.11900310516594012
+            },
+            "supported_by": "ColdDiagnostic/OpenSeesReplay.json",
+            "fields": 88,
+            "window_max": 0.349776873444885,
+            "window_final": 0.349776873444885,
+            "window_trace": "ColdDiagnostic/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledRectangleQyTurn20261222.zip/ColdOrdinary/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 92.194244. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.3823149239426235,
+              "hoop": 0.06104948652787478,
+              "longitudinal": 0.1374187237886624
+            },
+            "last_recorded_factor": 92.19424401145741,
+            "maximum_recorded_material": {
+              "concrete": 0.3823149239426235,
+              "hoop": 0.06104948652787478,
+              "longitudinal": 0.1374187237886624
+            },
+            "supported_by": "ColdOrdinary/OpenSeesReplay.json",
+            "fields": 96,
+            "window_max": 0.382314923938898,
+            "window_final": 0.382314923938898,
+            "window_trace": "ColdOrdinary/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledRectangleQyTurn20261222.zip/ColdSigned/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 91.45405. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.3784217481598056,
+              "hoop": 0.060412397354670404,
+              "longitudinal": 0.13433985515269303
+            },
+            "last_recorded_factor": 91.29499952976781,
+            "maximum_recorded_material": {
+              "concrete": 0.3784217481598056,
+              "hoop": 0.06046365518271419,
+              "longitudinal": 0.13433985515269303
+            },
+            "supported_by": "ColdSigned/OpenSeesReplay.json",
+            "fields": 94,
+            "window_max": 0.378421748156056,
+            "window_final": 0.378421748156056,
+            "window_trace": "ColdSigned/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledRectangleQyTurn20261222.zip/Stock/Mask32/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 85.527819. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleQyWidthRecovery20261223.zip/Cold/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 94.890017. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleRelativeCompression20261223.zip/Before/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 92.414079. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleRelativeCompression20261223.zip/Entry/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: NumFail: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleRelativeCompression20261223.zip/Recovery/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 92.439981. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleRelativeCompression20261223.zip/Relative/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 92.414079. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShortSecant20261222.zip/Clean/QyFull/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 92.205375. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShortSecant20261222.zip/Traced/QyFull/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 92.439981. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostCommitAndSecant20261218.zip/Excel/RectangleBefore/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 91.609581. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostCommitAndSecant20261218.zip/Excel/RectangleIntermediate32/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 83.37134. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostCommitAndSecant20261218.zip/Excel/RectangleTerminal/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 83.218166. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostCommitAndSecant20261218.zip/Excel/RectangleTrace/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 83.218166. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostCommitAndSecant20261218.zip/Rectangle32/Prefix/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.186396. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardShearSecant55_20261218.zip/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.186396. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "48": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 54.767654."
+          },
+          {
+            "source": "CoupledRectangleAffineExactOperations20261224.zip/EarlyPhaseTransfer/Excel/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с после пика: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 26.405379. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleAffineExactOperations20261224.zip/Excel/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleColdShortPhase20261223.zip/candidate48/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 54.792339. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleColdShortPhase20261223.zip/control48/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 53.635435. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleColdShortPhase20261223.zip/deferred48/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 54.792339. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleCorrectionCost20261222.zip/Profile/Base/QxQy/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 42.703758. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleCorrectionCost20261222.zip/Profile/SmallFirst/QxQy/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 56.405704. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleCurrentColdProfile20261223.zip/Cold/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 55.623921. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleOpenShearWindow20261222.zip/Mask48/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleRebalanceProduction20261222.zip/Controls/QxQy/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearEarlyPhases20261222.zip/AnchorBalance/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: NumFail: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearEarlyPhases20261222.zip/Baseline/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearEarlyPhases20261222.zip/Clean/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearEarlyPhases20261222.zip/EarlierMiddleWidth/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearEarlyPhases20261222.zip/ExactPlane/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: NumFail: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearPhaseResults20261222.zip/CompressionCold/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearPhaseResults20261222.zip/CompressionGrow/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 100 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearPhaseResults20261222.zip/CompressionProbes/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: NumFail: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearPhaseResults20261222.zip/CompressionRetain/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 100 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearPhaseResults20261222.zip/CompressionSwitch/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 100 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearPhaseResults20261222.zip/EarlyCompressionProbes/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: NumFail: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearPhaseResults20261222.zip/FixedPhase/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 100 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearPhaseResults20261222.zip/PhasePair/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: NumFail: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearReboundMaterial20261222.zip/Clean/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearReboundMaterial20261222.zip/Neutral121/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: NumFail: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearReboundMaterial20261222.zip/Rebound/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShearReboundMaterial20261222.zip/Targets/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: NumFail: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShortCrest20261222.zip/Baseline/48/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleShortCrest20261222.zip/QxQyResume/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 100 с после пика: предел деформаций не достигнут. Достигнуто λ = 56.183916. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleSteelBranchRoundingCold20261223.zip/Mask48/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 54.191059. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleTerminalWindow20261222.zip/QxQy/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 52.185585. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleTerminalWindow20261222.zip/QxQyAfterDecline/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 43.418758. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleTerminalWindow20261222.zip/QxQyDeclineOnly/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 49.353505. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleTerminalWindow20261222.zip/QxQyDeclineRecover/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 48.956763. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardHollowMxQyFreeLoad20261218.zip/Excel/Rectangle/full-48-1/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 54.767654. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostCommitAndSecant20261218.zip/Excel/RectangleIntermediate48/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 54.789022. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostPeakRectangle48_20261218.zip/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 54.789689. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostPeakRectangle48StableSlope_20261218.zip/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 54.789022. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostPeakTrialSources_20261218.zip/RectangularSecantRecovery20261218/Rectangle/full-48-1/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 54.789022. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostPeakTrialSources_20261218.zip/ResolvedStepFloor20261218/Rectangle/full-48-1/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 54.82159. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "52": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.459642."
+          },
+          {
+            "source": "CoupledRectangleMaterialOnset20261223.zip/Native52/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.39348. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleMixedDeparture20261222.zip/Mask52/Baseline/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 18.462338. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleMixedDeparture20261222.zip/Mask52/ForceDeparture/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.474855. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleMixedDeparture20261222.zip/Mask52/Native/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 18.462338. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleOpenMixedPaths20261222.zip/full-52-1/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 18.462338. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleOpenMixedPaths20261222.zip/full-52-2/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 18.462338. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleOpenShearWindow20261222.zip/Mask52/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.39348. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledRectangleOpenShearWindow20261222.zip/WeakPrefilter/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.39348. Исходная строка сочетания: Config!H71:V71."
+          }
+        ]
+      }
+    },
+    "peak": {
+      "confirmed": {
+        "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "3": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "4": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "5": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "6": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "7": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "8": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "9": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "10": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "11": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "12": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "13": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "14": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "15": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "16": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "17": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "18": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "19": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "20": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "21": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "22": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "23": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "24": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "26": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "27": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "28": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "29": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "30": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "31": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "32": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "33": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "34": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "35": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "36": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "37": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "38": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "39": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "40": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "41": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "42": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "43": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "45": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "46": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "48": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "49": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "50": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "52": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "53": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "54": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "55": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "56": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "58": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "59": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "60": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "62": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "25": "CoupledASDRemainingFastSections20261222.zip/Cold/RemainingFastWindowOrdinary121_20261222/rectangle25/NativeRun.json",
+        "57": "CoupledASDRemainingFastSections20261222.zip/Cold/RemainingFastWindowOrdinary121_20261222/rectangle57/NativeRun.json",
+        "44": "CoupledStandardDecliningField20261218.zip/Controls/RectanglePeak44/InputToResults.json"
+      },
+      "open": {}
+    }
+  },
+  "CompositeRectangles": {
+    "full": {
+      "confirmed": {
+        "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "3": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "4": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "5": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "6": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "7": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "8": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "9": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "10": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "11": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "12": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "13": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "14": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "15": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "17": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "18": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "19": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "20": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "21": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "23": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "27": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "28": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "29": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "30": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "31": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "32": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "33": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "34": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "35": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "36": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "37": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "38": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "39": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "41": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "42": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "43": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "44": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "45": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "46": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "48": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "49": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "50": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "53": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "54": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "55": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "56": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "57": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "58": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "59": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "60": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "62": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "22": "CoupledStandardReboundStepLength20261218.zip/Excel/CompositeFull22/InputToResults.json"
+      },
+      "open": {
+        "16": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 41.383303."
+          }
+        ],
+        "24": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 61.391464."
+          }
+        ],
+        "25": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "NumFail",
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          },
+          {
+            "source": "CoupledStandardComposite25PathOrigin_20261218.zip/full/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "26": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "NumFail",
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут."
+          }
+        ],
+        "40": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 67.581037."
+          }
+        ],
+        "51": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "NumFail",
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          }
+        ],
+        "52": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 30.709612."
+          }
+        ]
+      }
+    },
+    "peak": {
+      "confirmed": {
+        "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "3": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "4": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "5": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "6": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "7": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "8": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "9": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "10": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "11": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "12": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "13": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "14": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "15": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "16": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "17": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "18": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "19": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "20": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "21": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "23": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "24": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "25": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "26": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "27": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "28": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "29": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "30": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "31": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "32": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "33": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "34": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "35": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "36": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "37": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "38": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "39": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "40": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "41": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "42": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "43": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "44": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "45": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "46": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "48": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "49": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "50": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "52": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "53": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "54": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "55": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "56": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "57": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "58": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "60": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "62": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "22": "CoupledStandardAcceptedStepBracket20261218.zip/Excel/baseline/CompositePeak22/InputToResults.json",
+        "59": "CoupledStandardPathPairing20261218.zip/CompositeRectanglesFast59IncomingPhase20261218/peak-59-1/InputToResults.json"
+      },
+      "open": {}
+    }
+  },
+  "Circle": {
+    "full": {
+      "confirmed": {
+        "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "3": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "5": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "6": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "7": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "8": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "9": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "11": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "12": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "13": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "14": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "15": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "17": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "19": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "21": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "23": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "25": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "27": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "29": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "30": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "31": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "33": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "35": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "37": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "39": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "41": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "43": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "45": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "53": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "55": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "4": "CoupledCircleShortStepPort20261222.zip/ColdDiagnostic/My/CircleMyFullShortBeforeReserve241_20261222/full-04-1/NativeRun.json",
+        "2": "CoupledCircleShortStepPort20261222.zip/Stock/Circle900/candidate/InputToResults.json",
+        "49": "CoupledStandardBalancedPhase20261219.zip/Circle49BalancedPhaseIntegration20261219/Cases/full-49-1/InputToResults.json",
+        "59": "CoupledStandardBalancedPhase20261219.zip/Circle49BalancedPhaseIntegration20261219/Cases/full-59-1/InputToResults.json"
+      },
+      "open": {
+        "10": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "NumFail",
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          }
+        ],
+        "16": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 142.021504."
+          }
+        ],
+        "18": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 44.741427."
+          },
+          {
+            "source": "CoupledFullPlateau20261222.zip/CircleMxQxShortFirstVerified20261222/CircleMxQxFullShortBeforeReserve241_20261222/full-18-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 44.775262. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.12586297797107476,
+              "hoop": 0.006156166513901939,
+              "longitudinal": 0.11430059298048617
+            },
+            "last_recorded_factor": 16.775585394686637,
+            "maximum_recorded_material": {
+              "concrete": 0.12586297797107476,
+              "hoop": 0.010737863660126573,
+              "longitudinal": 0.11430059298048617
+            },
+            "supported_by": "CircleMxQxShortFirstVerified20261222/CircleMxQxFullShortBeforeReserve241_20261222/full-18-1/OpenSeesReplay.json",
+            "fields": 69
+          }
+        ],
+        "20": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 99.417652."
+          }
+        ],
+        "22": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 41.721633."
+          }
+        ],
+        "24": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 117.470571."
+          }
+        ],
+        "26": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 39.30526."
+          }
+        ],
+        "28": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 95.715297."
+          }
+        ],
+        "32": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с: предел деформаций не достигнут; сохранена граница первой попытки. Достигнуто λ = 183.009425."
+          },
+          {
+            "source": "CoupledStandardPostPeakCircle32_20261218.zip/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "34": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 45.73932."
+          }
+        ],
+        "36": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "NumFail",
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          }
+        ],
+        "38": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с: предел деформаций не достигнут; сохранена граница первой попытки. Достигнуто λ = 41.985957."
+          }
+        ],
+        "40": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 161.490172."
+          }
+        ],
+        "42": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 45.575992."
+          }
+        ],
+        "44": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 110.378976."
+          }
+        ],
+        "46": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 41.900189."
+          }
+        ],
+        "48": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 112.790638."
+          },
+          {
+            "source": "CoupledASDWindowOrdinarySections20261222.zip/Cold/CircleQxQyContractedOrdinaryFull241_20261222/full-48-1/NativeRun.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.054338561490618366,
+              "hoop": 0.0008157907591627002,
+              "longitudinal": 0.0024374148549982048
+            },
+            "last_recorded_factor": 0.0,
+            "maximum_recorded_material": {
+              "concrete": 0.0543385614906185,
+              "hoop": 0.0011008380717162794,
+              "longitudinal": 0.003109248444629839
+            },
+            "supported_by": "Cold/CircleQxQyContractedOrdinaryFull241_20261222/full-48-1/OpenSeesReplay.json",
+            "fields": 54
+          }
+        ],
+        "50": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167."
+          },
+          {
+            "source": "CoupledStandardAcceptedStepBracket20261218.zip/Excel/baseline/CircleFull50/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardAcceptedStepBracket20261218.zip/Excel/test/CircleFull50/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardAnalyticalCompression20261218.zip/Excel/Candidate/Circle50/full-50-1/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardAnalyticalCompression20261218.zip/Excel/Control/Circle50/full-50-1/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardDirectionalTangent20261218.zip/Baseline/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardDirectionalTangent20261218.zip/Pilot/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 42.57167. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPreparedBasis20261218.zip/PreparedCircleFull50/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardReboundFollowup20261218.zip/CircleFull50/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardReboundFollowup20261218.zip/Trace/CircleFull50/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardVectorizedPairedSteps20261218.zip/Inputs/ReboundStepLengthGuard20261218Trace/CircleFull50/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardWideSecantPilot20261218.zip/Baseline/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardWideSecantPilot20261218.zip/Pilot/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.57167. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "52": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "NumFail",
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          }
+        ],
+        "54": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "NumFail",
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          }
+        ],
+        "56": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 95.886622."
+          }
+        ],
+        "57": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 172.949663."
+          },
+          {
+            "source": "CoupledStandardProjectionRanged20261218.zip/Open/CircleFull57/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 172.949663. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "58": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 41.848061."
+          }
+        ],
+        "60": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с: предел деформаций не достигнут; сохранена граница первой попытки. Достигнуто λ = 92.08976."
+          }
+        ],
+        "62": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 40.927889."
+          },
+          {
+            "source": "CoupledASDWindowOrdinarySections20261222.zip/Cold/CircleMxMyTQxQyContractedOrdinaryFull241_20261222/full-62-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 40.655261. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.0950744071220977,
+              "hoop": 0.005449978515813171,
+              "longitudinal": 0.021000691212316094
+            },
+            "last_recorded_factor": 28.99052803040295,
+            "maximum_recorded_material": {
+              "concrete": 0.0950744071220977,
+              "hoop": 0.0061927121176827155,
+              "longitudinal": 0.021000691212316094
+            },
+            "supported_by": "Cold/CircleMxMyTQxQyContractedOrdinaryFull241_20261222/full-62-1/OpenSeesReplay.json",
+            "fields": 64
+          }
+        ]
+      }
+    },
+    "peak": {
+      "confirmed": {
+        "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "3": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "4": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "5": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "6": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "7": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "8": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "9": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "10": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "11": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "12": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "13": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "14": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "15": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "16": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "17": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "18": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "19": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "20": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "21": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "22": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "23": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "24": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "25": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "26": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "27": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "28": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "29": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "30": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "31": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "33": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "34": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "35": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "36": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "37": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "38": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "39": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "40": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "41": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "42": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "43": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "44": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "45": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "46": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "50": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "52": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "53": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "54": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "55": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "56": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "58": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "59": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "60": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "62": "CoupledASDWindowOrdinarySections20261222.zip/Cold/CircleMxMyTQxQyContractedOrdinary121_20261222/peak-62-1/NativeRun.json",
+        "48": "CoupledASDWindowOrdinarySections20261222.zip/Cold/CircleQxQyContractedOrdinary121_20261222/peak-48-1/NativeRun.json",
+        "49": "CoupledStandardAffineLoadFollowup20261218.zip/Excel/CirclePeak49/InputToResults.json",
+        "57": "CoupledStandardAffineLoadFollowup20261218.zip/Excel/CirclePeak57/InputToResults.json",
+        "32": "CoupledStandardCircle32AdaptivePlateau_20261218.zip/InputToResults.json"
+      },
+      "open": {}
+    }
+  },
+  "PointedSection": {
+    "full": {
+      "confirmed": {
+        "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "3": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "4": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "5": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "6": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "7": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "9": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "11": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "12": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "13": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "14": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "15": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "17": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "19": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "21": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "23": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "25": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "27": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "29": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "31": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "33": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "35": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "37": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "39": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "41": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "43": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "57": "CoupledPointed57ColdMaterial20261224.zip/Cold/NativeRun.json",
+        "59": "CoupledStandardAdjointEnd20261218.zip/PointedWeightedColdB20261218/Cases/full-59-1/InputToResults.json",
+        "55": "CoupledStandardBandCorrection20261218.zip/ASDBandSource20261218/Cases/full-55-1/InputToResults.json",
+        "45": "CoupledStandardBandCorrection20261218.zip/PointedBandControl20261218/full-45-1/InputToResults.json"
+      },
+      "open": {
+        "8": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "NumFail",
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          }
+        ],
+        "10": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут; сохранена граница первой попытки. Достигнуто λ = 32.189631."
+          }
+        ],
+        "16": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 87.199739."
+          }
+        ],
+        "18": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 29.659438."
+          }
+        ],
+        "20": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "NumFail",
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          }
+        ],
+        "22": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 30.721671."
+          }
+        ],
+        "24": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 66.067848."
+          }
+        ],
+        "26": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 25.831107."
+          }
+        ],
+        "28": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 72.387169."
+          },
+          {
+            "source": "CoupledStandardPointedPostPeakSteps20261218.zip/Excel/Pointed28BaselineWidth20261218/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 75.85233. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPointedPostPeakSteps20261218.zip/Excel/Pointed28NativeTensile20261218/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 75.85233. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPointedPostPeakSteps20261218.zip/Excel/Pointed28PersistentTensile20261218/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPointedPostPeakSteps20261218.zip/Excel/Pointed28PersistentTensileRepeat20261218/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPointedPostPeakSteps20261218.zip/Excel/Pointed28TrialWidth20261218/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 75.85233. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardSpatialTensileContinuation20261218.zip/Excel/IndependentPointed28Production/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardSpatialTensileContinuation20261218.zip/Excel/PointedFull28/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardSpatialTerminalConfirmation20261218.zip/Excel/PointedFull28/InputToResults.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "30": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 27.617978."
+          }
+        ],
+        "32": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 101.860992."
+          },
+          {
+            "source": "CoupledFullShortSteps20261222.zip/Cold/Qy/FullQySteelRunway241_20261222/pointed32/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с на нисходящей ветви: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 104.596974. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.10935210964865304,
+              "hoop": 0.03402463980220952,
+              "longitudinal": 0.02349308481280528
+            },
+            "last_recorded_factor": 0.0,
+            "maximum_recorded_material": {
+              "concrete": 0.10935210964865338,
+              "hoop": 0.03558506888916057,
+              "longitudinal": 0.024510245718610615
+            },
+            "supported_by": "Cold/Qy/FullQySteelRunway241_20261222/pointed32/OpenSeesReplay.json",
+            "fields": 55,
+            "window_max": 0.0522716539025974,
+            "window_final": 0.0522716539025974,
+            "window_trace": "Cold/Qy/FullQySteelRunway241_20261222/pointed32/TestWindowPhase.csv"
+          }
+        ],
+        "34": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.005044."
+          }
+        ],
+        "36": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 87.253621."
+          }
+        ],
+        "38": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.019216."
+          },
+          {
+            "source": "CoupledFullPlateau20261222.zip/PointedMxMyQyShortFirstVerified20261222/PointedMxMyQyFullShortFirst241_20261222/pointed38/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.724895. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.15160522047984565,
+              "hoop": 0.02340972440409857,
+              "longitudinal": 0.04672719455594301
+            },
+            "last_recorded_factor": 8.406981338157607,
+            "maximum_recorded_material": {
+              "concrete": 0.15160522047984565,
+              "hoop": 0.024255217057382913,
+              "longitudinal": 0.05141893572296233
+            },
+            "supported_by": "PointedMxMyQyShortFirstVerified20261222/PointedMxMyQyFullShortFirst241_20261222/pointed38/OpenSeesReplay.json",
+            "fields": 70
+          }
+        ],
+        "40": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 102.788558."
+          }
+        ],
+        "42": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 16.337399."
+          },
+          {
+            "source": "CoupledStandardPointedPostPeakSteps20261218.zip/Excel/Pointed42BaselineWidth20261218/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.337399. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPointedPostPeakSteps20261218.zip/Excel/Pointed42NativeTensile20261218/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.337399. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPointedPostPeakSteps20261218.zip/Excel/Pointed42PersistentTensile20261218/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.337399. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPointedPostPeakSteps20261218.zip/Excel/Pointed42TrialWidth20261218/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 16.337399. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "44": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 96.447544."
+          }
+        ],
+        "46": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.861458."
+          }
+        ],
+        "48": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 77.425753."
+          },
+          {
+            "source": "CoupledStandardPointed48Fast_20261218.zip/Full/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 77.425753. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "49": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с: предел деформаций не достигнут; сохранена граница первой попытки. Достигнуто λ = 109.540238."
+          }
+        ],
+        "50": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.207904."
+          }
+        ],
+        "52": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 73.812484."
+          }
+        ],
+        "53": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 112.713501."
+          }
+        ],
+        "54": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "NumFail",
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          }
+        ],
+        "56": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 62.462218."
+          }
+        ],
+        "58": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.940974."
+          }
+        ],
+        "60": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 83.224302."
+          }
+        ],
+        "62": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.568919."
+          }
+        ],
+        "63": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 88.290175."
+          },
+          {
+            "source": "CoupledStandardBandCorrection20261218.zip/PointedIncomingTransferA20261218/full-63-1/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.290175. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardEarlyMaterialPhase20261218.zip/Inputs/Pointed/Trace/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.290175. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPointed63Full_20261218.zip/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 88.290175. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostCommitAndSecant20261218.zip/Excel/PointedBase/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.290175. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostCommitAndSecant20261218.zip/Excel/PointedMaterialFull/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.290175. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardPostCommitAndSecant20261218.zip/Pointed63/Prefix/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.290175. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardProjectedContinuation20261218.zip/Diagnostic/Full/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.290175. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardProjectedContinuation20261218.zip/Diagnostic/Repeated/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 88.419632. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardProjectedContinuation20261218.zip/Excel/PointedFull63/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.290175. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledStandardSpectralDerivative20261218.zip/Inputs/PointedProjectedOutgoing20261218/Full63/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.290175. Исходная строка сочетания: Config!H71:V71."
+          }
+        ]
+      }
+    },
+    "peak": {
+      "confirmed": {
+        "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "3": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "4": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "5": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "6": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "7": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "8": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "9": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "10": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "11": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "12": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "13": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "14": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "15": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "16": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "17": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "18": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "19": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "20": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "21": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "22": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "23": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "24": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "25": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "26": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "27": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "28": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "29": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "30": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "31": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "32": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "33": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "34": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "35": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "36": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "37": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "38": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "39": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "40": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "41": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "42": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "43": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "44": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "46": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "48": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "49": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "50": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "52": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "53": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "54": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "56": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "58": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "60": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "62": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "57": "CoupledASDRemainingFastSections20261222.zip/Cold/RemainingFastWindowOrdinary121_20261222/pointed57/NativeRun.json",
+        "45": "CoupledStandardAffineLoadFollowup20261218.zip/Excel/PointedPeak45/InputToResults.json",
+        "55": "CoupledStandardBandCorrection20261218.zip/ASDBandSource20261218/Cases/peak-55-1/InputToResults.json",
+        "63": "CoupledStandardBandCorrection20261218.zip/PointedFastTransfer20261218/peak-63-1/InputToResults.json",
+        "59": "CoupledStandardCircleCorePort20261219.zip/PointedPeakRepeat/peak-59-1/InputToResults.json"
+      },
+      "open": {}
+    }
+  },
+  "HollowRectangle": {
+    "full": {
+      "confirmed": {
+        "28": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "32": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "42": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "48": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "52": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "60": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "62": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "3": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "4": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "5": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "6": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "7": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "8": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "9": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "10": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "11": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "12": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "13": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "14": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "15": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "16": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "17": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "18": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "19": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "20": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "22": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "23": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "24": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "25": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "26": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "27": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "29": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "30": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "31": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "33": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "35": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "36": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "37": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "38": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "39": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "40": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "41": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "43": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "44": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "45": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "46": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "49": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "50": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "53": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "54": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "55": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "56": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "57": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "58": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "59": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "34": "CoupledASDNativeTensileTrust20261220.zip/Hollow/NativeRun.json",
+        "61": "CoupledHollowOpenPaths20261222.zip/HollowOpen61NormalizedRepeat_20261222/full-61-1/NativeRun.json",
+        "63": "CoupledStandardAcceptedStepBracket20261218.zip/Excel/baseline/HollowFull63/InputToResults.json",
+        "21": "CoupledStandardHollowMaterialBridge20261218.zip/Excel/full-21-1/InputToResults.json"
+      },
+      "open": {}
+    },
+    "peak": {
+      "confirmed": {
+        "28": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "48": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "52": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "60": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "62": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "3": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "4": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "5": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "6": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "7": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "8": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "9": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "10": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "11": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "12": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "13": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "14": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "15": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "16": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "17": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "18": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "19": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "20": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "22": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "23": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "24": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "25": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "26": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "27": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "29": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "30": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "31": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "33": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "35": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "36": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "37": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "38": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "39": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "40": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "41": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "43": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "44": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "45": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "49": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "50": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "53": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "54": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "55": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "56": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "57": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "58": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "59": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "34": "CoupledFullShortSteps20261222.zip/Cold/HollowControl/HollowMxQyShortBeforeReserveSolo121_20261222/NativeRun.json",
+        "32": "CoupledHollowFastDeparture20261222.zip/HollowOpenFastOrdinary_20261222/peak-32-1/NativeRun.json",
+        "21": "CoupledHollowOpenPaths20261222.zip/HollowOpen61And21_20261222/peak-21-1/NativeRun.json",
+        "42": "CoupledStandardHollowApproachOrder20261218.zip/ApproachOrderHollowPeak42Repeat/InputToResults.json",
+        "46": "CoupledStandardPathPairing20261218.zip/HollowFast46IncomingPhase20261218/peak-46-1/InputToResults.json"
+      },
+      "open": {}
+    }
+  },
+  "Annulus": {
+    "full": {
+      "confirmed": {
+        "63": "CircleOpening20261219.zip/AnnulusAll6Verified/full-63-1/InputToResults.json",
+        "38": "CoupledAnnulus38RequestedCompressionCold20261224.zip/Cold/NativeRun.json",
+        "42": "CoupledAnnulus42ColdCompressionRecovery20261223.zip/CompressionRecovery/NativeRun.json",
+        "24": "CoupledAnnulus42ColdCompressionRecovery20261223.zip/TQxControl/NativeRun.json",
+        "49": "CoupledAnnulus42CurrentOperations20261223.zip/CurrentBaseline49/NativeRun.json",
+        "22": "CoupledAnnulusAssemblyCombinedX8720261222.zip/Combined22/NativeRun.json",
+        "17": "CoupledAnnulusCombinedFollowup20261222.zip/Full17/NativeRun.json",
+        "18": "CoupledAnnulusCombinedFollowup20261222.zip/Full18/NativeRun.json",
+        "36": "CoupledAnnulusMask36ColdMaterial20261221.zip/full/NativeRun.json",
+        "26": "CoupledAnnulusMask49CorrectionOrder20261220.zip/MxTQxRegression/NativeRun.json",
+        "55": "CoupledAnnulusMask55MaterialProof20261220.zip/ThreePercentFull/NativeRun.json",
+        "1": "CoupledAnnulusMaskBatchA20261220.zip/full-01-1/NativeRun.json",
+        "8": "CoupledAnnulusMaskBatchA20261220.zip/full-08-1/NativeRun.json",
+        "2": "CoupledAnnulusMaskBatchB20261220.zip/full-02-1/NativeRun.json",
+        "4": "CoupledAnnulusMaskBatchB20261220.zip/full-04-1/NativeRun.json",
+        "9": "CoupledAnnulusMaskBatchB20261220.zip/full-09-1/NativeRun.json",
+        "10": "CoupledAnnulusMaskBatchB20261220.zip/full-10-1/NativeRun.json",
+        "12": "CoupledAnnulusMaskBatchB20261220.zip/full-12-1/NativeRun.json",
+        "3": "CoupledAnnulusMaskBatchC20261220.zip/full-03-1/NativeRun.json",
+        "5": "CoupledAnnulusMaskBatchC20261220.zip/full-05-1/NativeRun.json",
+        "6": "CoupledAnnulusMaskBatchC20261220.zip/full-06-1/NativeRun.json",
+        "11": "CoupledAnnulusMaskBatchC20261220.zip/full-11-1/NativeRun.json",
+        "13": "CoupledAnnulusMaskBatchC20261220.zip/full-13-1/NativeRun.json",
+        "14": "CoupledAnnulusMaskBatchC20261220.zip/full-14-1/NativeRun.json",
+        "23": "CoupledAnnulusMaskBatchD20261220.zip/full-23-1/NativeRun.json",
+        "33": "CoupledAnnulusMaskBatchE20261220.zip/full-33-1/NativeRun.json",
+        "39": "CoupledAnnulusMaskBatchE20261220.zip/full-39-1/NativeRun.json",
+        "35": "CoupledAnnulusMaskBatchF20261220.zip/full-35-1/NativeRun.json",
+        "37": "CoupledAnnulusMaskBatchF20261220.zip/full-37-1/NativeRun.json",
+        "41": "CoupledAnnulusMaskBatchG20261220.zip/full-41-1/NativeRun.json",
+        "47": "CoupledAnnulusMaskBatchG20261220.zip/full-47-1/NativeRun.json",
+        "45": "CoupledAnnulusMaskBatchH20261220.zip/full-45-1/NativeRun.json",
+        "50": "CoupledAnnulusMaskBatchI20261220.zip/full-50-1/NativeRun.json",
+        "51": "CoupledAnnulusMaskBatchI20261220.zip/full-51-1/NativeRun.json",
+        "53": "CoupledAnnulusMaskBatchI20261220.zip/full-53-1/NativeRun.json",
+        "19": "CoupledAnnulusMaskBatchJ20261220.zip/full-19-1/NativeRun.json",
+        "21": "CoupledAnnulusMaskBatchJ20261220.zip/full-21-1/NativeRun.json",
+        "25": "CoupledAnnulusMaskBatchJ20261220.zip/full-25-1/NativeRun.json",
+        "27": "CoupledAnnulusMaskBatchK20261220.zip/full-27-1/NativeRun.json",
+        "29": "CoupledAnnulusMaskBatchK20261220.zip/full-29-1/NativeRun.json",
+        "30": "CoupledAnnulusMaskBatchL20261220.zip/full-30-1/NativeRun.json",
+        "31": "CoupledAnnulusMaskBatchL20261220.zip/full-31-1/NativeRun.json",
+        "43": "CoupledAnnulusMaskBatchM20261220.zip/full-43-1/NativeRun.json",
+        "57": "CoupledAnnulusMaskBatchM20261220.zip/full-57-1/NativeRun.json",
+        "58": "CoupledAnnulusMaskBatchN20261220.zip/full-58-1/NativeRun.json",
+        "59": "CoupledAnnulusMaskBatchN20261220.zip/full-59-1/NativeRun.json",
+        "61": "CoupledAnnulusMaskBatchN20261220.zip/full-61-1/NativeRun.json",
+        "7": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-07/NativeRun.json",
+        "15": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-15/NativeRun.json"
+      },
+      "open": {
+        "16": [
+          {
+            "source": "CoupledAnnulus16PlateauAndTurn20261223.zip/Accelerated/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с после пика: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 154.699551. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus16PlateauAndTurn20261223.zip/Archived/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 91.121099. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus16PlateauAndTurn20261223.zip/ExactCompression/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 91.121099. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus16PlateauAndTurn20261223.zip/PlateauCold/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 157.757652. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus16PlateauAndTurn20261223.zip/Retry/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с после пика: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 154.699551. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus16PlateauAndTurn20261223.zip/Stock/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 154.699551. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus16PlateauAndTurn20261223.zip/Tail120/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 157.757652. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus16PlateauAndTurn20261223.zip/TurnCold/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 155.694335. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full16/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 91.121099. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMask57ReserveOrder20261220.zip/CoreReserveFull16/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 91.121099. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchA20261220.zip/full-16-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 91.121099. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-16/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 91.121099. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusShearCurrentCompression20261224.zip/QxTailCurrent/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 157.757652. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusShearCurrentCompression20261224.zip/XCombined/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 154.017495. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusShearCurrentCompression20261224.zip/XResolution/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 154.277963. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-16/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 91.121099. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "20": [
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full20/NativeRun.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchD20261220.zip/full-20-1/NativeRun.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-20/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 86.815434. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-20/NativeRun.json",
+            "status": "NumFail",
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "28": [
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full28/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 93.284975. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchK20261220.zip/full-28-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 92.567659. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-28/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 92.225621. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-28/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 93.386736. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "32": [
+          {
+            "source": "CoupledAnnulusCombinedFollowup20261222.zip/Full32/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 122.165905. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.148252197175688,
+            "window_final": 0.148252197175688,
+            "window_trace": "Full32/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full32/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 164.042499. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchL20261220.zip/full-32-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 164.042499. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-32/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 122.142075. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusQyDirectionalPhase20261222.zip/Anchor95Rebalanced/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 204.798034. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusQyDirectionalPhase20261222.zip/Anchor95Secant/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 204.798034. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusQyDirectionalPhase20261222.zip/Anchor97Rebalanced/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 204.798034. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusQyMatchedCold20261222.zip/Matched32/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 204.798034. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusQyReactionAttribution20261222.zip/Deferred32/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 174.365493. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusQyReactionAttribution20261222.zip/OldReactions32/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 121.897045. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusQyReactionAttribution20261222.zip/PivotOnly32/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 121.897045. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusShearCurrentCompression20261224.zip/YCombined/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 123.277734. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusShearCurrentCompression20261224.zip/YCompression129/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 123.277734. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusShearCurrentCompression20261224.zip/YKinematic129/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 123.277734. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-32/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 121.897045. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "34": [
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full34/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 42.208433. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchE20261220.zip/full-34-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 42.208433. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.105259424728013,
+            "window_final": 0.105259424728013,
+            "window_trace": "full-34-1/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-34/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 42.943819. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-34/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 42.251373. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "40": [
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full40/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 105.391333. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchF20261220.zip/full-40-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 105.391333. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.127528407258129,
+            "window_final": 0.127528407258129,
+            "window_trace": "full-40-1/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-40/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 105.391333. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-40/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 105.391333. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "44": [
+          {
+            "source": "CoupledAnnulus44AnticipatedSteelContraction20261224.zip/Cold/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 150.02686. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.231284906749214,
+            "window_final": 0.231284906749214,
+            "window_trace": "Cold/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulus44AnticipatedSteelHandoff20261224.zip/Advanced/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 153.959486. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus44AnticipatedSteelHandoff20261224.zip/All/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 153.959486. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus44AnticipatedSteelHandoff20261224.zip/Cold/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 146.575411. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.166185208541081,
+            "window_final": 0.166185208541081,
+            "window_trace": "Cold/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulus44AnticipatedSteelHandoff20261224.zip/TerminalBase/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 153.959486. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus44AnticipatedSteelHandoff20261224.zip/Weak/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 153.959486. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus44ExactWindowCosts20261224.zip/Cache256/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 150.930419. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.232565240098347,
+            "window_final": 0.232565240098347,
+            "window_trace": "Cache256/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulus44ExactWindowCosts20261224.zip/Slope/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 154.713013. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.263198826734047,
+            "window_final": 0.263198826734047,
+            "window_trace": "Slope/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulus44RequestedCompression20261224.zip/Cold/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 153.959486. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.255926943298163,
+            "window_final": 0.255926943298163,
+            "window_trace": "Cold/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulus44RequestedCompression20261224.zip/External/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 144.962929. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus44RequestedCompression20261224.zip/ExternalTail/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 144.962929. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus44RequestedCompression20261224.zip/Steel/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 153.959486. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus44RequestedCompression20261224.zip/Stock/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 144.962929. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus44RequestedCompression20261224.zip/Window/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 143.693058. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus44ResolutionFloor20261224.zip/MeasuredWindow/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 153.544112. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.250404972056908,
+            "window_final": 0.250404972056908,
+            "window_trace": "MeasuredWindow/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulus44StageCost20261224.zip/Linearization/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 153.544112. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.250404972056908,
+            "window_final": 0.250404972056908,
+            "window_trace": "Linearization/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulus44StageCost20261224.zip/StageForcing/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 147.56837. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.225466416188437,
+            "window_final": 0.225466416188437,
+            "window_trace": "StageForcing/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulus44SteelPhaseCenter20261224.zip/Peak/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 153.959486. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus44SteelPhaseCenter20261224.zip/Terminal/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 153.959486. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full44/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 92.588933. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchG20261220.zip/full-44-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 90.146667. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.0885847143664838,
+            "window_final": 0.0885847143664838,
+            "window_trace": "full-44-1/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-44/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 143.693058. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-44/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 144.962929. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "46": [
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full46/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 39.892285. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchH20261220.zip/full-46-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 39.892285. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-46/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 39.892285. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-46/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 39.892285. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "48": [
+          {
+            "source": "CoupledAnnulusDropWitnessAndRetryTrace20261221.zip/Full48/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 71.639307. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full48/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 71.639307. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchH20261220.zip/full-48-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 71.596855. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-48/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 71.596855. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-48/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 71.639307. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "52": [
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full52/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 66.189858. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchI20261220.zip/full-52-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 66.189858. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-52/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 66.189858. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-52/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 66.189858. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "54": [
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full54/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 38.084406. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchL20261220.zip/full-54-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 38.084406. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-54/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 38.084406. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-54/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 38.084406. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "56": [
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full56/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 65.442267. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchM20261220.zip/full-56-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 65.442267. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.115044649289776,
+            "window_final": 0.115044649289776,
+            "window_trace": "full-56-1/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-56/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 65.442267. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-56/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 65.442267. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "60": [
+          {
+            "source": "CoupledAnnulusBoundaryReload20261221.zip/AnnulusFull60DeferredCurrent20261221/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 68.465652. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusBoundaryReload20261221.zip/AnnulusFull60RecoveredHost20261221/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 68.465652. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/ColdBaseline/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 68.465652. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/ColdNarrowFirst/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 68.465652. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full60/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 68.465652. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchN20261220.zip/full-60-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 67.88917. Исходная строка сочетания: Config!H71:V71.",
+            "window_max": 0.0696061351246372,
+            "window_final": 0.0696061351246372,
+            "window_trace": "full-60-1/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-60/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 68.465652. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-60/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 67.88917. Исходная строка сочетания: Config!H71:V71."
+          }
+        ],
+        "62": [
+          {
+            "source": "CoupledAnnulusFullDecline20261221.zip/Full62/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 36.868259. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusMaskBatchN20261220.zip/full-62-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 36.868259. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/full-62/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 36.868259. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-62/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 36.868259. Исходная строка сочетания: Config!H71:V71."
+          }
+        ]
+      }
+    },
+    "peak": {
+      "confirmed": {
+        "63": "CircleOpening20261219.zip/AnnulusAll6Verified/peak-63-1/InputToResults.json",
+        "20": "CoupledAnnulusAdaptiveChordCold20261222.zip/PricingDrop20/NativeRun.json",
+        "60": "CoupledAnnulusCombinedFollowup20261222.zip/Peak60/NativeRun.json",
+        "34": "CoupledAnnulusCurvedWindow20261221.zip/peak-34/NativeRun.json",
+        "49": "CoupledAnnulusCurvedWindow20261221.zip/peak-49/NativeRun.json",
+        "36": "CoupledAnnulusForkConditioning20261221.zip/ColdRepeat36/NativeRun.json",
+        "57": "CoupledAnnulusLocalReactionRecovery20261221.zip/Native57/NativeRun.json",
+        "55": "CoupledAnnulusMask55MaterialProof20261220.zip/ThreePercentPeak/NativeRun.json",
+        "28": "CoupledAnnulusMask60ColdConfirmedDrop20261221.zip/Stock28/NativeRun.json",
+        "1": "CoupledAnnulusMaskBatchA20261220.zip/peak-01-1/NativeRun.json",
+        "8": "CoupledAnnulusMaskBatchA20261220.zip/peak-08-1/NativeRun.json",
+        "16": "CoupledAnnulusMaskBatchA20261220.zip/peak-16-1/NativeRun.json",
+        "24": "CoupledAnnulusMaskBatchA20261220.zip/peak-24-1/NativeRun.json",
+        "2": "CoupledAnnulusMaskBatchB20261220.zip/peak-02-1/NativeRun.json",
+        "4": "CoupledAnnulusMaskBatchB20261220.zip/peak-04-1/NativeRun.json",
+        "9": "CoupledAnnulusMaskBatchB20261220.zip/peak-09-1/NativeRun.json",
+        "10": "CoupledAnnulusMaskBatchB20261220.zip/peak-10-1/NativeRun.json",
+        "12": "CoupledAnnulusMaskBatchB20261220.zip/peak-12-1/NativeRun.json",
+        "3": "CoupledAnnulusMaskBatchC20261220.zip/peak-03-1/NativeRun.json",
+        "5": "CoupledAnnulusMaskBatchC20261220.zip/peak-05-1/NativeRun.json",
+        "6": "CoupledAnnulusMaskBatchC20261220.zip/peak-06-1/NativeRun.json",
+        "11": "CoupledAnnulusMaskBatchC20261220.zip/peak-11-1/NativeRun.json",
+        "13": "CoupledAnnulusMaskBatchC20261220.zip/peak-13-1/NativeRun.json",
+        "14": "CoupledAnnulusMaskBatchC20261220.zip/peak-14-1/NativeRun.json",
+        "17": "CoupledAnnulusMaskBatchD20261220.zip/peak-17-1/NativeRun.json",
+        "18": "CoupledAnnulusMaskBatchD20261220.zip/peak-18-1/NativeRun.json",
+        "23": "CoupledAnnulusMaskBatchD20261220.zip/peak-23-1/NativeRun.json",
+        "33": "CoupledAnnulusMaskBatchE20261220.zip/peak-33-1/NativeRun.json",
+        "39": "CoupledAnnulusMaskBatchE20261220.zip/peak-39-1/NativeRun.json",
+        "35": "CoupledAnnulusMaskBatchF20261220.zip/peak-35-1/NativeRun.json",
+        "37": "CoupledAnnulusMaskBatchF20261220.zip/peak-37-1/NativeRun.json",
+        "38": "CoupledAnnulusMaskBatchF20261220.zip/peak-38-1/NativeRun.json",
+        "40": "CoupledAnnulusMaskBatchF20261220.zip/peak-40-1/NativeRun.json",
+        "41": "CoupledAnnulusMaskBatchG20261220.zip/peak-41-1/NativeRun.json",
+        "42": "CoupledAnnulusMaskBatchG20261220.zip/peak-42-1/NativeRun.json",
+        "44": "CoupledAnnulusMaskBatchG20261220.zip/peak-44-1/NativeRun.json",
+        "47": "CoupledAnnulusMaskBatchG20261220.zip/peak-47-1/NativeRun.json",
+        "45": "CoupledAnnulusMaskBatchH20261220.zip/peak-45-1/NativeRun.json",
+        "46": "CoupledAnnulusMaskBatchH20261220.zip/peak-46-1/NativeRun.json",
+        "48": "CoupledAnnulusMaskBatchH20261220.zip/peak-48-1/NativeRun.json",
+        "50": "CoupledAnnulusMaskBatchI20261220.zip/peak-50-1/NativeRun.json",
+        "51": "CoupledAnnulusMaskBatchI20261220.zip/peak-51-1/NativeRun.json",
+        "52": "CoupledAnnulusMaskBatchI20261220.zip/peak-52-1/NativeRun.json",
+        "53": "CoupledAnnulusMaskBatchI20261220.zip/peak-53-1/NativeRun.json",
+        "19": "CoupledAnnulusMaskBatchJ20261220.zip/peak-19-1/NativeRun.json",
+        "21": "CoupledAnnulusMaskBatchJ20261220.zip/peak-21-1/NativeRun.json",
+        "22": "CoupledAnnulusMaskBatchJ20261220.zip/peak-22-1/NativeRun.json",
+        "25": "CoupledAnnulusMaskBatchJ20261220.zip/peak-25-1/NativeRun.json",
+        "26": "CoupledAnnulusMaskBatchK20261220.zip/peak-26-1/NativeRun.json",
+        "27": "CoupledAnnulusMaskBatchK20261220.zip/peak-27-1/NativeRun.json",
+        "29": "CoupledAnnulusMaskBatchK20261220.zip/peak-29-1/NativeRun.json",
+        "30": "CoupledAnnulusMaskBatchL20261220.zip/peak-30-1/NativeRun.json",
+        "31": "CoupledAnnulusMaskBatchL20261220.zip/peak-31-1/NativeRun.json",
+        "32": "CoupledAnnulusMaskBatchL20261220.zip/peak-32-1/NativeRun.json",
+        "54": "CoupledAnnulusMaskBatchL20261220.zip/peak-54-1/NativeRun.json",
+        "43": "CoupledAnnulusMaskBatchM20261220.zip/peak-43-1/NativeRun.json",
+        "56": "CoupledAnnulusMaskBatchM20261220.zip/peak-56-1/NativeRun.json",
+        "58": "CoupledAnnulusMaskBatchN20261220.zip/peak-58-1/NativeRun.json",
+        "59": "CoupledAnnulusMaskBatchN20261220.zip/peak-59-1/NativeRun.json",
+        "61": "CoupledAnnulusMaskBatchN20261220.zip/peak-61-1/NativeRun.json",
+        "62": "CoupledAnnulusMaskBatchN20261220.zip/peak-62-1/NativeRun.json",
+        "7": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/peak-07/NativeRun.json",
+        "15": "CoupledAnnulusNativeWindowReactionMatrix20261221.zip/peak-15/NativeRun.json"
+      },
+      "open": {}
+    }
+  }
+}
