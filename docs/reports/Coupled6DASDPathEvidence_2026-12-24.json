@@ -1146,6 +1146,18 @@
               "terminal_concrete_use": 0.935980742359612,
               "all_equilibria_replayed": true
             }
+          },
+          {
+            "source": "CoupledASDComposite52IsolatedForecastCold20261225.zip/Summary.json",
+            "status": "TimeOut",
+            "budget_seconds": 240,
+            "fields": 87,
+            "common_cold_prefix": 82,
+            "peak_factor": 30.439089403846555,
+            "terminal_concrete_use": 0.9359807423596063,
+            "accepted_steel_steps": 2,
+            "all_equilibria_replayed": true,
+            "cold_confirmed": false
           }
         ]
       }
