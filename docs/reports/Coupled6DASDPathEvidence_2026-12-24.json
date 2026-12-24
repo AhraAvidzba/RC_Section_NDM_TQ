@@ -864,6 +864,24 @@
             "window_trace": "Cold/TestWindowPhase.csv"
           },
           {
+            "source": "CoupledASDComposite24WindowOrdinary20261224.zip/MaterialGuard/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 60.647397. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.8391780825208196,
+              "hoop": 0.23444171783437956,
+              "longitudinal": 0.4756931327221948
+            },
+            "last_recorded_factor": 60.64739695818108,
+            "maximum_recorded_material": {
+              "concrete": 0.8391780825208388,
+              "hoop": 0.23444171783437956,
+              "longitudinal": 0.4756931327221948
+            },
+            "supported_by": "MaterialGuard/OpenSeesReplay.json",
+            "fields": 74
+          },
+          {
             "source": "CoupledASDComposite51AndSteelExit20261224.zip/Cold/Composite24/NativeRun.json",
             "status": "TimeOut",
             "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 57.691274. Исходная строка сочетания: Config!H71:V71.",
