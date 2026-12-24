@@ -993,6 +993,7 @@
         "55": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "57": "CoupledCircle57ColdMaterial20261224.zip/Normalized/NativeRun.json",
         "4": "CoupledCircleShortStepPort20261222.zip/ColdDiagnostic/My/CircleMyFullShortBeforeReserve241_20261222/full-04-1/NativeRun.json",
         "2": "CoupledCircleShortStepPort20261222.zip/Stock/Circle900/candidate/InputToResults.json",
         "49": "CoupledStandardBalancedPhase20261219.zip/Circle49BalancedPhaseIntegration20261219/Cases/full-49-1/InputToResults.json",
@@ -1245,18 +1246,6 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
             "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 95.886622."
-          }
-        ],
-        "57": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 172.949663."
-          },
-          {
-            "source": "CoupledStandardProjectionRanged20261218.zip/Open/CircleFull57/InputToResults.json",
-            "status": "TimeOut",
-            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 172.949663. Исходная строка сочетания: Config!H71:V71."
           }
         ],
         "58": [
