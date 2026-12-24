@@ -1167,7 +1167,17 @@
               "external_terminal_factor": 31.167169695088617,
               "external_terminal_concrete_use": 0.9904858345701194,
               "native_terminal_uncertainty_relative": 0.0515812901545221,
-              "material_confirmed_on_recorded_branch": false
+              "material_confirmed_on_recorded_branch": false,
+              "compression_phase_followup": {
+                "source": "CoupledASDComposite52ObservedCompressionVerified20261225.zip/Summary.json",
+                "fields": 93,
+                "terminal_factor": 30.94942534694,
+                "terminal_concrete_use": 0.999500000000914,
+                "native_terminal_uncertainty_relative": 0.044916763203911,
+                "external_terminal_uncertainty_relative": 0.044218682300454205,
+                "material_confirmed_on_recorded_branch": false,
+                "cold_confirmed": false
+              }
             }
           }
         ]
