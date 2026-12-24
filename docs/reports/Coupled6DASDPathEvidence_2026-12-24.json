@@ -1313,6 +1313,19 @@
               "longitudinal_use": 0.9939449584674259,
               "native_terminal_uncertainty_relative": 0.015825427010712823,
               "independent_terminal_uncertainty_relative": 0.03221432397408298
+            },
+            "recorded_extension_full_field": {
+              "source": "CoupledASDCircle36TerminalDerivative20261224.zip/Summary.json",
+              "from_saved_history": true,
+              "common_cold_prefix": 75,
+              "fields": 210,
+              "material_confirmed_on_recorded_branch": true,
+              "peak_factor": 99.16144500254063,
+              "terminal_factor": 34.49079404896917,
+              "longitudinal_use": 0.9997774720365163,
+              "independent_terminal_uncertainty_relative": 0.018893793302057065,
+              "native_point_audit_relative": 0.018089214454759254,
+              "cold_confirmed": false
             }
           },
           {
