@@ -828,6 +828,7 @@
         "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "62": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "25": "CoupledASDComposite25Transfer20261224.zip/Cold/Composite25/NativeRun.json",
         "22": "CoupledStandardReboundStepLength20261218.zip/Excel/CompositeFull22/InputToResults.json"
       },
       "open": {
@@ -843,18 +844,6 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
             "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 61.391464."
-          }
-        ],
-        "25": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "NumFail",
-            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
-          },
-          {
-            "source": "CoupledStandardComposite25PathOrigin_20261218.zip/full/InputToResults.json",
-            "status": "NumFail",
-            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
           }
         ],
         "26": [
@@ -1298,6 +1287,27 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "NumFail",
             "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          },
+          {
+            "source": "CoupledASDComposite25Transfer20261224.zip/Cold/Circle52/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 93.712324. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.06781404915444103,
+              "hoop": 0.003294535909797922,
+              "longitudinal": 0.0012299759460781615
+            },
+            "last_recorded_factor": 93.7123244838217,
+            "maximum_recorded_material": {
+              "concrete": 0.06781404915444103,
+              "hoop": 0.003589256003392669,
+              "longitudinal": 0.0012299759460781615
+            },
+            "supported_by": "Cold/Circle52/OpenSeesReplay.json",
+            "fields": 54,
+            "window_max": 0.0678140491544411,
+            "window_final": 0.0678140491544411,
+            "window_trace": "Cold/Circle52/TestWindowPhase.csv"
           }
         ],
         "54": [
@@ -1517,6 +1527,16 @@
             "window_max": 0.0817326206016888,
             "window_final": 0.0817326206016888,
             "window_trace": "Cold/Pointed20/TestWindowPhase.csv"
+          },
+          {
+            "source": "CoupledASDComposite25Transfer20261224.zip/Diagnostics/Pointed20Defect/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с после пика: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 115.8836. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledASDComposite25Transfer20261224.zip/Diagnostics/Pointed20Original/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Остановлен повтор. Лимит 240 с после пика: предел деформаций не достигнут; первая ветвь дошла до λ = 0. Достигнуто λ = 115.8836. Исходная строка сочетания: Config!H71:V71."
           }
         ],
         "22": [
