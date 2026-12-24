@@ -829,6 +829,7 @@
         "62": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "25": "CoupledASDComposite25Transfer20261224.zip/Cold/Composite25/NativeRun.json",
+        "40": "CoupledASDComposite40Cold20261224.zip/Cold/FullNative/NativeRun.json",
         "51": "CoupledASDComposite51AndSteelExit20261224.zip/Cold/Composite51/NativeRun.json",
         "26": "CoupledASDNativeSteelCrossCold20261224.zip/Cold/Composite26Affine/NativeRun.json",
         "22": "CoupledStandardReboundStepLength20261218.zip/Excel/CompositeFull22/InputToResults.json"
@@ -864,13 +865,6 @@
             },
             "supported_by": "Cold/Composite24/OpenSeesReplay.json",
             "fields": 68
-          }
-        ],
-        "40": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 67.581037."
           }
         ],
         "52": [
