@@ -993,7 +993,7 @@
         "55": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
-        "57": "CoupledCircle57ColdMaterial20261224.zip/Normalized/NativeRun.json",
+        "57": "CoupledASDDepartureAblation20261224.zip/Circle57FullStepEarlyHandoff/Circle57FullStepEarlyHandoff20261224/full-57-1/NativeRun.json",
         "4": "CoupledCircleShortStepPort20261222.zip/ColdDiagnostic/My/CircleMyFullShortBeforeReserve241_20261222/full-04-1/NativeRun.json",
         "2": "CoupledCircleShortStepPort20261222.zip/Stock/Circle900/candidate/InputToResults.json",
         "49": "CoupledStandardBalancedPhase20261219.zip/Circle49BalancedPhaseIntegration20261219/Cases/full-49-1/InputToResults.json",
@@ -1098,6 +1098,42 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "NumFail",
             "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          },
+          {
+            "source": "CoupledASDDepartureAblation20261224.zip/Circle36FullStepEarlyHandoff/Circle36FullStepEarlyHandoff20261224/full-36-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 99.161445. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.704023735784173,
+              "hoop": 0.03497899200443311,
+              "longitudinal": 0.8279211663274395
+            },
+            "last_recorded_factor": 35.21963557798216,
+            "maximum_recorded_material": {
+              "concrete": 0.704023735784173,
+              "hoop": 0.03497899200443311,
+              "longitudinal": 0.8279211663274395
+            },
+            "supported_by": "Circle36FullStepEarlyHandoff/Circle36FullStepEarlyHandoff20261224/full-36-1/OpenSeesReplay.json",
+            "fields": 118
+          },
+          {
+            "source": "CoupledASDDepartureAblation20261224.zip/Circle36Normalized/Circle36RequestedCompressionNormalized20261224/full-36-1/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 99.207159. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.6766533393471105,
+              "hoop": 0.029907780725490083,
+              "longitudinal": 0.7168510326245904
+            },
+            "last_recorded_factor": 34.470454927048806,
+            "maximum_recorded_material": {
+              "concrete": 0.6766533393471105,
+              "hoop": 0.030498620944320726,
+              "longitudinal": 0.7168510326245904
+            },
+            "supported_by": "Circle36Normalized/Circle36RequestedCompressionNormalized20261224/full-36-1/OpenSeesReplay.json",
+            "fields": 118
           }
         ],
         "38": [
@@ -1391,7 +1427,7 @@
         "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
-        "57": "CoupledPointed57ColdMaterial20261224.zip/Cold/NativeRun.json",
+        "57": "CoupledASDDepartureAblation20261224.zip/Pointed57Normalized/Pointed57RequestedCompressionNormalized20261224/pointed57/NativeRun.json",
         "59": "CoupledStandardAdjointEnd20261218.zip/PointedWeightedColdB20261218/Cases/full-59-1/InputToResults.json",
         "55": "CoupledStandardBandCorrection20261218.zip/ASDBandSource20261218/Cases/full-55-1/InputToResults.json",
         "45": "CoupledStandardBandCorrection20261218.zip/PointedBandControl20261218/full-45-1/InputToResults.json"
