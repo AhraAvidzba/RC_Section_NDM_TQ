@@ -1345,6 +1345,25 @@
             },
             "supported_by": "Circle36Normalized/Circle36RequestedCompressionNormalized20261224/full-36-1/OpenSeesReplay.json",
             "fields": 118
+          },
+          {
+            "source": "CoupledASDCircle36CurvedCold20261224.zip/Summary.json",
+            "status": "TimeOut",
+            "variant": "curved_forecast_with_cold_start",
+            "fields": 73,
+            "shared_field_prefix": 45,
+            "peak_factor": 99.20715864214348,
+            "last_recorded_factor": 34.15355833342058,
+            "last_recorded_material": {
+              "concrete": 0.6547379623770769,
+              "hoop": 0.0255722931462498,
+              "longitudinal": 0.7198898128685228
+            },
+            "control": {
+              "status": "TimeOut",
+              "fields": 101,
+              "longitudinal_use": 0.6661744168351084
+            }
           }
         ],
         "38": [
