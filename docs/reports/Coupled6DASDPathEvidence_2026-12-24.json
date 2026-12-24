@@ -830,6 +830,7 @@
         "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "25": "CoupledASDComposite25Transfer20261224.zip/Cold/Composite25/NativeRun.json",
         "51": "CoupledASDComposite51AndSteelExit20261224.zip/Cold/Composite51/NativeRun.json",
+        "26": "CoupledASDNativeSteelCrossCold20261224.zip/Cold/Composite26Affine/NativeRun.json",
         "22": "CoupledStandardReboundStepLength20261218.zip/Excel/CompositeFull22/InputToResults.json"
       },
       "open": {
@@ -863,31 +864,6 @@
             },
             "supported_by": "Cold/Composite24/OpenSeesReplay.json",
             "fields": 68
-          }
-        ],
-        "26": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "NumFail",
-            "reason": "Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут."
-          },
-          {
-            "source": "CoupledASDPointed10SteelPlateau20261224.zip/Cold/Composite26/NativeRun.json",
-            "status": "TimeOut",
-            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 10.105076. Исходная строка сочетания: Config!H71:V71.",
-            "last_recorded_material": {
-              "concrete": 0.31891377246423697,
-              "hoop": 0.01912569927568814,
-              "longitudinal": 0.07999986121063418
-            },
-            "last_recorded_factor": 10.084440830988665,
-            "maximum_recorded_material": {
-              "concrete": 0.3189137724642387,
-              "hoop": 0.01912569927568814,
-              "longitudinal": 0.07999999798502123
-            },
-            "supported_by": "Cold/Composite26/OpenSeesReplay.json",
-            "fields": 53
           }
         ],
         "40": [
