@@ -1039,6 +1039,50 @@
             "last_recorded_factor": 30.09668873024666,
             "supported_by": "PositiveEntry/OpenSeesReplay.json",
             "fields": 120
+          },
+          {
+            "source": "CoupledASDComposite52FirstDeclineCurrent20261224.zip/ordinary_first/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с. Условие смены порядка поправок не сработало. Достигнуто λ = 30.322474.",
+            "last_recorded_material": {
+              "concrete": 0.8989469215220169,
+              "hoop": 0.15583377770791573,
+              "longitudinal": 0.4001517155450296
+            },
+            "last_recorded_factor": 30.322474284065933,
+            "supported_by": "Summary.json/checks/ordinary_first",
+            "fields": 88,
+            "common_cold_prefix": 87,
+            "recorded_material_reentry": {
+              "source": "CoupledASDComposite52CurrentMaterialReentry20261224.zip/Summary.json",
+              "from_saved_history": true,
+              "common_cold_prefix": 82,
+              "fields": 92,
+              "peak_factor": 30.94673422602162,
+              "terminal_factor": 30.702451506834603,
+              "concrete_use": 0.9977461902073411,
+              "terminal_uncertainty_relative": 0.04660311255266847,
+              "material_confirmed_on_recorded_branch": false,
+              "cold_confirmed": false,
+              "refined_end": {
+                "source": "CoupledASDComposite52CurrentEndChecked20261224.zip/Summary.json",
+                "terminal_factor": 30.714615531648366,
+                "concrete_use": 0.9999440129076776,
+                "peak_uncertainty_relative": 0.01769028648166826,
+                "terminal_uncertainty_relative_in_refinement": 0.019631306122151467,
+                "terminal_uncertainty_relative_in_repeat": 0.020037912819836603,
+                "cold_confirmed": false,
+                "fixed_field_repeat": {
+                  "source": "CoupledASDComposite52EndThresholdRepeat20261224.zip/Summary.json",
+                  "terminal_factor": 30.71641079607827,
+                  "concrete_use": 0.9999440129065036,
+                  "terminal_uncertainty_relative": 0.01960834755035132,
+                  "peak_uncertainty_relative": 0.01769028648166826,
+                  "peak_and_material_confirmed_on_recorded_branch": true,
+                  "cold_confirmed": false
+                }
+              }
+            }
           }
         ]
       }
