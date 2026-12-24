@@ -977,6 +977,19 @@
             "last_recorded_factor": 30.67877049732387,
             "supported_by": "FullSeed/OpenSeesReplay.json",
             "fields": 100
+          },
+          {
+            "source": "CoupledASDColdMaterialTail20261224.zip/OrdinaryAfterPeakFull/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика. Достигнуто λ = 30.416990. На полях 107–140 сжатие осталось на 83.739 % предельного.",
+            "last_recorded_material": {
+              "concrete": 0.8373930410107431,
+              "hoop": 0.14154853147326488,
+              "longitudinal": 0.3403382200977671
+            },
+            "last_recorded_factor": 30.03457114812836,
+            "supported_by": "OrdinaryAfterPeakFull/OpenSeesReplay.json",
+            "fields": 140
           }
         ]
       }
