@@ -1003,6 +1003,29 @@
             "last_recorded_factor": 30.100025556737645,
             "supported_by": "Cold/OpenSeesReplay.json",
             "fields": 116
+          },
+          {
+            "source": "CoupledASDComposite52AffineRecovery20261224.zip/ReboundOrder/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика. Перестановка проб сохранила первые 116 полей и ускорила переход 54–55. Сжатие в конце осталось около 85.4 % предельного.",
+            "last_recorded_material": {
+              "concrete": 0.8539482252397333,
+              "hoop": 0.1444564882073411,
+              "longitudinal": 0.34473679585432904
+            },
+            "last_recorded_factor": 30.098999360889955,
+            "supported_by": "ReboundOrder/OpenSeesReplay.json",
+            "fields": 127,
+            "recorded_extension": {
+              "source": "CoupledASDComposite52AffineRecovery20261224.zip/VBA/ASDComposite52TerminalAffineRecoveryVBAVerified20261224.zip/Verification.json",
+              "from_saved_history": true,
+              "common_cold_prefix": 100,
+              "fields": 145,
+              "material_confirmed": true,
+              "peak_factor": 31.373767871970333,
+              "terminal_factor": 29.9636938742279,
+              "concrete_use": 0.9999813603554406
+            }
           }
         ]
       }
