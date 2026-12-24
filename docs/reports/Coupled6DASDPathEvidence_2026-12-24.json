@@ -990,6 +990,19 @@
             "last_recorded_factor": 30.03457114812836,
             "supported_by": "OrdinaryAfterPeakFull/OpenSeesReplay.json",
             "fields": 140
+          },
+          {
+            "source": "CoupledASDComposite52SteelAndPeak20261224.zip/Cold/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика. Поправка по средней деформации продольного стержня продолжила холодную ветвь после поля 107. Достигнуто λ = 30.416990, материальный предел ещё не подтверждён.",
+            "last_recorded_material": {
+              "concrete": 0.8538636816926732,
+              "hoop": 0.14413982708360104,
+              "longitudinal": 0.3442416021250207
+            },
+            "last_recorded_factor": 30.100025556737645,
+            "supported_by": "Cold/OpenSeesReplay.json",
+            "fields": 116
           }
         ]
       }
