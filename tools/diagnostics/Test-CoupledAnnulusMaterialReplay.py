@@ -50,10 +50,16 @@ def verify_material(archive, recorded):
 
 def check_material(law, coordinates):
     """Читает пределы из OpenSees, используя плотную модель только для поиска ведущей точки."""
-    trial = law.witness.evaluate(law.basis @ coordinates)[-1]
-    leader = int(np.argmax(trial[:, 1]))
+    trial = law.witness.evaluate(law.basis @ coordinates)
+    return check_material_trial(law, trial)
+
+
+def check_material_trial(law, trial):
+    """Сверяет определяющую точку с материалом OpenSees в том же состоянии."""
+    measures = trial[-1]
+    leader = int(np.argmax(measures[:, 1]))
     native = float(law.witness.native_measures(leader)[1])
-    if abs(native - trial[leader, 1]) > 1.e-10:
+    if abs(native - measures[leader, 1]) > 1.e-10:
         # При расхождении вспомогательного прогноза проверяем все уже рассчитанные точки OpenSees.
         return law.material.criteria()
     return dict(concrete=native / law.witness.limit, **law.material.steel_criteria())
@@ -136,7 +142,8 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, 
             else:
                 assert any(seed[:len(anchor)] == anchor for anchor in anchors)
             assert fields[:len(seed)] == seed
-        law = witness['Equilibrium'](section, material, limit, direction)
+        # Повтор заданных тензоров читает напряжения и историю, без численной касательной.
+        law = witness['Equilibrium'](section, material, limit, direction, numerical_tangent=False)
         law.witness = witness['CompressionWitness'](witness['OPS'], section, material, limit)
         checks = []
         previous = previous_step = None
@@ -145,7 +152,8 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, 
                 field = np.array(values)
                 coordinates = law.coordinates(field)
                 target = fraction * offset + factor * direction
-                stress = law.material.response(section.b @ field)
+                strains = section.b @ field
+                stress = law.material.response(strains)
                 # Сверяем реакции из полного поля VBA. Подстановка новых реакций из МНК меняет максимум строк.
                 weak = section.g @ field - section.l @ target + np.einsum('pcd,pc->d', section.w, stress[1])
                 station_gradient = (stress[2] - stress[0]) / (2. * witness['HALF_STATION'])
@@ -156,7 +164,9 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, 
                 force_ratio = float(np.max(np.abs((forces - target) / section.scale))) / tolerance
                 ratio = max(weak_ratio, force_ratio)
                 assert 0. <= ratio <= 1., (name, index, ratio)
-                measures = check_material(law, coordinates)
+                concrete_strains = strains[:, :section.nc].reshape(-1, 6)
+                trial = law.witness.model.evaluate_strain(concrete_strains)
+                measures = check_material_trial(law, trial)
                 assert 0. <= max(measures.values()) <= 1., (name, index, measures)
                 item = dict(index=index, factor=factor, ratio=ratio, weak_ratio=weak_ratio,
                             force_ratio=force_ratio, material=measures)
@@ -172,7 +182,9 @@ def replay_branches(archive, *, cold_start=False, isolated=False, masked=False, 
                             item['cosine'] = float(previous_step @ law.metric @ step) / norm
                     previous_step = step
                 previous = coordinates
-                law.commit(coordinates)
+                # В историю OpenSees передаём те же тензоры, по которым проверили равновесие.
+                law.material.response(strains, accept=True)
+                law.witness.commit(trial)
                 checks.append(item)
         finally:
             witness['OPS'].wipe()
