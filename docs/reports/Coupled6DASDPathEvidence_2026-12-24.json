@@ -993,6 +993,7 @@
         "55": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "63": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "10": "CoupledASDCircle10FullFieldTransfer20261224.zip/Cold/Circle10/NativeRun.json",
         "57": "CoupledASDDepartureAblation20261224.zip/Circle57FullStepEarlyHandoff/Circle57FullStepEarlyHandoff20261224/full-57-1/NativeRun.json",
         "4": "CoupledCircleShortStepPort20261222.zip/ColdDiagnostic/My/CircleMyFullShortBeforeReserve241_20261222/full-04-1/NativeRun.json",
         "2": "CoupledCircleShortStepPort20261222.zip/Stock/Circle900/candidate/InputToResults.json",
@@ -1000,13 +1001,6 @@
         "59": "CoupledStandardBalancedPhase20261219.zip/Circle49BalancedPhaseIntegration20261219/Cases/full-59-1/InputToResults.json"
       },
       "open": {
-        "10": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "NumFail",
-            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
-          }
-        ],
         "16": [
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
@@ -1502,6 +1496,27 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "NumFail",
             "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          },
+          {
+            "source": "CoupledASDCircle10FullFieldTransfer20261224.zip/Cold/Pointed20/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 109.204335. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.07800287423396002,
+              "hoop": 0.004993558060601234,
+              "longitudinal": 0.00592061720225798
+            },
+            "last_recorded_factor": 109.20433499282663,
+            "maximum_recorded_material": {
+              "concrete": 0.07800287423396002,
+              "hoop": 0.004993558060601234,
+              "longitudinal": 0.00592061720225798
+            },
+            "supported_by": "Cold/Pointed20/OpenSeesReplay.json",
+            "fields": 40,
+            "window_max": 0.0817326206016888,
+            "window_final": 0.0817326206016888,
+            "window_trace": "Cold/Pointed20/TestWindowPhase.csv"
           }
         ],
         "22": [
