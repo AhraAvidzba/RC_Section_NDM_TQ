@@ -951,6 +951,32 @@
               "terminal_factor": 32.02112704605204,
               "concrete_use": 0.9945261916700026
             }
+          },
+          {
+            "source": "CoupledASDColdDirectionalWindow20261224.zip/Directional/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви. Достигнуто λ = 30.416990, материальный предел ещё не подтверждён.",
+            "last_recorded_material": {
+              "concrete": 0.79536308972922,
+              "hoop": 0.1292347304208643,
+              "longitudinal": 0.3195320097785274
+            },
+            "last_recorded_factor": 30.109198847921057,
+            "supported_by": "Directional/OpenSeesReplay.json",
+            "fields": 100
+          },
+          {
+            "source": "CoupledASDColdDirectionalWindow20261224.zip/FullSeed/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с. Достигнуто λ = 30.678770 с прогнозом по полным уравнениям. Материальный предел ещё не подтверждён.",
+            "last_recorded_material": {
+              "concrete": 0.5889139584135478,
+              "hoop": 0.06918305781644465,
+              "longitudinal": 0.23188470771687902
+            },
+            "last_recorded_factor": 30.67877049732387,
+            "supported_by": "FullSeed/OpenSeesReplay.json",
+            "fields": 100
           }
         ]
       }
