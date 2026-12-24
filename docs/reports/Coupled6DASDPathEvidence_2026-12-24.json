@@ -1363,6 +1363,18 @@
               "status": "TimeOut",
               "fields": 101,
               "longitudinal_use": 0.6661744168351084
+            },
+            "recorded_early_steel_extension": {
+              "source": "CoupledASDCircle36EarlySteelPhaseFloor20261224.zip/Summary.json",
+              "from_saved_history": true,
+              "common_cold_prefix": 69,
+              "fields": 95,
+              "peak_factor": 99.20715864214348,
+              "terminal_factor": 32.666691993358015,
+              "longitudinal_use": 0.7880061264792345,
+              "optimized_local_uncertainty_relative": 0.008611224522003807,
+              "material_confirmed_on_recorded_branch": false,
+              "cold_confirmed": false
             }
           },
           {
