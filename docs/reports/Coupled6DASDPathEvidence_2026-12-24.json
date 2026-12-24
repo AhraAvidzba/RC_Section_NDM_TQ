@@ -1079,10 +1079,33 @@
                   "terminal_uncertainty_relative": 0.01960834755035132,
                   "peak_uncertainty_relative": 0.01769028648166826,
                   "peak_and_material_confirmed_on_recorded_branch": true,
+                  "vba_recorded_replay": {
+                    "source": "CoupledASDComposite52WarmContinuation20261224.zip/Summary.json/final_recorded",
+                    "fields": 92,
+                    "all_equilibria_replayed": true,
+                    "terminal_uncertainty_relative": 0.021398780289127183,
+                    "minimum_chord_peak_uncertainty_relative": 0.04200119116797312,
+                    "vba_limit_confirmed": false
+                  },
                   "cold_confirmed": false
                 }
               }
             }
+          },
+          {
+            "source": "CoupledASDComposite52WarmContinuation20261224.zip/Summary.json",
+            "status": "TimeOut",
+            "from_saved_history": true,
+            "common_cold_prefix": 82,
+            "budget_seconds": 45.5703125,
+            "last_secant_fields": 104,
+            "last_secant_peak_factor": 30.38956489509376,
+            "last_secant_concrete_use": 0.903671992326219,
+            "extended_secant_fields": 91,
+            "extended_secant_peak_factor": 30.350277774122215,
+            "extended_secant_concrete_use": 0.900362533585477,
+            "all_equilibria_replayed": true,
+            "cold_confirmed": false
           }
         ]
       }
