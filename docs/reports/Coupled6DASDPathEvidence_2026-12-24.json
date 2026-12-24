@@ -1374,7 +1374,19 @@
               "longitudinal_use": 0.7880061264792345,
               "optimized_local_uncertainty_relative": 0.008611224522003807,
               "material_confirmed_on_recorded_branch": false,
-              "cold_confirmed": false
+              "cold_confirmed": false,
+              "subsequent_phase_comparison": {
+                "source": "CoupledASDCircle36SharedPreviewContinuation20261224.zip/SharedPreview/Summary.json",
+                "from_saved_history": true,
+                "anchor_fields": 95,
+                "fields": 114,
+                "peak_factor": 99.20715864214348,
+                "terminal_factor": 31.530610861248714,
+                "longitudinal_use": 0.7869452003385954,
+                "best_local_uncertainty_relative": 0.03565040382902919,
+                "median_local_uncertainty_relative": 0.13156571861459673,
+                "material_confirmed_on_recorded_branch": false
+              }
             }
           },
           {
