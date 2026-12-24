@@ -941,7 +941,16 @@
               "longitudinal": 0.14677346490041787
             },
             "supported_by": "Cold/OpenSeesReplay.json",
-            "fields": 76
+            "fields": 76,
+            "recorded_extension": {
+              "source": "CoupledASDComposite52DirectionalGeometry20261224.zip/VBA/ASDComposite52Geometry140VBAVerified20261224.zip/Verification.json",
+              "from_saved_history": true,
+              "fields": 141,
+              "material_confirmed": true,
+              "peak_factor": 32.152445632054864,
+              "terminal_factor": 32.02112704605204,
+              "concrete_use": 0.9945261916700026
+            }
           }
         ]
       }
