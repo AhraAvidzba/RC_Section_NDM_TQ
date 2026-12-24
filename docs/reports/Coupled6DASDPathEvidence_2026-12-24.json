@@ -1078,7 +1078,14 @@
                   "concrete_use": 0.9999440129065036,
                   "terminal_uncertainty_relative": 0.01960834755035132,
                   "peak_uncertainty_relative": 0.01769028648166826,
-                  "peak_and_material_confirmed_on_recorded_branch": true,
+                  "peak_and_material_confirmed_on_recorded_branch": false,
+                  "terminal_uncertainty_repeat": {
+                    "source": "CoupledASDComposite52TerminalTangent20261224.zip/Summary.json",
+                    "external_relative": 0.020417174244415012,
+                    "native_with_resultants_relative": 0.020402618931219828,
+                    "original_below_tolerance_not_reproduced": true,
+                    "material_confirmed_on_recorded_branch": false
+                  },
                   "vba_recorded_replay": {
                     "source": "CoupledASDComposite52WarmContinuation20261224.zip/Summary.json/final_recorded",
                     "fields": 92,
