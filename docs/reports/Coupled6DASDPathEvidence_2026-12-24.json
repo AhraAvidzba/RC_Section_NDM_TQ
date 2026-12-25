@@ -839,6 +839,25 @@
       "open": {
         "24": [
           {
+            "source": "CoupledASDComposite24AdaptiveTrustSpectralVerified20261225.zip/Composite24AdaptiveTrustSpectral20261225/composite24/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 61.564998. Исходная строка сочетания: Config!H71:V71.",
+            "last_recorded_material": {
+              "concrete": 0.8391780825208196,
+              "hoop": 0.24856900389198236,
+              "longitudinal": 0.48512113055188244
+            },
+            "last_recorded_factor": 61.564998129344666,
+            "maximum_recorded_material": {
+              "concrete": 0.8391780825208388,
+              "longitudinal": 0.48512113055188244,
+              "hoop": 0.24856900389198236
+            },
+            "supported_by": "Composite24AdaptiveTrustSpectral20261225/composite24/OpenSeesReplay.json",
+            "fields": 86,
+            "common_prefix": 86
+          },
+          {
             "source": "CoupledASDComposite24ColdNativeSpectralVerified20261225.zip/Composite24IndependentSteelColdResetLearningNativeDirectionalSpectral20261225/composite24/NativeRun.json",
             "status": "TimeOut",
             "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 58.550323. Исходная строка сочетания: Config!H71:V71.",
