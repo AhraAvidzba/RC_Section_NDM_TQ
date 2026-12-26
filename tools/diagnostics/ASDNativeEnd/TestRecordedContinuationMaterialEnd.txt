@@ -1,0 +1,15 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Записывает факт материального завершения независимо от результата проверки пика.
+Private Sub TestWriteRecordedMaterialEnd(ByVal branch As CCoupledFieldContinuation, ByVal budget As CCoupledWallBudget)
+    Dim kind As ECoupledPhysicalLimitKind, point As Long, station As Long
+    Dim use As Double, errorBound As Double, critical As Double, limit As Double, materialEnd As Boolean
+    materialEnd = branch.ReadMaterialEnd(kind, point, station, use, errorBound, critical, limit)
+    Dim channel As Integer: channel = FreeFile
+    Open ThisWorkbook.Path & "\TestFollowedWorksheetMaterialEnd.tsv" For Output As #channel
+    Print #channel, "material_end" & vbTab & "kind" & vbTab & "point" & vbTab & "station" & vbTab & _
+        "use" & vbTab & "error" & vbTab & "measure" & vbTab & "strain_limit" & vbTab & "seconds"
+    Print #channel, CStr(Abs(CInt(materialEnd))) & vbTab & CStr(kind) & vbTab & CStr(point) & vbTab & CStr(station) & vbTab & _
+        TestReplayNumber(use) & vbTab & TestReplayNumber(errorBound) & vbTab & TestReplayNumber(critical) & vbTab & _
+        TestReplayNumber(limit) & vbTab & TestReplayNumber(budget.ElapsedSeconds)
+    Close #channel
+End Sub

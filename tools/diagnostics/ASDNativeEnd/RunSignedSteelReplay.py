@@ -25,7 +25,7 @@ OPTIONS = ('-ConfigureWorksheetPath', '-UseCurrentSolverSources', '-UseCurrentCo
            '-PhaseDirection', 'WindowThenLast', '-InitialPhasePermille', '.05', '-MaximumPhasePermille', '.25')
 
 
-def patch_driver(path):
+def patch_driver(path, continuation=False):
     """Переносит в зафиксированный план только подключение новой диагностической проверки."""
     text = path.read_text(encoding='utf-8-sig')
     current = (HERE/'Run-HollowExactGroupBranches.ps1').read_text(encoding='utf-8-sig')
@@ -42,15 +42,42 @@ def patch_driver(path):
                           (passport_marker, passport_marker+'\n'+guards[0])):
         assert text.count(before) == 1, before
         text = text.replace(before, after)
+    if continuation:
+        flag = '    [switch]$FollowRecordedWorksheet,'
+        start = "    if ($FollowRecordedWorksheet) {\n        $site = '    branch.Initialize solver, firstPath, INITIAL_STEPS"
+        end = '\n    if ($ExportWorksheetMaterialReplay) {'
+        first = current.index(start)
+        replacement = current[first:current.index(end, first)]
+        old_first = text.index(start)
+        text = text[:old_first] + replacement + text[text.index(end, old_first):]
+        text = text.replace(flag, flag+'\n    [switch]$UseSignedSteelInRecordedContinuation,')
+        saved = "        $passport['FollowRecordedWorksheet'] = [bool]$FollowRecordedWorksheet"
+        text = text.replace(saved, saved+"\n        $passport['UseSignedSteelInRecordedContinuation'] = [bool]$UseSignedSteelInRecordedContinuation")
     path.write_text(text, encoding='utf-8', newline='\n')
 
 
-def build_plan(source, destination):
+def replace_procedures(body, current, names):
+    """Копирует ровно указанные процедуры без изменения соседних диагностических методов."""
+    for name in names:
+        expression = rf'(?ms)^(?:Friend|Private) Function {name}\(.*?^End Function(?=\n|\Z)'
+        new, = re.findall(expression, current)
+        previous = re.findall(expression, body)
+        if previous:
+            old, = previous
+            body = body.replace(old, new)
+        else:
+            body += '\n\n'+new+'\n'
+    return body
+
+
+def build_plan(source, destination, continuation=False):
     """Воспроизводит прежнюю схему подготовки и добавляет только метод оценки и его вызов."""
     copytree(source, destination)
     native = destination/'tools/diagnostics/ASDNativeEnd'
-    patch_driver(native/'Run-HollowExactGroupBranches.ps1')
+    patch_driver(native/'Run-HollowExactGroupBranches.ps1', continuation)
     copy2(HERE/'TestRecordedSignedSteelProof.txt', native/'TestRecordedSignedSteelProof.txt')
+    if continuation:
+        copy2(HERE/'TestRecordedContinuationMaterialEnd.txt', native/'TestRecordedContinuationMaterialEnd.txt')
     proof_helper = native/'TestRecordedMaterialProof.txt'
     text = proof_helper.read_text(encoding='utf-8-sig')
     assert text.count('value <= oldValue') == 1 and text.count('/ (value - oldValue)') == 1
@@ -63,15 +90,30 @@ def build_plan(source, destination):
     for location in ('src/CCoupledNewtonSolver.cls', 'src/Solver/CCoupledNewtonSolver.cls'):
         diagnostic = destination/location
         body = diagnostic.read_text(encoding='utf-8-sig')
-        for name in ('TrySignedSteelTerminalBound', 'TrySignedEstimate', 'TrialLambdaUncertaintyCore', 'TryEstimateFromTrialEquations'):
-            expression = rf'(?ms)^(?:Friend|Private) Function {name}\(.*?^End Function(?=\n|\Z)'
-            new, = re.findall(expression, current)
-            previous = re.findall(expression, body)
-            if previous:
-                old, = previous
-                body = body.replace(old, new)
-            else:
-                body += '\n\n'+new+'\n'
+        body = replace_procedures(body, current, ('TrySignedSteelTerminalBound', 'TrySignedEstimate',
+                                                   'TrialLambdaUncertaintyCore', 'TryEstimateFromTrialEquations'))
+        diagnostic.write_text(body, encoding='utf-8', newline='\n')
+    if continuation:
+        current = (solver/'CCoupledFieldContinuation.cls').read_text(encoding='utf-8-sig')
+        # CoreWindowContinuation берёт регулятор из src/Solver и добавляет запись ветви.
+        diagnostic = destination/'src/Solver/CCoupledFieldContinuation.cls'
+        body = diagnostic.read_text(encoding='utf-8-sig')
+        member = 'Private mMaterialEnd As Boolean, mEndKind As ECoupledPhysicalLimitKind, mEndPoint As Long, mEndSide As Long'
+        signature = 'Optional ByVal allowPhaseWindow As Boolean = False)'
+        initialize = '    mUsePhaseWindow = allowPhaseWindow'
+        uncertainty = 'mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True)'
+        estimate = 'mSolver.TrialLambdaUncertainty(mAbsolute, 0#, estimate, componentwise:=True)'
+        changes = ((member, member+'\nPrivate mUseSignedSteelTerminal As Boolean'),
+                   (signature, 'Optional ByVal allowPhaseWindow As Boolean = False, _\n        Optional ByVal useSignedSteelTerminal As Boolean = False)'),
+                   (initialize, initialize+'\n    mUseSignedSteelTerminal = useSignedSteelTerminal'),
+                   (uncertainty, 'EstimateMaterialUncertainty(material, mUncertainty)'),
+                   (estimate, 'EstimateMaterialUncertainty(material, estimate)'),
+                   ('mSolver.TrialMeasuredLambdaUncertainty(measured)',
+                    'EstimateMaterialUncertainty(material, measured, useMeasuredResidual:=True)'))
+        for (old, new), expected in zip(changes, (1, 1, 1, 3, 2, 1), strict=True):
+            assert body.count(old) == expected, old
+            body = body.replace(old, new)
+        body = replace_procedures(body, current, ('EstimateMaterialUncertainty', 'TryMaterialRemainder'))
         diagnostic.write_text(body, encoding='utf-8', newline='\n')
 
 

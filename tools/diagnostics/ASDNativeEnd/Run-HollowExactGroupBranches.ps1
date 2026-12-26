@@ -21,6 +21,7 @@ param(
     [switch]$RetargetWithinMaterialBand,
     [ValidatePattern('^\d+(,\d+)*$')][string]$MeasureRecordedDropPhasesAt,
     [switch]$FollowRecordedWorksheet,
+    [switch]$UseSignedSteelInRecordedContinuation,
     [switch]$ConditionedEnvelopeWindow,
     [switch]$ColdConditionedEnvelopeWindow,
     [switch]$ReopenConditionedEnvelopeWindow,
@@ -233,6 +234,9 @@ if ($MeasureRecordedDropPhasesAt) {
 if ($FollowRecordedWorksheet -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksheetStepAfter -ne 0 -or
         $CompareWorksheetPhaseDirections -or !$KeepStockPostTargetOrder)) {
     throw 'Продолжение с опоры требует сохранённой истории и действующих исходников решателя.'
+}
+if ($UseSignedSteelInRecordedContinuation -and (!$FollowRecordedWorksheet -or !$UseCurrentSolverSources)) {
+    throw 'Знаковая оценка в ветви требует продолжения записанной истории и исходников решателя.'
 }
 if ($FollowWorksheetWindowReserve -and !$FollowRecordedWorksheet) { throw 'Резерв окна проверяется от общей сохранённой опоры.' }
 if ($ConditionedEnvelopeWindow -and !$FollowRecordedWorksheet) { throw 'Энергетическая фаза проверяется от сохранённой опоры.' }
@@ -1744,9 +1748,19 @@ if ($ReplayWorksheetFieldsPath) {
     Dim testPeak As New CCoupledFieldPeakSearch
     testPeak.Initialize Me, spec, path, mCapacityPolicy, mCapacityBudget, maxIterations
     TestWriteRecordedContinuation testContinuation, testPeak
+    TestWriteRecordedMaterialEnd testContinuation, mCapacityBudget
     capacity.InitializeSkipped "Диагностическое продолжение сохранённой истории завершено.", loadPath
     Exit Function
 '@
+        $helper += "`n" + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedContinuationMaterialEnd.txt') -Raw -Encoding UTF8)
+        if ($UseSignedSteelInRecordedContinuation) {
+            $initialization = 'maxIterations, tryOrdinaryCorrection:=True, allowPhaseWindow:=Not mAutomaticIntegration'
+            if ([regex]::Matches($replay, [regex]::Escape($initialization)).Count -ne 1 -or
+                !$codes['CCoupledFieldContinuation'].Contains('Optional ByVal useSignedSteelTerminal As Boolean')) {
+                throw 'В выбранных исходниках отсутствует знаковый режим продолжения.'
+            }
+            $replay = $replay.Replace($initialization, $initialization + ', useSignedSteelTerminal:=True')
+        }
         if ($FollowWorksheetWindowReserve) {
             $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-RecordedWindowReserve.ps1') `
                 -Source $codes['CCoupledFieldContinuation'] -Span $RecordedReserveSpan `
@@ -2144,6 +2158,7 @@ try {
             $passport['MeasureRecordedDropPhasesAt'] = $dropPhaseIndices
         }
         $passport['FollowRecordedWorksheet'] = [bool]$FollowRecordedWorksheet
+        $passport['UseSignedSteelInRecordedContinuation'] = [bool]$UseSignedSteelInRecordedContinuation
         if ($ConditionedEnvelopeWindow) { $passport['ConditionedEnvelopeWindow'] = $true }
         if ($RankEnvelopeWindowSeeds) { $passport['RankEnvelopeWindowSeeds'] = $true }
         if ($ConditionedEnvelopeSeedAuditPath) {
@@ -2155,7 +2170,7 @@ try {
         $passport['FollowWorksheetWindowReserve'] = [bool]$FollowWorksheetWindowReserve
         $passport['RecordedReserveSpan'] = $(if ($FollowWorksheetWindowReserve) { $RecordedReserveSpan } else { $null })
         if ($FollowRecordedWorksheet) {
-            foreach ($name in 'TestFollowedWorksheetBranch.bin','TestFollowedWorksheetSummary.tsv') {
+            foreach ($name in 'TestFollowedWorksheetBranch.bin','TestFollowedWorksheetSummary.tsv','TestFollowedWorksheetMaterialEnd.tsv') {
                 if (!(Test-Path -LiteralPath (Join-Path $case $name) -PathType Leaf)) {
                     throw "Не завершено сохранение продолжения $name."
                 }

@@ -71,6 +71,7 @@ Private mPhaseAfterCompression As Boolean, mPostTurnPhaseWidth As Double
 Private mCompressionAdvances As Long
 Private mVariableStart As Long
 Private mMaterialEnd As Boolean, mEndKind As ECoupledPhysicalLimitKind, mEndPoint As Long, mEndSide As Long
+Private mUseSignedSteelTerminal As Boolean
 Private mRectangularAttempts As Long, mRectangularAccepted As Long
 Private mEndUse As Double, mEndFactor As Double, mUncertainty As Double, mRemainder As Double
 Private mEndMeasure As Double, mEndPhysicalLimit As Double
@@ -121,7 +122,8 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
         ByVal policy As CCoupledSearchAccuracy, ByVal budget As CCoupledWallBudget, ByVal maximum As Double, _
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal iterations As Long, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, Optional ByVal tryOrdinaryCorrection As Boolean = False, _
-        Optional ByVal stepErrorShare As Double = 0#, Optional ByVal allowPhaseWindow As Boolean = False)
+        Optional ByVal stepErrorShare As Double = 0#, Optional ByVal allowPhaseWindow As Boolean = False, _
+        Optional ByVal useSignedSteelTerminal As Boolean = False)
     If mReady Then InvalidInput "Регулятор продолжения уже подготовлен."
     If solver Is Nothing Or path Is Nothing Or policy Is Nothing Or budget Is Nothing Then _
         InvalidInput "Для продолжения нужны решатель, путь, точность и общий бюджет времени."
@@ -135,6 +137,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
         InvalidInput "Доля численного допуска шага должна быть от нуля до единицы."
     mStepErrorShare = stepErrorShare ' Ноль сохраняет прежний полный поиск; положительная доля ограничивает прогноз при уточнении всего пути.
     mUsePhaseWindow = allowPhaseWindow
+    mUseSignedSteelTerminal = useSignedSteelTerminal
     mTryOrdinary = tryOrdinaryCorrection
     mPredictionHistoryFallbacks = 0
     mSecantTrials = 0: mSecantSolved = 0
@@ -1241,7 +1244,7 @@ InspectSolvedTrial:
                     If Not material Is Nothing Then
                         If kind = material.Kind And point = material.Point And side = material.Side Then
                             If TryMaterialRemainder(material, field, found, factor, mRemainder) Then
-                                uncertaintyReady = mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True)
+                                uncertaintyReady = EstimateMaterialUncertainty(material, mUncertainty)
                                 If uncertaintyReady Then endVerified = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(found, found))
                                 If uncertaintyReady And Not endVerified And mPolicy.IsMaterialStrainLocalized(materialUse) Then
                                     If Not RefineMaterialEquilibrium(material, phase, desiredCoordinate, factor, moved, field, found, use, endVerified) Then GoTo RejectTrial
@@ -2058,7 +2061,7 @@ Private Sub InvalidInput(ByVal reason As String)
     Err.Raise 5, "CCoupledFieldContinuation", reason
 End Sub
 
-' Оценивает остаток нагрузки по текущей мере одного ограничения в двух полях одной принятой истории.
+' Проверяет приближение к ограничению. В знаковой оценке запас деформации включён в систему границ.
 Private Function TryMaterialRemainder(ByVal material As CCoupledFieldMaterialControl, ByRef field() As Double, _
         ByVal factor As Double, ByVal priorFactor As Double, ByRef remainder As Double) As Boolean
     Dim value As Double, prior As Double, acceptedField() As Double
@@ -2067,8 +2070,22 @@ Private Function TryMaterialRemainder(ByVal material As CCoupledFieldMaterialCon
     mSolver.CopyAccepted acceptedField
     prior = material.ValueAt(acceptedField) / material.LimitValue ' Текущая мера может быть ниже накопленного максимума при разгрузке этой точки.
     If value <= prior Then Exit Function
-    remainder = (1# - value) * Abs(factor - priorFactor) / (value - prior)
+    remainder = 0#
+    If Not (mUseSignedSteelTerminal And material.Kind = cplSteel) Then _
+        remainder = (1# - value) * Abs(factor - priorFactor) / (value - prior)
     TryMaterialRemainder = True
+End Function
+
+' Считает единую оценку для проверки и уточнения стальной точки в выбранном режиме продолжения.
+Private Function EstimateMaterialUncertainty(ByVal material As CCoupledFieldMaterialControl, ByRef estimate As Double, _
+        Optional ByVal useMeasuredResidual As Boolean = False) As Boolean
+    If mUseSignedSteelTerminal And material.Kind = cplSteel Then
+        EstimateMaterialUncertainty = mSolver.TrySignedSteelTerminalBound(mAbsolute, material, estimate)
+    ElseIf useMeasuredResidual Then
+        EstimateMaterialUncertainty = mSolver.TrialMeasuredLambdaUncertainty(estimate)
+    Else
+        EstimateMaterialUncertainty = mSolver.TrialLambdaUncertainty(mAbsolute, 0#, estimate, componentwise:=True)
+    End If
 End Function
 
 ' Уточняет ту же материальную цель без принятия промежуточного состояния.
@@ -2111,7 +2128,7 @@ Private Function RefineMaterialEquilibrium(ByVal material As CCoupledFieldMateri
         utilization = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
         If utilization > 1# Or kind <> material.Kind Or point <> material.Point Or side <> material.Side Then GoTo NextCorrection
         If Not TryMaterialRemainder(material, trial, revised, priorFactor, remainder) Then GoTo NextCorrection
-        If Not mSolver.TrialMeasuredLambdaUncertainty(measured) Then GoTo NextCorrection
+        If Not EstimateMaterialUncertainty(material, measured, useMeasuredResidual:=True) Then GoTo NextCorrection
         If measured + remainder > mPolicy.MaterialTolerance(revised, revised) Then GoTo NextCorrection
         mInitialMaterialError = mUncertainty + mRemainder
         mCorrectionResidual = mAbsolute * mSolver.CandidateEquilibriumUse(mAbsolute, 0#)
@@ -2173,7 +2190,7 @@ Private Function TryRefineMaterialEvent(ByVal material As CCoupledFieldMaterialC
         If kind <> material.Kind Or point <> material.Point Or side <> material.Side Then GoTo NextFraction
         If Not TryMaterialRemainder(material, verified, candidate, priorFactor, remaining) Then GoTo NextFraction
         admissible = True
-        If Not mSolver.TrialLambdaUncertainty(mAbsolute, 0#, estimate, componentwise:=True) Then GoTo NextFraction
+        If Not EstimateMaterialUncertainty(material, estimate) Then GoTo NextFraction
         If estimate + remaining > mPolicy.MaterialTolerance(candidate, candidate) Then GoTo NextFraction
         mInitialMaterialError = mUncertainty + mRemainder
         mCorrectionResidual = mAbsolute * mSolver.CandidateEquilibriumUse(mAbsolute, 0#)
@@ -2298,7 +2315,7 @@ Private Function MeasureMaterialStep(ByVal material As CCoupledFieldMaterialCont
     use = mSolver.GoverningMaterialUse(False, site, kind, criticalStation:=station)
     If site <> material.Point Or station <> material.Side Or kind <> material.Kind Or use > 1# Then Exit Function
     If Not TryMaterialRemainder(material, trial, factor, prior, remaining) Then Exit Function
-    MeasureMaterialStep = mSolver.TrialLambdaUncertainty(mAbsolute, 0#, estimate, componentwise:=True)
+    MeasureMaterialStep = EstimateMaterialUncertainty(material, estimate)
 End Function
 
 ' Уточняет пробное равновесие в предельной полосе, когда обычная поправка не прошла проверку точности.
@@ -2366,7 +2383,7 @@ Private Function TryCandidateMaterialEvent(ByRef field() As Double, ByRef factor
             Dim identical As Boolean: identical = True
             For i = 1 To UBound(field): identical = identical And (checked(i) = field(i)): Next i
             If identical Then
-                If mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True) Then
+                If EstimateMaterialUncertainty(material, mUncertainty) Then
                     mRemainder = remainder
                     TryCandidateMaterialEvent = (mUncertainty + mRemainder <= mPolicy.MaterialTolerance(factor, factor))
                     If Not TryCandidateMaterialEvent Then
