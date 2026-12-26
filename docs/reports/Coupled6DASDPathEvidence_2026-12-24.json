@@ -970,6 +970,16 @@
               "allowed_uncertainty": 0.02,
               "accepted": false,
               "field_unchanged": true
+            },
+            "common_fork_phase": {
+              "source": "CoupledASDComposite24CommonForkPhase20261227.zip/Summary.json",
+              "unchanged_prefix": 39,
+              "retracted_one_step_factors": [36.29617544580008, 36.281824881435604],
+              "retracted_one_step_equilibrium_utilizations": [0.03646831346447799, 0.040158152919259865],
+              "one_step_field_separation_in_phase_widths": 0.442707674889672,
+              "two_step_factors": [36.30211937738159, 36.295228093910126],
+              "two_step_equilibrium_utilizations": [0.04195384808551536, 0.06021257327666009],
+              "checked_by_opensees": true
             }
             }
           }
