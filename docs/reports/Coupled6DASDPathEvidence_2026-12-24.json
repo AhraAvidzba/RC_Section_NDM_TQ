@@ -980,6 +980,26 @@
               "two_step_factors": [36.30211937738159, 36.295228093910126],
               "two_step_equilibrium_utilizations": [0.04195384808551536, 0.06021257327666009],
               "checked_by_opensees": true
+            },
+            "matched_fork_continuation": {
+              "source": "CoupledASDComposite24MatchedForkContinuation20261227.zip/Summary.json",
+              "half_step_common_phase": 4,
+              "half_step_factors": [36.46739126414312, 36.46921334751454],
+              "full_step_refusal_equilibrium_utilization": 1.0547837697487603,
+              "same_origin_recovery": {
+                "unchanged_prefix": 42,
+                "verified_states": 44,
+                "factor": 36.442702089253956,
+                "equilibrium_utilization": 0.8277458536227293,
+                "checked_by_vba_and_opensees": true
+              },
+              "same_origin_cone_projection": {
+                "verified_states": 43,
+                "factor": 36.23749106304827,
+                "equilibrium_utilization": 0.9278954685685509,
+                "checked_by_opensees": true
+              },
+              "cold_confirmed": false
             }
             }
           }
