@@ -2564,6 +2564,26 @@
             "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-46/NativeRun.json",
             "status": "TimeOut",
             "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 39.892285. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus46FastKernels20261226.zip/Cold/Verification.json",
+            "status": "TimeOut",
+            "reason": "Первая ветвь дошла до λ = 0 за 177,70 с без достижения предельных деформаций. Достигнут максимум λ = 39,892285. Повтор израсходовал остаток общего срока. OpenSees подтвердил 104 состояния первой ветви и 45 состояний повтора.",
+            "last_recorded_material": {
+              "concrete": 0.09731117496405083,
+              "hoop": 0.03186646033803935,
+              "longitudinal": 0.025198206188641988
+            }
+          },
+          {
+            "source": "CoupledAnnulus46IsolatedRetry20261226.zip/Cold/Verification.json",
+            "status": "TimeOut",
+            "reason": "Изолированный повтор с полным сроком 240 с подтвердил прежние 45 полей и ещё 29 равновесий. Последнее λ = 25,898858, максимум λ = 39,709954. Материальный критерий не достигнут.",
+            "last_recorded_material": {
+              "concrete": 0.09618794753411922,
+              "hoop": 0.02920890358727476,
+              "longitudinal": 0.02714022421228972
+            }
           }
         ],
         "48": [
