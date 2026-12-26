@@ -1509,6 +1509,17 @@
               "fields": 93,
               "last_factor": 0.0,
               "material_limit_reached": false
+            },
+            "refined_post_peak": {
+              "source": "CoupledASDPointed08RefinedTail20261226.zip/Summary.json",
+              "vba_replayed_fields": 328,
+              "reached_peak": 201.431344194361,
+              "last_factor": 106.758379107376,
+              "concrete_use": 0.996165414018223,
+              "vba_material_uncertainty": 0.06823265268811615,
+              "independent_refined_uncertainty": 0.04128485025879767,
+              "allowed_uncertainty": 0.02,
+              "cold_confirmed": false
             }
           }
         ],
