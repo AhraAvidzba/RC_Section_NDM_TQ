@@ -1,0 +1,56 @@
+Attribute VB_Name = "modTestSignedTerminalBound"
+Option Explicit
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Измеряет нативную проверку на неизменных остатках, весах и проекциях из настоящих расчётов.
+Private Declare PtrSafe Function TestReadPerformanceCounter Lib "kernel32" Alias "QueryPerformanceCounter" (ByRef value As Currency) As Long
+Private Declare PtrSafe Function TestReadPerformanceFrequency Lib "kernel32" Alias "QueryPerformanceFrequency" (ByRef value As Currency) As Long
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Читает заданные линейные задачи, проверяет их границы и отдельно измеряет время ядра.
+Public Function TestRunSignedTerminalBound(ByVal inputPath As String, ByVal outputPath As String) As String
+    Const REPETITIONS As Long = 150
+    Dim inputFile As Integer, outputFile As Integer, count As Long, weak As Long, total As Long
+    Dim caseIndex As Long, runIndex As Long, i As Long, k As Long, floor As Double, materialWidth As Double
+    Dim expectedLower As Double, expectedUpper As Double, lower As Double, upper As Double
+    Dim residual() As Double, weights() As Double, resultants(1 To 6) As Double, projection() As Double
+    Dim tickStart As Currency, tickEnd As Currency, frequency As Currency, elapsed As Double
+    If TestReadPerformanceFrequency(frequency) = 0 Or frequency <= 0@ Then Err.Raise 5, , "Недоступен точный счётчик времени."
+    inputFile = FreeFile
+    Open inputPath For Binary Access Read As #inputFile
+    Get #inputFile, , count
+    If count <= 0 Or count > 1000 Then Err.Raise 5, , "Неверное число тестовых систем."
+    outputFile = FreeFile
+    Open outputPath For Output As #outputFile
+    Print #outputFile, "index" & vbTab & "lower" & vbTab & "upper" & vbTab & "expected_lower" & vbTab & _
+        "expected_upper" & vbTab & "seconds" & vbTab & "repeats"
+    For caseIndex = 1 To count
+        Get #inputFile, , weak: Get #inputFile, , total
+        Get #inputFile, , floor: Get #inputFile, , materialWidth
+        Get #inputFile, , expectedLower: Get #inputFile, , expectedUpper
+        If total <= weak Or weak < 1 Or total > 4096 Then Err.Raise 5, , "Неверный размер тестовой системы."
+        ReDim residual(1 To total), weights(1 To total), projection(1 To weak, 1 To 6)
+        For i = 1 To total: Get #inputFile, , residual(i): Next i
+        For i = 1 To total: Get #inputFile, , weights(i): Next i
+        For k = 1 To 6: Get #inputFile, , resultants(k): Next k
+        For k = 1 To 6
+            For i = 1 To weak: Get #inputFile, , projection(i, k): Next i
+        Next k
+        Dim evaluator As New CCoupledSignedTerminalBound
+        TestReadPerformanceCounter tickStart
+        For runIndex = 1 To REPETITIONS
+            If Not evaluator.TryEvaluate(floor, residual, weights, resultants, projection, materialWidth, lower, upper) Then _
+                Err.Raise 5, , "Не проверена линейная система №" & CStr(caseIndex) & "."
+        Next runIndex
+        TestReadPerformanceCounter tickEnd
+        elapsed = (tickEnd - tickStart) / frequency
+        If lower > expectedLower + 0.000000001 Or upper < expectedUpper - 0.000000001 Or _
+                expectedLower - lower > 0.000001 Or upper - expectedUpper > 0.000001 Then _
+            Err.Raise 5, , "Расхождение опорных границ на системе №" & CStr(caseIndex) & "."
+        Print #outputFile, CStr(caseIndex) & vbTab & Str$(lower) & vbTab & Str$(upper) & vbTab & Str$(expectedLower) & _
+            vbTab & Str$(expectedUpper) & vbTab & Str$(elapsed) & vbTab & CStr(REPETITIONS)
+    Next caseIndex
+    If Seek(inputFile) <> LOF(inputFile) + 1 Then Err.Raise 5, , "Лишние данные после тестовых систем."
+    Close #inputFile: Close #outputFile
+    TestRunSignedTerminalBound = "OK"
+End Function

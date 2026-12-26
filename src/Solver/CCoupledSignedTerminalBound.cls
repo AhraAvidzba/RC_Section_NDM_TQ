@@ -1,0 +1,94 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "CCoupledSignedTerminalBound"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+Option Explicit
+
+' ==========================================================================
+' Двусторонняя линейная оценка нагрузки по слабым уравнениям и шести усилиям.
+' Начало интервала отсчитывается от фактической силовой невязки. Кинематические
+' связи считаются точными. Материальная строка имеет собственную ширину в её единицах.
+' ==========================================================================
+
+Private Const RESULTANT_COUNT As Long = 6
+Private Const DUAL_CHECK_MARGIN As Double = 0.00000002 ' Допуск согласования прямой и двойственной задач CCoupledMinimaxStep.
+
+' Возвращает границы поправки к текущему lambda по проверенной сопряжённой строке.
+' При отказе симплекса неподтверждённая узкая граница не выдаётся.
+Friend Function TryEvaluate(ByVal floor As Double, ByRef residual() As Double, ByRef weights() As Double, _
+        ByRef resultants() As Double, ByRef projection() As Double, ByVal materialWidth As Double, _
+        ByRef lower As Double, ByRef upper As Double) As Boolean
+    lower = 0#: upper = 0#
+    On Error GoTo FailedArithmetic
+    If Not IsFiniteDouble(floor) Or Not IsFiniteDouble(materialWidth) Then Exit Function
+    If floor <= 0# Or materialWidth < 0# Then Exit Function
+    Dim weakCount As Long, count As Long, i As Long, forceIndex As Long
+    weakCount = UBound(projection, 1): count = UBound(residual)
+    If LBound(projection, 1) <> 1 Or LBound(projection, 2) <> 1 Or UBound(projection, 2) <> RESULTANT_COUNT Or _
+            LBound(resultants) <> 1 Or UBound(resultants) <> RESULTANT_COUNT Or _
+            LBound(residual) <> 1 Or LBound(weights) <> 1 Or UBound(weights) <> count Then Exit Function
+    If weakCount < 1 Or count <= weakCount Then Exit Function
+
+    Dim rowWidth() As Double, objective() As Double, widths() As Double, planes() As Double, bounds() As Double
+    Dim center As Double, objectiveScale As Double, coefficient As Double, shift As Double, forceWidth As Double
+    ReDim rowWidth(1 To weakCount), objective(1 To weakCount, 1 To 1), widths(1 To weakCount)
+    ReDim planes(1 To weakCount, 1 To 2 * RESULTANT_COUNT), bounds(1 To 2 * RESULTANT_COUNT)
+    For i = 1 To count
+        If Not IsFiniteDouble(residual(i)) Or Not IsFiniteDouble(weights(i)) Then Exit Function
+        center = center - weights(i) * residual(i) ' Центр поправки смещён от lambda, найденного при конечной невязке.
+        If i <= weakCount Then
+            rowWidth(i) = GeomMax(floor, Abs(residual(i)))
+            widths(i) = 1#
+            objectiveScale = objectiveScale + Abs(weights(i)) * rowWidth(i)
+        End If
+    Next i
+    For forceIndex = 1 To RESULTANT_COUNT
+        If Not IsFiniteDouble(resultants(forceIndex)) Then Exit Function
+        shift = resultants(forceIndex)
+        For i = 1 To weakCount
+            coefficient = projection(i, forceIndex)
+            If Not IsFiniteDouble(coefficient) Then Exit Function
+            shift = shift - coefficient * residual(i)
+            planes(i, forceIndex) = coefficient * (rowWidth(i) / floor)
+            planes(i, forceIndex + RESULTANT_COUNT) = -planes(i, forceIndex)
+        Next i
+        If Abs(shift) > 0.00001 * floor Then Exit Function ' Интегралы должны быть проекцией тех же слабых уравнений.
+        forceWidth = GeomMax(floor, Abs(resultants(forceIndex)))
+        bounds(forceIndex) = (forceWidth - shift) / floor
+        bounds(forceIndex + RESULTANT_COUNT) = (forceWidth + shift) / floor
+    Next forceIndex
+
+    Dim material As Double, negativeSupport As Double, positiveSupport As Double
+    material = Abs(weights(count)) * materialWidth
+    If objectiveScale > 0# Then
+        objectiveScale = 2# * objectiveScale ' Положительная базовая невязка превращает максимум в проверяемый минимакс одной строки.
+        If Not TrySupport(-1#, objectiveScale, weights, rowWidth, objective, widths, planes, bounds, negativeSupport) Then Exit Function
+        If Not TrySupport(1#, objectiveScale, weights, rowWidth, objective, widths, planes, bounds, positiveSupport) Then Exit Function
+    End If
+    lower = center - negativeSupport - material
+    upper = center + positiveSupport + material
+    TryEvaluate = True
+    Exit Function
+FailedArithmetic:
+    If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
+End Function
+
+' Возвращает верхнюю опорную оценку для одного направления lambda с запасом на проверенный двойственный зазор.
+Private Function TrySupport(ByVal direction As Double, ByVal objectiveScale As Double, ByRef weights() As Double, _
+        ByRef rowWidth() As Double, ByRef objective() As Double, ByRef widths() As Double, ByRef planes() As Double, _
+        ByRef bounds() As Double, ByRef support As Double) As Boolean
+    Dim origin(1 To 1) As Double, correction() As Double, predicted As Double, i As Long
+    Dim simplex As New CCoupledMinimaxStep
+    origin(1) = 1#
+    For i = 1 To UBound(rowWidth)
+        objective(i, 1) = -direction * weights(i) * rowWidth(i) / objectiveScale
+    Next i
+    If Not simplex.TryMinimizeConstrained(objective, origin, widths, planes, bounds, UBound(bounds), correction, predicted) Then Exit Function
+    support = objectiveScale * GeomMax(0#, 1# - predicted + DUAL_CHECK_MARGIN)
+    TrySupport = True
+End Function

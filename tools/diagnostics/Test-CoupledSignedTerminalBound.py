@@ -14,10 +14,11 @@ from coupled_signed_terminal_bound import signed_terminal_bound
 FIXTURE = Path(__file__).resolve().parents[2] / 'tests/fixtures/CoupledASDCircle36SignedTerminal20261226.zip'
 
 
-def native_terms(archive, directory):
+def native_terms(archive, directory, native_subdir='VBA'):
     """Восстанавливает входы каждой оценки и проверяет её сопряжённую строку."""
-    raw = archive.read(f'{directory}/VBA/TestMaterialResultantBound.bin')
-    tangents = archive.read(f'{directory}/VBA/TestMaterialResultantTangent.bin')
+    location = f'{directory}/{native_subdir}' if native_subdir else directory
+    raw = archive.read(f'{location}/TestMaterialResultantBound.bin')
+    tangents = archive.read(f'{location}/TestMaterialResultantTangent.bin')
     offset = tangent_offset = 0
     while offset < len(raw):
         order, weak, factor, floor = unpack_from('<2i2d', raw, offset)

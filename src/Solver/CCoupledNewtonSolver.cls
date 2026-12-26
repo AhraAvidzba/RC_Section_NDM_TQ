@@ -3986,9 +3986,32 @@ Friend Function HasReversibleASDStep() As Boolean
     HasReversibleASDStep = station.HasReversibleASDStep(mSection)
 End Function
 
+' Оценивает нагрузку на принятой касательной стали с запасом её физической деформации.
+' Требует сохранённой строки именно этого стержня и станции в текущем пробном равновесии.
+Friend Function TrySignedSteelTerminalBound(ByVal absoluteTolerance As Double, _
+        ByVal material As CCoupledFieldMaterialControl, ByRef uncertainty As Double) As Boolean
+    uncertainty = 0#
+    RequireCandidate
+    If material Is Nothing Then Exit Function
+    If material.Kind <> cplSteel Or Not mControlActive Or mEnvelopeControl Or _
+            mArcLoadProjection <> 0# Or mSpatialArcRadius <> 0# Then Exit Function
+    If Not mFieldConstraint Is Nothing Then Exit Function
+    Dim constraint As ICoupledFieldConstraint, gradient() As Double, value As Double, i As Long
+    Set constraint = material
+    constraint.CopyGradient mCandidate, gradient
+    For i = 1 To mGaugeStart - 1
+        If gradient(i) <> mControlProjection(i) Then Exit Function
+    Next i
+    value = material.ValueAt(mCandidate)
+    If value <= 0# Or value > material.LimitValue Or Abs(ControlResidual(mCandidate)) > absoluteTolerance Then Exit Function
+    TrySignedSteelTerminalBound = TrialLambdaUncertaintyCore(absoluteTolerance, 0#, uncertainty, True, _
+        signedMaterialWidth:=(material.LimitValue - value) * mReferenceModulus)
+End Function
+
 ' Оценивает чувствительность множителя к невязке сопряжённой управляемой системы.
 Private Function TrialLambdaUncertaintyCore(ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
-        ByRef uncertainty As Double, ByVal componentwise As Boolean) As Boolean
+        ByRef uncertainty As Double, ByVal componentwise As Boolean, _
+        Optional ByVal signedMaterialWidth As Double = -1#) As Boolean
     RequireCandidate
     If Not mControlActive Then Exit Function
     If Not Evaluate(mCandidate, True, True, recordTrial:=Not mUseSpatialHistory, _
@@ -4001,7 +4024,8 @@ Private Function TrialLambdaUncertaintyCore(ByVal absoluteTolerance As Double, B
         Exit Function
     End If
     Dim singular As Boolean
-    TrialLambdaUncertaintyCore = TryEstimateFromTrialEquations(absoluteTolerance, relativeTolerance, uncertainty, singular, componentwise)
+    TrialLambdaUncertaintyCore = TryEstimateFromTrialEquations(absoluteTolerance, relativeTolerance, uncertainty, singular, _
+        componentwise, signedMaterialWidth)
     If singular And mEnvelopeControl Then
         TrialLambdaUncertaintyCore = TryEnvelopeDifferenceUncertainty(absoluteTolerance, relativeTolerance, uncertainty)
     End If
@@ -6975,7 +6999,8 @@ End Function
 ' Оценивает погрешность множителя по строке обратной системы и остаткам в одинаковых единицах.
 ' Покомпонентная оценка сохраняет абсолютный допуск как нижнюю границу каждого остатка.
 Private Function TryEstimateFromTrialEquations(ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, _
-        ByRef uncertainty As Double, Optional ByRef singular As Boolean = False, Optional ByVal componentwise As Boolean = False) As Boolean
+        ByRef uncertainty As Double, Optional ByRef singular As Boolean = False, Optional ByVal componentwise As Boolean = False, _
+        Optional ByVal signedMaterialWidth As Double = -1#) As Boolean
     Dim matrix() As Double, weights() As Double, i As Long, j As Long, size As Long
     size = mDegreeCount + 1
     BuildControlledMatrix matrix, size, mCandidate
@@ -6992,6 +7017,10 @@ Private Function TryEstimateFromTrialEquations(ByVal absoluteTolerance As Double
     weights(size) = 1#
     Dim adjoint As New CCoupledLinearSystem
     If Not adjoint.Solve(matrix, weights, size) Then singular = True: Exit Function
+    If signedMaterialWidth >= 0# Then
+        TryEstimateFromTrialEquations = TrySignedEstimate(absoluteTolerance, signedMaterialWidth, weights, uncertainty)
+        Exit Function
+    End If
     Dim norm As Double, residual As Double
     norm = EquilibriumTolerance(absoluteTolerance, relativeTolerance)
     For i = 1 To mDegreeCount
@@ -7021,6 +7050,30 @@ Private Function TryEstimateFromTrialEquations(ByVal absoluteTolerance As Double
     For i = 1 To size: uncertainty = uncertainty + Abs(weights(i)): Next i
     uncertainty = uncertainty * norm + 0.000000000002 * (1# + Abs(mTrialLambda))
     TryEstimateFromTrialEquations = True
+End Function
+
+' Передаёт шесть усилий и слабые строки одной касательной в компактную линейную проверку.
+Private Function TrySignedEstimate(ByVal absoluteTolerance As Double, ByVal materialWidth As Double, _
+        ByRef weights() As Double, ByRef uncertainty As Double) As Boolean
+    Dim residual() As Double, projection() As Double, resultants(1 To COMPONENT_COUNT) As Double
+    Dim area As Double, length As Double, i As Long, lower As Double, upper As Double
+    mSection.CopyResultantResidualProjection projection
+    mSection.CopyResultantResidualScales area, length
+    If area <= 0# Or length <= 0# Then Exit Function
+    ReDim residual(1 To UBound(weights))
+    For i = 1 To mDegreeCount
+        residual(i) = mResidual(i)
+        If i >= mGaugeStart Then residual(i) = residual(i) * mReferenceModulus
+    Next i
+    residual(UBound(weights)) = ControlResidual(mCandidate)
+    For i = 1 To COMPONENT_COUNT
+        resultants(i) = (mTrialResultants(i) - (mBaseLoad(i) + mTrialLambda * mLoadDirection(i))) / area
+        If i >= 2 And i <= 4 Then resultants(i) = resultants(i) / length
+    Next i
+    Dim evaluator As New CCoupledSignedTerminalBound
+    If Not evaluator.TryEvaluate(absoluteTolerance, residual, weights, resultants, projection, materialWidth, lower, upper) Then Exit Function
+    uncertainty = GeomMax(Abs(lower), Abs(upper))
+    TrySignedEstimate = True
 End Function
 
 Friend Function TryPeakSecantUncertainty(ByRef previous() As Double, ByRef current() As Double, _

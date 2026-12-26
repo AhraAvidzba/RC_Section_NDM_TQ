@@ -16,6 +16,7 @@ param(
     [switch]$CompareWorksheetFixedWindow,
     [switch]$ExportWorksheetMaterialReplay,
     [switch]$MeasureRecordedMaterialProof,
+    [switch]$MeasureRecordedSignedSteelBound,
     [switch]$AuditMaterialResultantBound,
     [switch]$RetargetWithinMaterialBand,
     [ValidatePattern('^\d+(,\d+)*$')][string]$MeasureRecordedDropPhasesAt,
@@ -215,6 +216,9 @@ if ($CompareWorksheetFixedWindow -and !$CompareWorksheetOutgoingTangent) {
 }
 if ($ExportWorksheetMaterialReplay -and !$ReplayWorksheetFieldsPath) { throw 'Для передачи материала нужна принятая история.' }
 if ($MeasureRecordedMaterialProof -and !$ReplayWorksheetFieldsPath) { throw 'Для оценки погрешности нужна принятая история.' }
+if ($MeasureRecordedSignedSteelBound -and (!$MeasureRecordedMaterialProof -or !$UseCurrentSolverSources)) {
+    throw 'Для знаковой оценки стали нужны записанная материальная опора и исходники решателя.'
+}
 if ($AuditMaterialResultantBound -and (!$MeasureRecordedMaterialProof -or !$KeepStockPostTargetOrder)) {
     throw 'Для аудита проекции усилий нужна штатная оценка сохранённой материальной опоры.'
 }
@@ -1700,8 +1704,22 @@ if ($ReplayWorksheetFieldsPath) {
                 factors(stepIndex - 1), factors(stepIndex), point, station, kind
         End If
 '@
-        $helper = $helper.Replace($accept, $measure + "`n" + $accept) + "`n" +
-            (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedMaterialProof.txt') -Raw -Encoding UTF8)
+        $materialHelper = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedMaterialProof.txt') -Raw -Encoding UTF8
+        if ($MeasureRecordedSignedSteelBound) {
+            if ($null -eq $codes['CCoupledSignedTerminalBound'] -or
+                !$codes['CCoupledNewtonSolver'].Contains('Friend Function TrySignedSteelTerminalBound(')) {
+                throw 'В выбранных исходниках отсутствует нативная знаковая оценка.'
+            }
+            $measure = $measure.Replace('If stepIndex > 1 And fraction = 1#', 'If stepIndex = count And fraction = 1#')
+            $signedSite = '            If Not solver.TrialLambdaUncertainty(STRESS_TOLERANCE, 0#, uncertainty, componentwise:=True) Then uncertainty = -1#'
+            if ([regex]::Matches($materialHelper, [regex]::Escape($signedSite)).Count -ne 1) {
+                throw 'Не найдена точка сравнения оценок нагрузки.'
+            }
+            $materialHelper = $materialHelper.Replace($signedSite, $signedSite + "`n" +
+                '            TestRecordedSignedSteelProof solver, material, index, factor, value') + "`n" +
+                (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestRecordedSignedSteelProof.txt') -Raw -Encoding UTF8)
+        }
+        $helper = $helper.Replace($accept, $measure + "`n" + $accept) + "`n" + $materialHelper
     }
     if ($MeasureRecordedDropPhasesAt) {
         $accept = '        solver.AcceptStep'
@@ -2113,6 +2131,7 @@ try {
         if ($CompareWorksheetFixedWindow) { $passport['CompareWorksheetFixedWindow'] = $true }
         $passport['ExportWorksheetMaterialReplay'] = [bool]$ExportWorksheetMaterialReplay
         $passport['MeasureRecordedMaterialProof'] = [bool]$MeasureRecordedMaterialProof
+        $passport['MeasureRecordedSignedSteelBound'] = [bool]$MeasureRecordedSignedSteelBound
         $passport['AuditMaterialResultantBound'] = [bool]$AuditMaterialResultantBound
         if ($MeasureRecordedDropPhasesAt) {
             $dropPhases = @(Import-Csv -LiteralPath (Join-Path $case 'TestRecordedDropPhases.tsv') -Delimiter "`t")

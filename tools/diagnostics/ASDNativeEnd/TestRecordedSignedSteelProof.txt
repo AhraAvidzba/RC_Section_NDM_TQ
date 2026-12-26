@@ -1,0 +1,14 @@
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Измеряет полную линейную оценку нагрузки на той же допущенной стальной опоре.
+Private Sub TestRecordedSignedSteelProof(ByVal solver As CCoupledNewtonSolver, ByVal material As CCoupledFieldMaterialControl, _
+        ByVal index As Long, ByVal factor As Double, ByVal value As Double)
+    Dim started As Double, elapsed As Double, bound As Double, channel As Integer, estimated As Boolean
+    started = Timer
+    estimated = solver.TrySignedSteelTerminalBound(STRESS_TOLERANCE, material, bound)
+    elapsed = Timer - started: If elapsed < 0# Then elapsed = elapsed + 86400#
+    channel = FreeFile
+    Open ThisWorkbook.Path & "\TestRecordedSignedSteelBound.tsv" For Append As #channel
+    Print #channel, index & vbTab & TestReplayNumber(factor) & vbTab & TestReplayNumber(value/material.LimitValue) & _
+        vbTab & CStr(Abs(CInt(estimated))) & vbTab & TestReplayNumber(bound) & vbTab & TestReplayNumber(elapsed)
+    Close #channel
+End Sub
