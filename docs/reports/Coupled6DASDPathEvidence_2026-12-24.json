@@ -954,7 +954,14 @@
             },
             "supported_by": "ASDComposite24ColdTangentTrust_20261224/composite24/OpenSeesReplay.json",
             "fields": 86,
-            "common_cold_prefix": 73
+            "common_cold_prefix": 73,
+            "diagnostic_follow_up": {
+              "source": "CoupledASDComposite24SvdDeparture20261226.zip/Summary.json",
+              "replayed_states": 169,
+              "last_recorded_factor": 59.88620706915135,
+              "concrete_limit_use": 0.9784852197095258,
+              "finding": "От сохранённого поля №162 при допуске книги подтверждены семь новых равновесий с обычной секущей и три с касательным прогнозом по мягкой моде. Материальный критерий остаётся открытым."
+            }
           }
         ]
       }
