@@ -1574,6 +1574,17 @@
                 "allowed_uncertainty": 0.02,
                 "cold_confirmed": false
               }
+            },
+            "short_chord_rebound_experiment": {
+              "source": "CoupledASDPointed08PostPeakShortChord20261227.zip/Summary.json",
+              "status": "TimeOut",
+              "common_short_chord_prefix": 208,
+              "cold_fields": 259,
+              "cold_peak_factor": 200.76116037726118,
+              "cold_last_factor": 107.09547666458509,
+              "cold_concrete_use": 0.9935434930678626,
+              "independent_material_uncertainty": 0.03933288264906064,
+              "cold_confirmed": false
             }
           }
         ],
