@@ -1491,6 +1491,25 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "NumFail",
             "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          },
+          {
+            "source": "CoupledASDPointed08StockOrigin20261226.zip/Exact/full-08-1/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 206.409807.",
+            "last_recorded_factor": 11.001548957386321,
+            "last_recorded_material": {
+              "concrete": 0.2623114671841974,
+              "hoop": 0.023228497835103074,
+              "longitudinal": 0.013339686755867816
+            },
+            "supported_by": "Exact/full-08-1/TestPointedCapacityRepeat01-OpenSees.json",
+            "fields": 82,
+            "independent_extension": {
+              "source": "FixedOrigin/Results.json",
+              "fields": 93,
+              "last_factor": 0.0,
+              "material_limit_reached": false
+            }
           }
         ],
         "16": [
