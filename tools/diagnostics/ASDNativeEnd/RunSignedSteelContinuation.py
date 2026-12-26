@@ -20,12 +20,17 @@ def launch(args):
     workspace = args.workspace.resolve(strict=True)
     assert source.is_relative_to(SCRATCH) and output.is_relative_to(SCRATCH) and not output.exists()
     assert disk_usage(SCRATCH).free >= 5_000_000_000
-    fixture = ROOT/'tests/fixtures/CoupledASDCircle36NativeShortPlane20261226.zip'
-    with ZipFile(fixture) as archive:
-        raw = archive.read('ShortPlane13/TestAcceptedBranch.bin')
+    if args.recorded_branch is None:
+        fixture = ROOT/'tests/fixtures/CoupledASDCircle36NativeShortPlane20261226.zip'
+        with ZipFile(fixture) as archive:
+            raw = archive.read('ShortPlane13/TestAcceptedBranch.bin')
+        assert 100 <= args.start_field <= 111
+    else:
+        raw = args.recorded_branch.resolve(strict=True).read_bytes()
     count, degree = unpack_from('<2i', raw)
-    assert count == 114 and degree == 60
+    assert degree == 60 and len(raw) == 8+8*count*(degree+2)
     prefix_count = args.start_field
+    assert 100 <= prefix_count <= count
     prefix = pack('<2i', prefix_count, degree) + raw[8:8+8*prefix_count*(degree+2)]
     seed = workspace/(output.name+'.bin')
     with seed.open('xb') as stream:
@@ -72,7 +77,8 @@ if __name__ == '__main__':
     parser.add_argument('--plan', required=True, type=Path)
     parser.add_argument('--workspace', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
-    parser.add_argument('--start-field', default=111, type=int, choices=range(100, 112), metavar='100–111')
+    parser.add_argument('--start-field', default=111, type=int, metavar='N')
+    parser.add_argument('--recorded-branch', type=Path)
     parser.add_argument('--seconds', default=60, type=int, choices=range(1, 241), metavar='1–240')
     parser.add_argument('--signed', action='store_true')
     launch(parser.parse_args())
