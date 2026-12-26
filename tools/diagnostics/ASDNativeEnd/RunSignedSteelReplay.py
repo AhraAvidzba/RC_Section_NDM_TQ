@@ -50,9 +50,11 @@ def patch_driver(path, continuation=False):
         replacement = current[first:current.index(end, first)]
         old_first = text.index(start)
         text = text[:old_first] + replacement + text[text.index(end, old_first):]
-        text = text.replace(flag, flag+'\n    [switch]$UseSignedSteelInRecordedContinuation,')
+        text = text.replace(flag, flag+'\n    [switch]$UseSignedSteelInRecordedContinuation,\n    [switch]$UseSteelResolutionFloor,')
         saved = "        $passport['FollowRecordedWorksheet'] = [bool]$FollowRecordedWorksheet"
-        text = text.replace(saved, saved+"\n        $passport['UseSignedSteelInRecordedContinuation'] = [bool]$UseSignedSteelInRecordedContinuation")
+        text = text.replace(saved, saved +
+                            "\n        $passport['UseSignedSteelInRecordedContinuation'] = [bool]$UseSignedSteelInRecordedContinuation" +
+                            "\n        $passport['UseSteelResolutionFloor'] = [bool]$UseSteelResolutionFloor")
     path.write_text(text, encoding='utf-8', newline='\n')
 
 
@@ -103,9 +105,12 @@ def build_plan(source, destination, continuation=False):
         initialize = '    mUsePhaseWindow = allowPhaseWindow'
         uncertainty = 'mSolver.TrialLambdaUncertainty(mAbsolute, 0#, mUncertainty, componentwise:=True)'
         estimate = 'mSolver.TrialLambdaUncertainty(mAbsolute, 0#, estimate, componentwise:=True)'
-        changes = ((member, member+'\nPrivate mUseSignedSteelTerminal As Boolean'),
-                   (signature, 'Optional ByVal allowPhaseWindow As Boolean = False, _\n        Optional ByVal useSignedSteelTerminal As Boolean = False)'),
-                   (initialize, initialize+'\n    mUseSignedSteelTerminal = useSignedSteelTerminal'),
+        changes = ((member, member+'\nPrivate mUseSignedSteelTerminal As Boolean\nPrivate mUseSteelResolutionFloor As Boolean\n'
+                    'Private mSteelResolutionSkips As Long, mLastSteelResolutionRatio As Double'),
+                   (signature, 'Optional ByVal allowPhaseWindow As Boolean = False, _\n'
+                    '        Optional ByVal useSignedSteelTerminal As Boolean = False, Optional ByVal useSteelResolutionFloor As Boolean = False)'),
+                   (initialize, initialize+'\n    mUseSignedSteelTerminal = useSignedSteelTerminal\n'
+                    '    mUseSteelResolutionFloor = useSignedSteelTerminal And useSteelResolutionFloor'),
                    (uncertainty, 'EstimateMaterialUncertainty(material, mUncertainty)'),
                    (estimate, 'EstimateMaterialUncertainty(material, estimate)'),
                    ('mSolver.TrialMeasuredLambdaUncertainty(measured)',
@@ -113,7 +118,28 @@ def build_plan(source, destination, continuation=False):
         for (old, new), expected in zip(changes, (1, 1, 1, 3, 2, 1), strict=True):
             assert body.count(old) == expected, old
             body = body.replace(old, new)
-        body = replace_procedures(body, current, ('EstimateMaterialUncertainty', 'TryMaterialRemainder'))
+        body = replace_procedures(body, current, ('EstimateMaterialUncertainty', 'TryMaterialRemainder',
+                                                   'MeasureMaterialStep', 'ReadSteelResolutionSkips'))
+        # Сохраняет параметры опытного корректора, меняя только решение перед его вызовом.
+        start = body.index('Private Function TryConfirmPhaseMaterial(')
+        finish = body.index('\nEnd Function', start)
+        current_start = current.index('Private Function TryConfirmPhaseMaterial(')
+        current_finish = current.index('\nEnd Function', current_start)
+        original = body[start:finish]
+        working = current[current_start:current_finish]
+        start_check = '    If Not MeasureMaterialStep('
+        end_check = '        If Not TryRefineMaterialAdjoint('
+        old_begin = original.index(start_check)
+        old_end = original.index('    If mUncertainty + mRemainder > ', old_begin)
+        old_end = original.index('\n', old_end)
+        new_begin = working.index('    tolerance = mPolicy.MaterialTolerance(')
+        new_end = working.index(end_check, new_begin)
+        original = original[:old_begin] + working[new_begin:new_end].rstrip('\n') + original[old_end:]
+        old_locals = '    Dim estimate As Double, remainder As Double'
+        new_locals = next(line for line in working.splitlines() if line.startswith(old_locals))
+        assert original.count(old_locals) == 1
+        original = original.replace(old_locals, new_locals)
+        body = body[:start]+original+body[finish:]
         diagnostic.write_text(body, encoding='utf-8', newline='\n')
 
 

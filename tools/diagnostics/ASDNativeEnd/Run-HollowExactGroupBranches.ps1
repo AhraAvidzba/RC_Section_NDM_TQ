@@ -22,6 +22,7 @@ param(
     [ValidatePattern('^\d+(,\d+)*$')][string]$MeasureRecordedDropPhasesAt,
     [switch]$FollowRecordedWorksheet,
     [switch]$UseSignedSteelInRecordedContinuation,
+    [switch]$UseSteelResolutionFloor,
     [switch]$ConditionedEnvelopeWindow,
     [switch]$ColdConditionedEnvelopeWindow,
     [switch]$ReopenConditionedEnvelopeWindow,
@@ -237,6 +238,9 @@ if ($FollowRecordedWorksheet -and (!$ReplayWorksheetFieldsPath -or $ReplayWorksh
 }
 if ($UseSignedSteelInRecordedContinuation -and (!$FollowRecordedWorksheet -or !$UseCurrentSolverSources)) {
     throw 'Знаковая оценка в ветви требует продолжения записанной истории и исходников решателя.'
+}
+if ($UseSteelResolutionFloor -and !$UseSignedSteelInRecordedContinuation) {
+    throw 'Проверка чувствительности требует знаковой оценки нагрузки.'
 }
 if ($FollowWorksheetWindowReserve -and !$FollowRecordedWorksheet) { throw 'Резерв окна проверяется от общей сохранённой опоры.' }
 if ($ConditionedEnvelopeWindow -and !$FollowRecordedWorksheet) { throw 'Энергетическая фаза проверяется от сохранённой опоры.' }
@@ -1761,6 +1765,9 @@ if ($ReplayWorksheetFieldsPath) {
             }
             $replay = $replay.Replace($initialization, $initialization + ', useSignedSteelTerminal:=True')
         }
+        if ($UseSteelResolutionFloor) {
+            $replay = $replay.Replace('useSignedSteelTerminal:=True', 'useSignedSteelTerminal:=True, useSteelResolutionFloor:=True')
+        }
         if ($FollowWorksheetWindowReserve) {
             $codes['CCoupledFieldContinuation'] = & (Join-Path $PSScriptRoot 'Add-RecordedWindowReserve.ps1') `
                 -Source $codes['CCoupledFieldContinuation'] -Span $RecordedReserveSpan `
@@ -2159,6 +2166,7 @@ try {
         }
         $passport['FollowRecordedWorksheet'] = [bool]$FollowRecordedWorksheet
         $passport['UseSignedSteelInRecordedContinuation'] = [bool]$UseSignedSteelInRecordedContinuation
+        $passport['UseSteelResolutionFloor'] = [bool]$UseSteelResolutionFloor
         if ($ConditionedEnvelopeWindow) { $passport['ConditionedEnvelopeWindow'] = $true }
         if ($RankEnvelopeWindowSeeds) { $passport['RankEnvelopeWindowSeeds'] = $true }
         if ($ConditionedEnvelopeSeedAuditPath) {

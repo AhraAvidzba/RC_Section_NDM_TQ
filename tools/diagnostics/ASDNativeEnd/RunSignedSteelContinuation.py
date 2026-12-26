@@ -15,6 +15,8 @@ from RunSignedSteelReplay import OPTIONS, ROOT, SCRATCH, build_plan
 
 def launch(args):
     """Восстанавливает заданный префикс и оставляет продолжение самому решателю."""
+    if args.resolution_floor and not args.signed:
+        raise ValueError('Проверка чувствительности требует знаковой оценки нагрузки.')
     source = args.source.resolve(strict=True)
     output = args.output.resolve()
     workspace = args.workspace.resolve(strict=True)
@@ -44,9 +46,12 @@ def launch(args):
                str(args.seconds), *OPTIONS, '-ReplayWorksheetFieldsPath', str(seed), '-FollowRecordedWorksheet']
     if args.signed:
         command.append('-UseSignedSteelInRecordedContinuation')
+    if args.resolution_floor:
+        command.append('-UseSteelResolutionFloor')
     logfile = output.with_suffix('.log')
     with logfile.open('xb') as log:
-        result = run(command, cwd=ROOT, timeout=args.seconds+190, check=False, stdout=log, stderr=log,
+        # Подготовка отдельного Excel и компиляция измеряются вне установленного срока решения.
+        result = run(command, cwd=ROOT, timeout=args.seconds+300, check=False, stdout=log, stderr=log,
                      creationflags=CREATE_NO_WINDOW)
     if result.returncode:
         print(logfile.read_text(encoding='utf-8', errors='replace')[-2400:], flush=True)
@@ -56,6 +61,7 @@ def launch(args):
     assert protocol['ReadOnly'] and protocol['SourceSHA256'] == source_hash
     assert protocol['ReplayInputSHA256'] == sha256(prefix).hexdigest().upper() and protocol['WorksheetPath']['Mask'] == 36
     assert protocol['UseSignedSteelInRecordedContinuation'] == args.signed
+    assert protocol['UseSteelResolutionFloor'] == args.resolution_floor
     assert sha256(source.read_bytes()).hexdigest().upper() == source_hash
     advanced = (case/'TestFollowedWorksheetBranch.bin').read_bytes()
     final_count, final_degree = unpack_from('<2i', advanced)
@@ -68,7 +74,9 @@ def launch(args):
     print(json.dumps(dict(signed=args.signed, start_field=prefix_count, added=final_count-prefix_count,
                           material_end=terminal['material_end'],
                           material_error=boundary, use=terminal['use'], last=result['last'], peak=result['peak'],
-                          confirmed=result['confirmed'], result_seconds=terminal['seconds']), ensure_ascii=False), flush=True)
+                          confirmed=result['confirmed'], result_seconds=terminal['seconds'],
+                          resolution_skips=int(terminal['resolution_skips']),
+                          last_floor_ratio=float(terminal['last_floor_ratio'])), ensure_ascii=False), flush=True)
 
 
 if __name__ == '__main__':
@@ -81,4 +89,5 @@ if __name__ == '__main__':
     parser.add_argument('--recorded-branch', type=Path)
     parser.add_argument('--seconds', default=60, type=int, choices=range(1, 241), metavar='1–240')
     parser.add_argument('--signed', action='store_true')
+    parser.add_argument('--resolution-floor', action='store_true')
     launch(parser.parse_args())

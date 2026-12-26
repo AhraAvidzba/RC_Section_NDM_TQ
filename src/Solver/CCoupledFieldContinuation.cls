@@ -72,6 +72,8 @@ Private mCompressionAdvances As Long
 Private mVariableStart As Long
 Private mMaterialEnd As Boolean, mEndKind As ECoupledPhysicalLimitKind, mEndPoint As Long, mEndSide As Long
 Private mUseSignedSteelTerminal As Boolean
+Private mUseSteelResolutionFloor As Boolean
+Private mSteelResolutionSkips As Long, mLastSteelResolutionRatio As Double
 Private mRectangularAttempts As Long, mRectangularAccepted As Long
 Private mEndUse As Double, mEndFactor As Double, mUncertainty As Double, mRemainder As Double
 Private mEndMeasure As Double, mEndPhysicalLimit As Double
@@ -123,7 +125,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
         ByVal absoluteTolerance As Double, ByVal relativeTolerance As Double, ByVal iterations As Long, _
         Optional ByVal progress As ICoupledContinuationProgress = Nothing, Optional ByVal tryOrdinaryCorrection As Boolean = False, _
         Optional ByVal stepErrorShare As Double = 0#, Optional ByVal allowPhaseWindow As Boolean = False, _
-        Optional ByVal useSignedSteelTerminal As Boolean = False)
+        Optional ByVal useSignedSteelTerminal As Boolean = False, Optional ByVal useSteelResolutionFloor As Boolean = False)
     If mReady Then InvalidInput "Регулятор продолжения уже подготовлен."
     If solver Is Nothing Or path Is Nothing Or policy Is Nothing Or budget Is Nothing Then _
         InvalidInput "Для продолжения нужны решатель, путь, точность и общий бюджет времени."
@@ -138,6 +140,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mStepErrorShare = stepErrorShare ' Ноль сохраняет прежний полный поиск; положительная доля ограничивает прогноз при уточнении всего пути.
     mUsePhaseWindow = allowPhaseWindow
     mUseSignedSteelTerminal = useSignedSteelTerminal
+    mUseSteelResolutionFloor = useSignedSteelTerminal And useSteelResolutionFloor
     mTryOrdinary = tryOrdinaryCorrection
     mPredictionHistoryFallbacks = 0
     mSecantTrials = 0: mSecantSolved = 0
@@ -2078,9 +2081,12 @@ End Function
 
 ' Считает единую оценку для проверки и уточнения стальной точки в выбранном режиме продолжения.
 Private Function EstimateMaterialUncertainty(ByVal material As CCoupledFieldMaterialControl, ByRef estimate As Double, _
-        Optional ByVal useMeasuredResidual As Boolean = False) As Boolean
+        Optional ByVal useMeasuredResidual As Boolean = False, Optional ByVal resolutionThreshold As Double = -1#, _
+        Optional ByRef resolutionLower As Double = -1#) As Boolean
+    resolutionLower = -1#
     If mUseSignedSteelTerminal And material.Kind = cplSteel Then
-        EstimateMaterialUncertainty = mSolver.TrySignedSteelTerminalBound(mAbsolute, material, estimate)
+        EstimateMaterialUncertainty = mSolver.TrySignedSteelTerminalBound(mAbsolute, material, estimate, _
+            resolutionThreshold, resolutionLower)
     ElseIf useMeasuredResidual Then
         EstimateMaterialUncertainty = mSolver.TrialMeasuredLambdaUncertainty(estimate)
     Else
@@ -2296,7 +2302,8 @@ End Function
 Private Function MeasureMaterialStep(ByVal material As CCoupledFieldMaterialControl, ByRef phase() As Double, _
         ByVal coordinate As Double, ByRef anchor() As Double, ByRef field() As Double, ByVal length As Double, _
         ByVal prior As Double, ByVal lower As Double, ByRef trial() As Double, ByVal factor As Double, _
-        ByRef estimate As Double, ByRef remaining As Double) As Boolean
+        ByRef estimate As Double, ByRef remaining As Double, Optional ByVal resolutionThreshold As Double = -1#, _
+        Optional ByRef resolutionLower As Double = -1#) As Boolean
     If mBudget.IsExpired Or factor < lower Or factor > mMaximum Then Exit Function
     Dim value As Double, travel As Double, advance As Double, extent As Double, checked As Double
     Dim site As Long, station As Long, kind As ECoupledPhysicalLimitKind, use As Double
@@ -2315,7 +2322,8 @@ Private Function MeasureMaterialStep(ByVal material As CCoupledFieldMaterialCont
     use = mSolver.GoverningMaterialUse(False, site, kind, criticalStation:=station)
     If site <> material.Point Or station <> material.Side Or kind <> material.Kind Or use > 1# Then Exit Function
     If Not TryMaterialRemainder(material, trial, factor, prior, remaining) Then Exit Function
-    MeasureMaterialStep = EstimateMaterialUncertainty(material, estimate)
+    MeasureMaterialStep = EstimateMaterialUncertainty(material, estimate, _
+        resolutionThreshold:=resolutionThreshold, resolutionLower:=resolutionLower)
 End Function
 
 ' Уточняет пробное равновесие в предельной полосе, когда обычная поправка не прошла проверку точности.
@@ -2913,14 +2921,23 @@ Private Function TryConfirmPhaseMaterial(ByRef previous() As Double, ByRef ancho
         ByRef field() As Double, ByRef factor As Double) As Boolean
     Dim point As Long, side As Long, kind As ECoupledPhysicalLimitKind, use As Double, seed As Variant
     Dim material As CCoupledFieldMaterialControl, moved As Double, advance As Double, i As Long
-    Dim estimate As Double, remainder As Double
+    Dim estimate As Double, remainder As Double, resolutionThreshold As Double, resolutionLower As Double, tolerance As Double
     use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
     seed = field: Set material = mSolver.CreateFieldMaterialControl(point, side, kind, seed)
     If material Is Nothing Then Exit Function
+    tolerance = mPolicy.MaterialTolerance(factor, factor)
+    resolutionThreshold = -1#
+    If mUseSteelResolutionFloor And kind = cplSteel Then resolutionThreshold = tolerance
     If Not MeasureMaterialStep(material, phase, coordinate, anchor, field, width, prior, 0#, _
-        field, factor, estimate, remainder) Then Exit Function
+        field, factor, estimate, remainder, resolutionThreshold, resolutionLower) Then Exit Function
     mUncertainty = estimate: mRemainder = remainder
-    If mUncertainty + mRemainder > mPolicy.MaterialTolerance(factor, factor) Then
+    If mUncertainty + mRemainder > tolerance Then
+        If resolutionLower > tolerance Then
+            ' Эта касательная превышает допуск даже без невязки. Вызывающий метод сохраняет допустимое поле и продолжает ветвь.
+            mSteelResolutionSkips = mSteelResolutionSkips + 1
+            mLastSteelResolutionRatio = resolutionLower / factor
+            Exit Function
+        End If
         If Not TryRefineMaterialAdjoint(material, phase, coordinate, anchor, previous, _
             prior, spacing, width / spacing, field, factor, shortDistantSearch:=True) Then Exit Function
     End If
@@ -2932,6 +2949,12 @@ Private Function TryConfirmPhaseMaterial(ByRef previous() As Double, ByRef ancho
     If mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then Exit Function
     mEndPhysicalLimit = material.LimitValue
     TryConfirmPhaseMaterial = True
+End Function
+
+' Возвращает число пропущенных уточнений и долю lambda для последней подтверждённой нижней границы.
+Friend Function ReadSteelResolutionSkips(ByRef lastRatio As Double) As Long
+    lastRatio = mLastSteelResolutionRatio
+    ReadSteelResolutionSkips = mSteelResolutionSkips
 End Function
 
 ' Сравнивает принятый и пробный шаги в общей тензорной метрике. Порог угла равен 60 градусам.
