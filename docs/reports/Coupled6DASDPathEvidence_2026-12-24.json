@@ -1449,6 +1449,7 @@
   "PointedSection": {
     "full": {
       "confirmed": {
+        "8": "CoupledASDPointed08DepartureAndTightTerminal20261227.zip/Summary.json",
         "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "3": "Coupled6DASDStandardCampaign_2026-12-18.json",
@@ -1486,108 +1487,6 @@
         "45": "CoupledStandardBandCorrection20261218.zip/PointedBandControl20261218/full-45-1/InputToResults.json"
       },
       "open": {
-        "8": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "NumFail",
-            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
-          },
-          {
-            "source": "CoupledASDPointed08StockOrigin20261226.zip/Exact/full-08-1/InputToResults.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 206.409807.",
-            "last_recorded_factor": 11.001548957386321,
-            "last_recorded_material": {
-              "concrete": 0.2623114671841974,
-              "hoop": 0.023228497835103074,
-              "longitudinal": 0.013339686755867816
-            },
-            "supported_by": "Exact/full-08-1/TestPointedCapacityRepeat01-OpenSees.json",
-            "fields": 82,
-            "independent_extension": {
-              "source": "FixedOrigin/Results.json",
-              "fields": 93,
-              "last_factor": 0.0,
-              "material_limit_reached": false
-            },
-            "refined_post_peak": {
-              "source": "CoupledASDPointed08RefinedTail20261226.zip/Summary.json",
-              "vba_replayed_fields": 328,
-              "reached_peak": 201.431344194361,
-              "last_factor": 106.758379107376,
-              "concrete_use": 0.996165414018223,
-              "vba_material_uncertainty": 0.06823265268811615,
-              "independent_refined_uncertainty": 0.04128485025879767,
-              "allowed_uncertainty": 0.02,
-              "cold_confirmed": false,
-              "verified_replayed_terminal": {
-                "source": "CoupledASDPointed08ProjectedTerminal20261227.zip/Summary.json",
-                "vba_replayed_fields": 383,
-                "unchanged_prefix": 382,
-                "peak_factor": 200.828173674643,
-                "terminal_factor": 109.7505161676,
-                "concrete_use": 0.997231078674598,
-                "vba_material_uncertainty": 0.01582351605043057,
-                "independent_material_uncertainty": 0.01607576375707266,
-                "allowed_uncertainty": 0.02,
-                "cold_confirmed": false
-              }
-            },
-            "cold_curvature_experiment": {
-              "source": "CoupledASDPointed08ColdCurvature20261227.zip/Summary.json",
-              "status": "TimeOut",
-              "common_stock_prefix": 40,
-              "cold_fields": 88,
-              "cold_peak_factor": 200.76116037726118,
-              "cold_last_factor": 38.57174832734688,
-              "cold_concrete_use": 0.1398412085358711,
-              "independent_tail_fields": 179,
-              "independent_last_factor": 18.90239601157239,
-              "independent_concrete_use": 0.21766538203953087,
-              "cold_confirmed": false
-            },
-            "postpeak_width_experiment": {
-              "source": "CoupledASDPointed08PostPeakControls20261227.zip/Summary.json",
-              "status": "TimeOut",
-              "common_curvature_prefix": 70,
-              "cold_fields": 194,
-              "cold_peak_factor": 200.76116037726118,
-              "cold_last_factor": 7.668657759774205,
-              "cold_concrete_use": 0.14365893604340313,
-              "independent_tail_fields": 332,
-              "independent_last_factor": 104.58031808098804,
-              "independent_concrete_use": 0.9998324768872371,
-              "independent_material_uncertainty": 0.07396233533869319,
-              "cold_confirmed": false,
-              "verified_replayed_terminal": {
-                "source": "CoupledASDPointed08TerminalResidualPath20261227.zip/Summary.json",
-                "unchanged_prefix": 331,
-                "vba_replayed_fields": 332,
-                "peak_factor": 200.761160377261,
-                "terminal_factor": 104.914861060466,
-                "concrete_use": 0.999949636161488,
-                "vba_material_uncertainty": 0.01960754275261316,
-                "independent_material_uncertainty": 0.01952732956307265,
-                "independent_signed_interval_uncertainty": 0.02407937330851643,
-                "best_independent_material_uncertainty": 0.017230208707500885,
-                "best_independent_signed_interval_uncertainty": 0.02024801106702876,
-                "allowed_uncertainty": 0.02,
-                "cold_confirmed": false
-              }
-            },
-            "short_chord_rebound_experiment": {
-              "source": "CoupledASDPointed08PostPeakShortChord20261227.zip/Summary.json",
-              "status": "TimeOut",
-              "common_short_chord_prefix": 208,
-              "cold_fields": 259,
-              "cold_peak_factor": 200.76116037726118,
-              "cold_last_factor": 107.09547666458509,
-              "cold_concrete_use": 0.9935434930678626,
-              "independent_material_uncertainty": 0.03933288264906064,
-              "cold_confirmed": false
-            }
-          }
-        ],
         "16": [
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
