@@ -1519,7 +1519,19 @@
               "vba_material_uncertainty": 0.06823265268811615,
               "independent_refined_uncertainty": 0.04128485025879767,
               "allowed_uncertainty": 0.02,
-              "cold_confirmed": false
+              "cold_confirmed": false,
+              "verified_replayed_terminal": {
+                "source": "CoupledASDPointed08ProjectedTerminal20261227.zip/Summary.json",
+                "vba_replayed_fields": 383,
+                "unchanged_prefix": 382,
+                "peak_factor": 200.828173674643,
+                "terminal_factor": 109.7505161676,
+                "concrete_use": 0.997231078674598,
+                "vba_material_uncertainty": 0.01582351605043057,
+                "independent_material_uncertainty": 0.01607576375707266,
+                "allowed_uncertainty": 0.02,
+                "cold_confirmed": false
+              }
             }
           }
         ],
