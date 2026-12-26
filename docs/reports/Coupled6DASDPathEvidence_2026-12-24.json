@@ -1000,6 +1000,33 @@
                 "checked_by_opensees": true
               },
               "cold_confirmed": false
+            },
+            "cold_secant_recovery": {
+              "source": "CoupledASDComposite24ColdSecantRecovery20261227.zip/Summary.json",
+              "status": "TimeOut",
+              "budget_seconds": 240,
+              "cold_current": {
+                "verified_states": 68,
+                "reached_factor": 54.62899219704514,
+                "consecutive_reductions_by_thirty_two": 7
+              },
+              "immediate_half": {
+                "verified_states": 64,
+                "unchanged_prefix": 64,
+                "reached_factor": 54.59609162348217,
+                "accepted": 0,
+                "attempts": 15
+              },
+              "peak_secant": {
+                "verified_states": 60,
+                "unchanged_prefix": 57,
+                "reached_factor": 54.54942722024229,
+                "consecutive_reductions_by_thirty_two": 2,
+                "accepted": 2,
+                "attempts": 2,
+                "concrete_use": 0.8437132397097651
+              },
+              "cold_confirmed": false
             }
             }
           }
