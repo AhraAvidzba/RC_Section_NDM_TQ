@@ -33,6 +33,7 @@ Private Const JOINT_GRADIENT_ROWS As Long = 4
 Private Const JOINT_NORMALIZED_TARGET As Double = 0.75
 Private Const JOINT_SCALE_FACTOR As Double = 100#
 Private Const AXIAL_ROW_RELATIVE_TOLERANCE As Double = 0.0001
+Private Const LAMBDA_BOUND_ROUNDOFF As Double = 0.000000000002
 Private mJointReflector() As Double, mJointScales() As Double
 Private mJointSphereRadius As Double, mJointSphereWeight As Double, mJointSphereSeed() As Double
 Private Const JOINT_SPHERE_TRUST_TARGET As Double = 0.6
@@ -3971,6 +3972,28 @@ Failed:
     Err.Raise number, origin, reason
 End Function
 
+' Сужает абсолютный коридор уже решённой материальной пробы. Вызывать сразу после покомпонентной оценки этой же касательной.
+' Если все строки укладываются в меньший коридор, линейная часть оценки уменьшается пропорционально его ширине.
+Friend Function TryTightenMaterialTrialBound(ByVal absolute As Double, ByVal estimate As Double, _
+        ByVal allowance As Double, ByRef tightened As Double) As Boolean
+    RequireCandidate
+    If Not mControlActive Or mEnvelopeControl Or mSpatialArcRadius <> 0# Or mArcLoadProjection <> 0# Then Exit Function
+    Dim roundoff As Double: roundoff = LAMBDA_BOUND_ROUNDOFF * (1# + Abs(mTrialLambda))
+    If absolute <= 0# Or allowance <= roundoff Or estimate <= allowance Then Exit Function
+    Dim width As Double: width = 0.8 * absolute * (allowance - roundoff) / (estimate - roundoff)
+    If width <= 0# Then Exit Function
+
+    ' Слабые строки, шесть усилий и фазовая строка приведены к МПа. Связи проверяются в масштабе деформаций.
+    Dim load(1 To COMPONENT_COUNT) As Double, oldNorm As Double, norm As Double, part As Long
+    For part = 1 To COMPONENT_COUNT: load(part) = mBaseLoad(part) + mTrialLambda * mLoadDirection(part): Next part
+    oldNorm = mLastNorm: norm = EquilibriumNorm(load, mCandidate): mLastNorm = oldNorm
+    If norm > width Or Not GaugesVerified(width) Then Exit Function
+
+    ' В исходной оценке каждый вес умножался как минимум на absolute. При меньшем допустимом остатке масштабирование даёт верхнюю оценку.
+    tightened = (estimate - roundoff) * (width / absolute) + roundoff
+    TryTightenMaterialTrialBound = (tightened <= allowance)
+End Function
+
 ' Проверяет отсутствие необратимой работы бетона ASD и пластичности стали в пробном равновесии всех трёх станций.
 Friend Function HasReversibleASDStep() As Boolean
     RequireCandidate
@@ -7046,7 +7069,7 @@ Private Function TryEstimateFromTrialEquations(ByVal absoluteTolerance As Double
             If i >= mGaugeStart Then residual = residual * mReferenceModulus
             uncertainty = uncertainty + Abs(weights(i)) * GeomMax(absoluteTolerance, residual)
         Next i
-        uncertainty = uncertainty + 0.000000000002 * (1# + Abs(mTrialLambda))
+        uncertainty = uncertainty + LAMBDA_BOUND_ROUNDOFF * (1# + Abs(mTrialLambda))
         TryEstimateFromTrialEquations = True
         Exit Function
     End If

@@ -2938,6 +2938,13 @@ Private Function TryConfirmPhaseMaterial(ByRef previous() As Double, ByRef ancho
     If Not MeasureMaterialStep(material, phase, coordinate, anchor, field, width, prior, 0#, _
         field, factor, estimate, remainder, resolutionThreshold, resolutionLower) Then Exit Function
     mUncertainty = estimate: mRemainder = remainder
+    ' У бетонного окончания сначала проверяем уже найденное поле по более строгому допуску равновесия.
+    ' Запас до предельной деформации и заданный допуск нагрузки остаются прежними.
+    If kind = cplConcreteCompression And mUncertainty + mRemainder > tolerance And Not mBudget.IsExpired Then
+        Dim tightened As Double
+        If mSolver.TryTightenMaterialTrialBound(mAbsolute, mUncertainty, tolerance - mRemainder, tightened) Then _
+            mUncertainty = tightened
+    End If
     If mUncertainty + mRemainder > tolerance Then
         If resolutionLower > tolerance Then
             ' Эта касательная превышает допуск даже без невязки. Вызывающий метод сохраняет допустимое поле и продолжает ветвь.

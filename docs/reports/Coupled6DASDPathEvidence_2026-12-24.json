@@ -960,7 +960,17 @@
               "replayed_states": 169,
               "last_recorded_factor": 59.88620706915135,
               "concrete_limit_use": 0.9784852197095258,
-              "finding": "От сохранённого поля №162 при допуске книги подтверждены семь новых равновесий с обычной секущей и три с касательным прогнозом по мягкой моде. Материальный критерий остаётся открытым."
+            "finding": "От сохранённого поля №162 при допуске книги подтверждены семь новых равновесий с обычной секущей и три с касательным прогнозом по мягкой моде. Материальный критерий остаётся открытым.",
+            "tight_residual_check": {
+              "source": "CoupledASDMaterialTrialBound20261227.zip/Summary.json",
+              "replayed_states": 104,
+              "factor": 50.4171269788247,
+              "equilibrium_utilization": 0.986339091963427,
+              "relative_uncertainty": 0.5874332416365314,
+              "allowed_uncertainty": 0.02,
+              "accepted": false,
+              "field_unchanged": true
+            }
             }
           }
         ]
