@@ -1545,6 +1545,20 @@
               "independent_last_factor": 18.90239601157239,
               "independent_concrete_use": 0.21766538203953087,
               "cold_confirmed": false
+            },
+            "postpeak_width_experiment": {
+              "source": "CoupledASDPointed08PostPeakControls20261227.zip/Summary.json",
+              "status": "TimeOut",
+              "common_curvature_prefix": 70,
+              "cold_fields": 194,
+              "cold_peak_factor": 200.76116037726118,
+              "cold_last_factor": 7.668657759774205,
+              "cold_concrete_use": 0.14365893604340313,
+              "independent_tail_fields": 332,
+              "independent_last_factor": 104.58031808098804,
+              "independent_concrete_use": 0.9998324768872371,
+              "independent_material_uncertainty": 0.07396233533869319,
+              "cold_confirmed": false
             }
           }
         ],
