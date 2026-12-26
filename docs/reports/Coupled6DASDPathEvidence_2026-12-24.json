@@ -1558,7 +1558,22 @@
               "independent_last_factor": 104.58031808098804,
               "independent_concrete_use": 0.9998324768872371,
               "independent_material_uncertainty": 0.07396233533869319,
-              "cold_confirmed": false
+              "cold_confirmed": false,
+              "verified_replayed_terminal": {
+                "source": "CoupledASDPointed08TerminalResidualPath20261227.zip/Summary.json",
+                "unchanged_prefix": 331,
+                "vba_replayed_fields": 332,
+                "peak_factor": 200.761160377261,
+                "terminal_factor": 104.914861060466,
+                "concrete_use": 0.999949636161488,
+                "vba_material_uncertainty": 0.01960754275261316,
+                "independent_material_uncertainty": 0.01952732956307265,
+                "independent_signed_interval_uncertainty": 0.02407937330851643,
+                "best_independent_material_uncertainty": 0.017230208707500885,
+                "best_independent_signed_interval_uncertainty": 0.02024801106702876,
+                "allowed_uncertainty": 0.02,
+                "cold_confirmed": false
+              }
             }
           }
         ],
