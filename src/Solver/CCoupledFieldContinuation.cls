@@ -1174,6 +1174,8 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             End If
 InspectSolvedTrial:
             If solved Then
+                Dim compressionTriedHere As Boolean, compressionTrialRevision As Long
+                compressionTriedHere = False
                 mSolver.CopyTrial field, mActual
                 use = mSolver.GoverningMaterialUse(False, point, kind, criticalStation:=side)
                 moved = mSolver.SpatialFieldDistance(anchor, field)
@@ -1184,7 +1186,9 @@ InspectSolvedTrial:
                             found < factor - mPolicy.PeakTolerance(factor) And use < bandFloor Then
                         If IsCompressionAdvanceTurn(field, moved, h) Then
                             If Not PreferOrdinaryOnCompressionReload(anchor, compressionOrderChecked, deferCompression) Then
+                                compressionTrialRevision = mSolver.AcceptedRevision
                                 If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then AdvanceField = True: Exit Function
+                                compressionTriedHere = True
                                 If mBudget.IsExpired Then Exit Function
                                 If Not mSolver.TryRestoreControlledTrial(mOffset, mDirection, phase, desiredCoordinate, found, field, mAbsolute, mRelative) Then GoTo RejectTrial
                             End If
@@ -1199,7 +1203,10 @@ InspectSolvedTrial:
                         includeShortTurn = (Not mPolicy.StopAfterFirstPeak And factor = mPeak And _
                             kind = cplConcreteCompression And use - priorUse < mSolver.MinimumCompressionAdvanceUse)
                         If IsAbruptFieldTurn(priorAccepted, anchor, field, moved, priorDistance, includeShortTurn) Then
-                            If Not PreferOrdinaryOnCompressionReload(anchor, compressionOrderChecked, deferCompression) Then
+                            If compressionTriedHere And compressionTrialRevision = mSolver.AcceptedRevision Then
+                                ' После восстановления пробного поля резерв сжатия начинался бы от той же принятой истории.
+                                mSolver.DiscardStep
+                            ElseIf Not PreferOrdinaryOnCompressionReload(anchor, compressionOrderChecked, deferCompression) Then
                                 If TryAdvanceCompression(factor, backboneAvailable:=backboneAvailable) Then AdvanceField = True: Exit Function
                             End If
                             If Not TryResolveFieldTurn(priorAccepted, anchor, factor, phase, desiredCoordinate, h, found, field) Then GoTo RejectTrial
