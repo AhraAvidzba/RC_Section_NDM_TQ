@@ -1532,6 +1532,19 @@
                 "allowed_uncertainty": 0.02,
                 "cold_confirmed": false
               }
+            },
+            "cold_curvature_experiment": {
+              "source": "CoupledASDPointed08ColdCurvature20261227.zip/Summary.json",
+              "status": "TimeOut",
+              "common_stock_prefix": 40,
+              "cold_fields": 88,
+              "cold_peak_factor": 200.76116037726118,
+              "cold_last_factor": 38.57174832734688,
+              "cold_concrete_use": 0.1398412085358711,
+              "independent_tail_fields": 179,
+              "independent_last_factor": 18.90239601157239,
+              "independent_concrete_use": 0.21766538203953087,
+              "cold_confirmed": false
             }
           }
         ],
