@@ -39,13 +39,18 @@ def build(inputs, metadata):
         factor, floor = terms['factor'], terms['floor']
         proof = signed_terminal_bound(floor, terms['residual'], terms['weights'], terms['actual'], terms['projection'], material_width)
         bounds = {side['sign']: side['bound'] for side in proof['bounds']}
+        resolution = signed_terminal_bound(floor, np.zeros_like(terms['residual']), terms['weights'],
+                                           np.zeros_like(terms['actual']), terms['projection'], 0.)
+        ideal, reflected = (side['bound'] for side in resolution['bounds'])
+        np.testing.assert_allclose(ideal, reflected, rtol=0., atol=1.e-9)
         if relative is not None:
             np.testing.assert_allclose(max(bounds.values())/factor, relative, rtol=0., atol=2.e-8)
         weak, total = len(terms['projection']), len(terms['weights'])
         prefix = pack('<2i4d', weak, total, floor, material_width, -bounds[-1.], bounds[1.])
         arrays = np.r_[terms['residual'], terms['weights'], terms['actual'], np.ravel(terms['projection'], order='F')]
         blocks.append(prefix + arrays.astype('<f8').tobytes())
-        sources.append(dict(name=name, factor=factor, lower=-bounds[-1.], upper=bounds[1.], material_width=material_width))
+        sources.append(dict(name=name, factor=factor, lower=-bounds[-1.], upper=bounds[1.], material_width=material_width,
+                            resolution_floor=ideal))
 
     with ZipFile(FIXTURES/'CoupledASDCircle36NativeShortPlane20261226.zip') as archive:
         terms, _, _ = point_audit(archive, 'TerminalBound')

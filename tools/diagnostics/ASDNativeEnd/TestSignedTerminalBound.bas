@@ -14,6 +14,8 @@ Public Function TestRunSignedTerminalBound(ByVal inputPath As String, ByVal outp
     Dim caseIndex As Long, runIndex As Long, i As Long, k As Long, floor As Double, materialWidth As Double
     Dim expectedLower As Double, expectedUpper As Double, lower As Double, upper As Double
     Dim residual() As Double, weights() As Double, resultants(1 To 6) As Double, projection() As Double
+    Dim zeroResidual() As Double, zeroResultants(1 To 6) As Double
+    Dim resolutionLower As Double, resolutionUpper As Double, referenceLower As Double, referenceUpper As Double
     Dim tickStart As Currency, tickEnd As Currency, frequency As Currency, elapsed As Double
     If TestReadPerformanceFrequency(frequency) = 0 Or frequency <= 0@ Then Err.Raise 5, , "Недоступен точный счётчик времени."
     inputFile = FreeFile
@@ -23,7 +25,7 @@ Public Function TestRunSignedTerminalBound(ByVal inputPath As String, ByVal outp
     outputFile = FreeFile
     Open outputPath For Output As #outputFile
     Print #outputFile, "index" & vbTab & "lower" & vbTab & "upper" & vbTab & "expected_lower" & vbTab & _
-        "expected_upper" & vbTab & "seconds" & vbTab & "repeats"
+        "expected_upper" & vbTab & "seconds" & vbTab & "repeats" & vbTab & "resolution_lower" & vbTab & "resolution_upper"
     For caseIndex = 1 To count
         Get #inputFile, , weak: Get #inputFile, , total
         Get #inputFile, , floor: Get #inputFile, , materialWidth
@@ -47,8 +49,17 @@ Public Function TestRunSignedTerminalBound(ByVal inputPath As String, ByVal outp
         If lower > expectedLower + 0.000000001 Or upper < expectedUpper - 0.000000001 Or _
                 expectedLower - lower > 0.000001 Or upper - expectedUpper > 0.000001 Then _
             Err.Raise 5, , "Расхождение опорных границ на системе №" & CStr(caseIndex) & "."
+        ReDim zeroResidual(1 To total)
+        If Not evaluator.TryEvaluate(floor, zeroResidual, weights, zeroResultants, projection, 0#, referenceLower, referenceUpper) Then _
+            Err.Raise 5, , "Не найдена симметричная опорная граница системы №" & CStr(caseIndex) & "."
+        If Not evaluator.TryResolutionFloor(floor, weights, projection, resolutionLower, resolutionUpper) Then _
+            Err.Raise 5, , "Не оценена чувствительность касательной системы №" & CStr(caseIndex) & "."
+        If Abs(referenceLower + referenceUpper) > 0.000001 Or _
+                referenceUpper - resolutionLower > 0.000001 Or Abs(referenceUpper - resolutionUpper) > 0.000001 Then _
+            Err.Raise 5, , "Расхождение симметричных границ системы №" & CStr(caseIndex) & "."
         Print #outputFile, CStr(caseIndex) & vbTab & Str$(lower) & vbTab & Str$(upper) & vbTab & Str$(expectedLower) & _
-            vbTab & Str$(expectedUpper) & vbTab & Str$(elapsed) & vbTab & CStr(REPETITIONS)
+            vbTab & Str$(expectedUpper) & vbTab & Str$(elapsed) & vbTab & CStr(REPETITIONS) & _
+            vbTab & Str$(resolutionLower) & vbTab & Str$(resolutionUpper)
     Next caseIndex
     If Seek(inputFile) <> LOF(inputFile) + 1 Then Err.Raise 5, , "Лишние данные после тестовых систем."
     Close #inputFile: Close #outputFile
