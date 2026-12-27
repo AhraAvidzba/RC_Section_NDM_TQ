@@ -1018,6 +1018,15 @@
                 "original_mapped_defect": 11.116868407910312,
                 "same_branch_mapped_defect": 0.00006485433095080738
               },
+              "native_tangent_check": {
+                "source": "CoupledASDComposite24NativePhaseTangent20261227.zip/Evidence/Verification.json",
+                "report": "Coupled6DASDComposite24NativePhaseTangent_2026-12-27.md",
+                "tested_station_points": 2016,
+                "analytical_available": 2016,
+                "centered_mapped_defect": 11.116923421627188,
+                "analytical_mapped_defect": 0.00003085418527316988,
+                "cold_confirmed": false
+              },
               "checked_by_opensees": true,
               "cold_confirmed": false
             },
