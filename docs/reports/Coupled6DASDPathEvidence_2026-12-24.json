@@ -1079,6 +1079,11 @@
                 "unchanged_prefix": 68,
                 "reached_factor": 57.53828043135932,
                 "concrete_limit_use": 0.8437132397097651,
+                "matched_phase_fixed_middle_load": {
+                  "source": "CoupledASDComposite24MiddleLoad20261227.zip/Summary.json",
+                  "accepted_cases": 4,
+                  "maximum_equilibrium_use": 0.40009129607095634
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false
