@@ -3047,6 +3047,16 @@
             "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-20/NativeRun.json",
             "status": "NumFail",
             "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledAnnulus20ColdBoundedOrigin20261227.zip/Summary.json",
+            "status": "TimeOut",
+            "reason": "Опытный VBA сохранил точный нуль λ при переносе координат, продолжил после двух нулей и до срока 240 с дошёл до λ = 68.720269. Материальный предел не достигнут.",
+            "experimental_first_branch_fields": 125,
+            "experimental_peak": 74.05191119960004,
+            "control_peak": 85.62838198113555,
+            "all_fields_verified_in_opensees": 533,
+            "supported_by": "Coupled6DASDAnnulus20ColdBoundedOrigin_2026-12-27.md"
           }
         ],
         "28": [
