@@ -2808,6 +2808,15 @@
                 "secant_comparison_control_relative_uncertainty": 0.05618798709991715,
                 "secant_comparison_relative_uncertainty": 0.0565699846120685
               },
+              "terminal_regime_audit": {
+                "report": "Coupled6DASDPointedAll6TerminalRegimes_2026-12-28.md",
+                "source": "CoupledASDPointedAll6TerminalRegimes20261228.zip/RegimeGuard.zip/Results.json",
+                "replayed_states": 43,
+                "verified_factor": 90.65082031884438,
+                "verified_concrete_use": 0.9990000000002479,
+                "relative_uncertainty": 0.045836114168035645,
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
           }
