@@ -1686,6 +1686,14 @@
             "cold_fields_verified_in_opensees": 129,
             "new_fields_verified_in_opensees": 54,
             "supported_by": "Coupled6DASDColdBoundedOrigin_2026-12-27.md"
+          },
+          {
+            "source": "CoupledASDOriginLinearEntry20261227.zip/Summary.json",
+            "status": "TimeOut",
+            "reason": "Холодный тестовый расчёт с касательной оценкой ширины при выходе из нуля подтвердил 114 полей. Предел материала не достигнут.",
+            "cold_fields_verified_in_opensees": 114,
+            "experimental_peak": 98.79185541933909,
+            "supported_by": "Coupled6DASDOriginLinearEntry_2026-12-27.md"
           }
         ],
         "22": [
@@ -3057,6 +3065,15 @@
             "control_peak": 85.62838198113555,
             "all_fields_verified_in_opensees": 533,
             "supported_by": "Coupled6DASDAnnulus20ColdBoundedOrigin_2026-12-27.md"
+          },
+          {
+            "source": "CoupledASDOriginLinearEntry20261227.zip/Summary.json",
+            "status": "TimeOut",
+            "reason": "Два холодных теста с касательной оценкой ширины дали 126 совпадающих полей до λ = 74.436240. Независимый касательный прогноз продолжил эту историю ещё на 600 проверенных равновесий до λ = 49.997356. Предел материала не достигнут.",
+            "cold_fields_verified_in_opensees_per_run": 126,
+            "experimental_peak": 74.4362404806355,
+            "additional_independent_fields": 600,
+            "supported_by": "Coupled6DASDOriginLinearEntry_2026-12-27.md"
           }
         ],
         "28": [
