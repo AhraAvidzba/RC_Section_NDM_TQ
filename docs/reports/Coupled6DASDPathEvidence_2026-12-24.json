@@ -1465,6 +1465,17 @@
               "independent_relative_uncertainty": 0.017634960329920443,
               "cold_confirmed": false,
               "supported_by": "Coupled6DASDComposite24AffineLoadCertificate_2026-12-27.md"
+            },
+            "window_vector_radius_check": {
+              "source": "CoupledASDComposite24VectorTrust20261227.zip/Summary.json",
+              "matched_cold_prefix": 59,
+              "control_verified_fields": 83,
+              "vector_radius_verified_fields": 60,
+              "control_concrete_use": 0.9243391480935259,
+              "vector_radius_concrete_use": 0.8437132397097651,
+              "minimum_linear_radius_for_unit_residual": 1.0657454651701306,
+              "cold_confirmed": false,
+              "supported_by": "Coupled6DASDComposite24VectorTrust_2026-12-27.md"
             }
           }
         ]
