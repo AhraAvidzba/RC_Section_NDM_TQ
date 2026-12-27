@@ -1413,7 +1413,16 @@
           {
             "source": "CoupledStandardPostPeakCircle32_20261218.zip/InputToResults.json",
             "status": "NumFail",
-            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71.",
+            "signed_branch_probe": {
+              "source": "CoupledASDZeroCrossing20261227.zip/Summary.json",
+              "report": "Coupled6DASDZeroCrossing_2026-12-27.md",
+              "unchanged_prefix": 64,
+              "verified_fields": [124, 98],
+              "observed_minima": [-48.79318985724018, -116.57543786490857],
+              "positive_return_observed": false,
+              "cold_confirmed": false
+            }
           }
         ],
         "34": [
@@ -1856,7 +1865,19 @@
           {
             "source": "CoupledStandardPointedPostPeakSteps20261218.zip/Excel/Pointed28PersistentTensile20261218/InputToResults.json",
             "status": "NumFail",
-            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+            "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71.",
+            "signed_branch_probe": {
+              "source": "CoupledASDZeroCrossing20261227.zip/Summary.json",
+              "report": "Coupled6DASDZeroCrossing_2026-12-27.md",
+              "unchanged_prefix": 65,
+              "verified_fields": [69, 139],
+              "observed_minima": [-0.1896678476212138, -5.075877061670903],
+              "positive_return_observed": true,
+              "first_zero_inside_chord": true,
+              "first_zero_weak_residual_ratio": 0.005812361997160115,
+              "strict_zero_inside_chord": false,
+              "cold_confirmed": false
+            }
           },
           {
             "source": "CoupledStandardPointedPostPeakSteps20261218.zip/Excel/Pointed28PersistentTensileRepeat20261218/InputToResults.json",
