@@ -1001,6 +1001,26 @@
               },
               "cold_confirmed": false
             },
+            "adaptive_material_subdivision": {
+              "source": "CoupledASDComposite24MaterialDefect20261227.zip/Summary.json",
+              "report": "Coupled6DASDComposite24AdaptiveMaterialDefect_2026-12-27.md",
+              "unchanged_prefix": 39,
+              "matched_phases": 4,
+              "fixed_work_load_gap": {
+                "full_first": 0.024002434121896954,
+                "adaptive": 0.04010550973527671,
+                "half_first": 0.004637836743647483
+              },
+              "corrector_calls": {"full_first": 8, "adaptive": 9, "half_first": 16},
+              "adaptive_improvement_reproduced": false,
+              "directional_tangent_check": {
+                "changed_columns_in_one_concrete_point": 4,
+                "original_mapped_defect": 11.116868407910312,
+                "same_branch_mapped_defect": 0.00006485433095080738
+              },
+              "checked_by_opensees": true,
+              "cold_confirmed": false
+            },
             "cold_secant_recovery": {
               "source": "CoupledASDComposite24ColdSecantRecovery20261227.zip/Summary.json",
               "status": "TimeOut",
