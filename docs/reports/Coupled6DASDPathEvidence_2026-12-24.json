@@ -1387,7 +1387,22 @@
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 117.470571."
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 117.470571.",
+            "postpeak_window_follow_up": {
+              "source": "CoupledASDCirclePostpeakWindow20261227.zip/Summary.json",
+              "report": "Coupled6DASDCirclePostpeakWindow_2026-12-27.md",
+              "reference_diameter_mm": 900,
+              "control_verified_fields": 70,
+              "window_verified_fields": 65,
+              "common_fields": 50,
+              "observed_peak": 118.34537401674324,
+              "control_last_factor": 56.93730846792867,
+              "window_last_factor": 57.436654446046866,
+              "exact_phase_replay_fields": 4,
+              "exact_phase_base_index": 56,
+              "exact_phase_longest_seconds": 4.39453125,
+              "cold_confirmed": false
+            }
           }
         ],
         "26": [
@@ -1429,7 +1444,20 @@
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
-            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 45.73932."
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 45.73932.",
+            "postpeak_window_follow_up": {
+              "source": "CoupledASDCirclePostpeakWindow20261227.zip/Summary.json",
+              "report": "Coupled6DASDCirclePostpeakWindow_2026-12-27.md",
+              "reference_diameter_mm": 900,
+              "control_first_verified_fields": 84,
+              "control_repeat_verified_fields": 46,
+              "window_verified_fields": 59,
+              "common_fields": 42,
+              "control_first_final_factor": 0.0,
+              "control_repeat_peak": 45.7393201041005,
+              "window_last_factor": 34.02509804098147,
+              "cold_confirmed": false
+            }
           }
         ],
         "38": [
