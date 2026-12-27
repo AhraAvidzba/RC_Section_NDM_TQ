@@ -1667,6 +1667,16 @@
             "post_origin_peak": 84.41799487778151,
             "new_fields_verified_in_opensees": 41,
             "supported_by": "Coupled6DASDCircle20BoundedOrigin_2026-12-27.md"
+          },
+          {
+            "source": "CoupledASDColdBoundedOrigin20261227.zip/Summary.json",
+            "status": "TimeOut",
+            "reason": "Холодный тестовый расчёт продолжил равновесную историю после λ = 0 в рамках общего срока 240 с. Последнее принятое λ = 71.188247. Предел материала не достигнут.",
+            "origin_field": 75,
+            "post_origin_peak": 84.41799682293562,
+            "cold_fields_verified_in_opensees": 129,
+            "new_fields_verified_in_opensees": 54,
+            "supported_by": "Coupled6DASDColdBoundedOrigin_2026-12-27.md"
           }
         ],
         "22": [
