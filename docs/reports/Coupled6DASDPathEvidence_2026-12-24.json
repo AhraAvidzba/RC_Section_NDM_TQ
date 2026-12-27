@@ -1643,6 +1643,12 @@
             "last_recorded_factor": 89.8631347572636,
             "matched_phase_fields_verified_in_opensees": 14,
             "supported_by": "Coupled6DASDCircle20MatchedCorrection_2026-12-27.md"
+          },
+          {
+            "source": "CoupledASDWindowReactionAcceptance20261227.zip/Circle/InputToResults.json",
+            "status": "TimeOut",
+            "reason": "Исправленная приёмка фазового окна воспроизвела известное равновесие №167. Холодный поиск в VBA исчерпал лимит 240 с, достигнуто λ = 99.417652.",
+            "supported_by": "Coupled6DASDWindowReactionAcceptance_2026-12-27.md"
           }
         ],
         "22": [

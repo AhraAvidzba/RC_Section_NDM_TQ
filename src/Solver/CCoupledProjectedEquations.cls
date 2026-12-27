@@ -202,23 +202,32 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As B
         For j = 1 To mColumns: matrix(j, rows) = reduced(j, mSize) / mControlTolerance: Next j
     End If
     If cacheAcceptance And mAcceptanceRadius > 0# Then
-        Dim tolerance As Double, maximum As Double
-        For row = 1 To mPhysical: maximum = GeomMax(maximum, Abs(residual(row)) * mForceTolerance): Next row
+        Dim tolerance As Double
         mLastAccepted = mOwner.ReadProjectedEquilibriumBounds(full, mAcceptanceRadius, tolerance)
-        mLastAccepted = (mLastAccepted And Abs(residual(rows)) <= 1#)
-        If mLastAccepted And maximum > tolerance Then
-            mLastAccepted = False
-            If mOwner.RecoverPostPeakReactions Then
-                Dim projectedWeak() As Double, projectedExtra() As Double
-                ReDim projectedWeak(1 To mPhysical)
-                For row = 1 To mPhysical: projectedWeak(row) = residual(row) * mForceTolerance: Next row
-                mLastAccepted = TryFitReactionTolerance(projectedWeak, tolerance, projectedExtra)
-            End If
+        If mLastAccepted Then
+            mLastAccepted = (Abs(residual(rows)) <= 1#)
+            If mLastAccepted Then mLastAccepted = ProjectedWeakWithinTolerance(residual, tolerance)
         End If
         mLastCoordinates = coordinates: mLastContext = mOwner.EquationContext: mLastRevision = mOwner.AcceptedRevision
         mLastReady = True
     End If
     TryEvaluate = True
+End Function
+
+' Сверяет слабые строки после ортогонального исключения реакций.
+' Когда максимум строк превышает допуск, проверяет допустимые реакции в исходной норме равновесия.
+Friend Function ProjectedWeakWithinTolerance(ByRef residual() As Double, ByVal tolerance As Double) As Boolean
+    Dim row As Long, maximum As Double
+    For row = 1 To mPhysical: maximum = GeomMax(maximum, Abs(residual(row)) * mForceTolerance): Next row
+    If maximum <= tolerance Then
+        ProjectedWeakWithinTolerance = True
+        Exit Function
+    End If
+    If Not mOwner.RecoverPostPeakReactions Then Exit Function
+    Dim weak() As Double, extra() As Double
+    ReDim weak(1 To mPhysical)
+    For row = 1 To mPhysical: weak(row) = residual(row) * mForceTolerance: Next row
+    ProjectedWeakWithinTolerance = TryFitReactionTolerance(weak, tolerance, extra)
 End Function
 
 ' Передаёт те же полные строки через общий численный интерфейс без дополнительной проекции.

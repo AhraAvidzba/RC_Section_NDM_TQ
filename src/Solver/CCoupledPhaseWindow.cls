@@ -18,6 +18,7 @@ Private mPhysical() As Double, mForward() As Double, mBackward() As Double, mFor
 Private mSeed() As Double, mSeedAdvance As Double, mCoordinateCount As Long
 Private mContext As Long, mRevision As Long, mReady As Boolean
 Private mLastPoint() As Double, mLastReady As Boolean, mMechanicalNorm As Double
+Private mLastMechanicalResidual() As Double
 Private mPureLoadCoordinate As Boolean
 
 ' Подготавливает фазовый диапазон в том же базисе, что и проектированные уравнения.
@@ -110,6 +111,7 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withJacobian As
     If withJacobian Then ReDim Preserve jacobian(1 To mCoordinateCount, 1 To rows)
     mMechanicalNorm = 0#
     For i = 1 To rows: mMechanicalNorm = GeomMax(mMechanicalNorm, Abs(residual(i))): Next i
+    If mOwner.RecoverPostPeakReactions Then mLastMechanicalResidual = residual
     mLastPoint = coordinates: mLastReady = True
     TryEvaluate = True
 End Function
@@ -137,6 +139,8 @@ Friend Function IsConverged(ByRef coordinates() As Double) As Boolean
     If Not mEquations.TryMap(coordinates, full) Then Exit Function
     If Not mOwner.ReadProjectedEquilibriumBounds(full, 2# * mMaximum, tolerance) Then Exit Function
     IsConverged = (mMechanicalNorm * mForceTolerance <= tolerance)
+    If Not IsConverged And mOwner.RecoverPostPeakReactions Then _
+        IsConverged = mEquations.ProjectedWeakWithinTolerance(mLastMechanicalResidual, tolerance)
 End Function
 
 ' Строит опоры обеих границ окна и конуса в масштабе линейной поправки без координаты нагрузки.
