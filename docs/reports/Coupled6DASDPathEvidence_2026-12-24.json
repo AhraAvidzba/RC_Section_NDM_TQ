@@ -1049,6 +1049,24 @@
               },
               "cold_confirmed": false
             },
+            "frozen_phase_and_load_seed": {
+              "report": "Coupled6DASDComposite24FrozenPhaseSteps_2026-12-27.md",
+              "early_source": "CoupledASDComposite24FrozenPhaseSteps20261227.zip/Summary.json",
+              "early_verified_factor": 36.28461540851056,
+              "early_follow_up_fields": 40,
+              "late_source": "CoupledASDComposite24LoadSeedIdenticalForecast20261227.zip/Summary.json",
+              "late_verified_modes": ["opposite_secant", "minimax"],
+              "vba_source": "CoupledASDComposite24LateLoadSeedVBA20261227.zip/Summary.json",
+              "vba_verified_trials": 6,
+              "continuation_source": "CoupledASDComposite24OppositeLoadSeedLate20261227.zip/Summary.json",
+              "compression_source": "CoupledASDComposite24LateLoadSeedCompressionAudit20261227.zip/Summary.json",
+              "verified_fields": 101,
+              "continuation_last_factor": 62.84059463679751,
+              "maximum_concrete_use": 0.9757034060339507,
+              "current_concrete_use_at_last_field": 0.9459567762833005,
+              "material_confirmed": false,
+              "cold_confirmed": false
+            },
             "adaptive_material_subdivision": {
               "source": "CoupledASDComposite24MaterialDefect20261227.zip/Summary.json",
               "report": "Coupled6DASDComposite24AdaptiveMaterialDefect_2026-12-27.md",
