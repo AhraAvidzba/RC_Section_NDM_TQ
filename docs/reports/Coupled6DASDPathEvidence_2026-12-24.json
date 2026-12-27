@@ -1025,6 +1025,15 @@
                 "analytical_available": 2016,
                 "centered_mapped_defect": 11.116923421627188,
                 "analytical_mapped_defect": 0.00003085418527316988,
+                "cold_same_branch": {
+                  "source": "CoupledASDComposite24CenteredBranchCold20261227.zip/Summary.json",
+                  "budget_seconds": 240,
+                  "status": "TimeOut",
+                  "unchanged_prefix": 68,
+                  "verified_states": 69,
+                  "reached_factor": 54.62947189544291,
+                  "concrete_use": 0.8437132397097651
+                },
                 "cold_confirmed": false
               },
               "checked_by_opensees": true,
