@@ -1517,7 +1517,18 @@
                     "half_first_matrix_builds": 43,
                     "same_origin_reuses": 0,
                     "cold_confirmed": false,
-                    "supported_by": "Coupled6DASDComposite24WindowReuse_2026-12-27.md"
+                    "supported_by": "Coupled6DASDComposite24WindowReuse_2026-12-27.md",
+                    "cold_half_first": {
+                      "source": "CoupledASDComposite24ColdHalfFirst20261227.zip/Summary.json",
+                      "matched_cold_prefix": 83,
+                      "verified_fields": 86,
+                      "control_transition_seconds": 31.1171875,
+                      "transition_seconds": 6.8671875,
+                      "peak": 56.56223635349291,
+                      "terminal_concrete_use": 0.9254779973009739,
+                      "status": "TimeOut",
+                      "supported_by": "Coupled6DASDComposite24ColdHalfFirst_2026-12-27.md"
+                    }
                   },
                   "early_local_window": {
                     "source": "CoupledASDComposite24EarlyWindow20261227.zip/Summary.json",
