@@ -1039,6 +1039,24 @@
               "concrete_limit_use": 0.8437132397097651,
               "last_equilibrium_use": 0.9980811600222146,
               "cold_confirmed": false
+            },
+            "cold_short_window_correction": {
+              "source": "CoupledASDComposite24ColdShortWindow20261227.zip/SumAbsolute/Verification.json",
+              "report": "Coupled6DASDComposite24ColdShortWindow_2026-12-27.md",
+              "status": "TimeOut",
+              "budget_seconds": 240,
+              "verified_states": 68,
+              "unchanged_prefix_with_peak_secant_control": 59,
+              "reached_factor": 57.31371669179619,
+              "concrete_limit_use": 0.8437132397097651,
+              "last_equilibrium_use": 0.11245744732224461,
+              "euclidean_control": {
+                "source": "CoupledASDComposite24ColdShortWindow20261227.zip/Euclidean/Verification.json",
+                "verified_states": 62,
+                "reached_factor": 54.7641663886899,
+                "status": "TimeOut"
+              },
+              "cold_confirmed": false
             }
             }
           }
