@@ -1027,6 +1027,18 @@
                 "concrete_use": 0.8437132397097651
               },
               "cold_confirmed": false
+            },
+            "short_window_correction": {
+              "source": "CoupledASDComposite24WindowShortStep20261227.zip/Margin/OpenSeesReplay.json",
+              "report": "Coupled6DASDComposite24WindowLinearAudit_2026-12-27.md",
+              "replayed_prefix": 60,
+              "verified_states": 68,
+              "additional_states": 8,
+              "last_recorded_factor": 54.507808038695046,
+              "maximum_recorded_factor": 54.550030357706554,
+              "concrete_limit_use": 0.8437132397097651,
+              "last_equilibrium_use": 0.9980811600222146,
+              "cold_confirmed": false
             }
             }
           }
