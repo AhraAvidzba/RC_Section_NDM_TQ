@@ -1876,6 +1876,21 @@
               "first_zero_inside_chord": true,
               "first_zero_weak_residual_ratio": 0.005812361997160115,
               "strict_zero_inside_chord": false,
+              "nonnegative_phase_follow_up": {
+                "source": "CoupledASDPointed28ApproachToZero20261227.zip/Summary.json",
+                "report": "Coupled6DASDPointed28ApproachToZero_2026-12-27.md",
+                "unchanged_prefix": 58,
+                "shared_planes_reached": 8,
+                "automatically_verified_states": 74,
+                "automatic_forecast_successes": 1,
+                "automatic_final_factor": 0.26775906589038495,
+                "automatic_maximum_new_residual": 0.000015667813029129726,
+                "nonnegative_extension_verified_states": 76,
+                "nonnegative_extension_last_full_plane": 12,
+                "nonnegative_extension_final_factor": 0.0,
+                "concrete_use": 0.12617715670809954,
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
           },
