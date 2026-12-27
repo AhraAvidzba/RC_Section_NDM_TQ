@@ -1545,7 +1545,20 @@
                           "peak": 56.56223635349291,
                           "terminal_concrete_use": 0.9591802396644024,
                           "status": "TimeOut",
-                          "supported_by": "Coupled6DASDComposite24ColdRebound_2026-12-27.md"
+                          "supported_by": "Coupled6DASDComposite24ColdRebound_2026-12-27.md",
+                          "late_rebound_order": {
+                            "source": "CoupledASDComposite24ColdLateRebound20261227.zip/Verification.json",
+                            "cold_verified_fields": 96,
+                            "cold_matched_material_fields": 89,
+                            "cold_terminal_concrete_use": 0.9645191135726173,
+                            "retained_guard_verified_fields": 93,
+                            "retained_guard_matched_material_fields": 93,
+                            "retained_guard_terminal_concrete_use": 0.963371967072231,
+                            "peak": 56.56223635349291,
+                            "cold_confirmed": false,
+                            "status": "TimeOut",
+                            "supported_by": "Coupled6DASDComposite24ColdLateRebound_2026-12-27.md"
+                          }
                         }
                       }
                     }
