@@ -1125,6 +1125,18 @@
                   "continued_material_band_use": 0.9910000000000062,
                   "continued_material_band_factor": 54.10457027817784,
                   "continued_material_band_load_uncertainty": 0.13072695156978534,
+                  "terminal_precision_audit": {
+                    "source": "CoupledASDComposite24ReloadPrecision20261227.zip/Summary.json",
+                    "report": "Coupled6DASDComposite24ReloadPrecision_2026-12-27.md",
+                    "same_material_phase_use": 0.991,
+                    "verified_lower_factor": 52.9683743023361,
+                    "verified_upper_factor": 55.1866616837414,
+                    "relative_half_width": 0.02051025512756383,
+                    "verified_terminal_states": 68,
+                    "verified_near_boundary_use": 0.9994999995491729,
+                    "verified_near_boundary_factor": 54.11702682261966,
+                    "near_boundary_load_uncertainty": 1.0066525392913077
+                  },
                   "cold_confirmed": false
                 },
                 "cold_confirmed": false
