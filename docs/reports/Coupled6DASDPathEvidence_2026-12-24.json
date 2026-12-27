@@ -1537,7 +1537,16 @@
                         "guard_half_terminal_factor": 27.10431461620736,
                         "guard_half_terminal_concrete_use": 0.9249660073440642,
                         "cold_confirmed": false,
-                        "supported_by": "Coupled6DASDComposite24Rebound_2026-12-27.md"
+                        "supported_by": "Coupled6DASDComposite24Rebound_2026-12-27.md",
+                        "cold_rebound_and_near_top": {
+                          "source": "CoupledASDComposite24ColdRebound20261227.zip/Summary.json",
+                          "matched_cold_prefix": 83,
+                          "matched_verified_material_fields": 88,
+                          "peak": 56.56223635349291,
+                          "terminal_concrete_use": 0.9591802396644024,
+                          "status": "TimeOut",
+                          "supported_by": "Coupled6DASDComposite24ColdRebound_2026-12-27.md"
+                        }
                       }
                     }
                   },
