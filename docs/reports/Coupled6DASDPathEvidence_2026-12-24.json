@@ -1506,7 +1506,18 @@
                   "terminal_concrete_use": 0.9214664014915255,
                   "slow_plateau_seconds": 49.2890625,
                   "window_transition_seconds": 49.8203125,
-                  "supported_by": "Coupled6DASDComposite24ColdAdvanceProfile_2026-12-27.md"
+                  "supported_by": "Coupled6DASDComposite24ColdAdvanceProfile_2026-12-27.md",
+                  "early_local_window": {
+                    "source": "CoupledASDComposite24EarlyWindow20261227.zip/Summary.json",
+                    "source_prefix": 56,
+                    "local_verified_fields": 58,
+                    "local_terminal_factor": 54.435660446451095,
+                    "local_terminal_concrete_use": 0.8437132397097651,
+                    "long_phase_external_factor": 54.37404592040522,
+                    "long_phase_external_residual_ratio": 0.038606521243906844,
+                    "cold_confirmed": false,
+                    "supported_by": "Coupled6DASDComposite24EarlyWindow_2026-12-27.md"
+                  }
                 }
               }
             }
