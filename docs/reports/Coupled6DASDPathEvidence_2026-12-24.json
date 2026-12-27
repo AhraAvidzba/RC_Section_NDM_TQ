@@ -1125,6 +1125,20 @@
                   "continued_material_band_use": 0.9910000000000062,
                   "continued_material_band_factor": 54.10457027817784,
                   "continued_material_band_load_uncertainty": 0.13072695156978534,
+                  "moving_phase_residual_homotopy": {
+                    "source": "CoupledASDComposite24ResidualHomotopy20261227.zip/Summary.json",
+                    "report": "Coupled6DASDComposite24ResidualHomotopy_2026-12-27.md",
+                    "common_prefix": 62,
+                    "verified_states": 67,
+                    "verified_factor": 56.424537955068786,
+                    "verified_residual_ratio": 0.4595451390539033,
+                    "verified_concrete_use": 0.8437132397097651,
+                    "known_phase_verified_factor": 54.2470786956918,
+                    "known_phase_verified_residual_ratio": 0.5084177571882715,
+                    "added_material_control_fields": 0,
+                    "added_local_compression_fields": 0,
+                    "cold_confirmed": false
+                  },
                   "terminal_precision_audit": {
                     "source": "CoupledASDComposite24ReloadPrecision20261227.zip/Summary.json",
                     "report": "Coupled6DASDComposite24ReloadPrecision_2026-12-27.md",
