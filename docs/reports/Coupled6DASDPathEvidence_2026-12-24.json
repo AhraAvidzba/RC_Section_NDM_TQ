@@ -1456,6 +1456,15 @@
               },
               "cold_confirmed": false
             }
+            },
+            "material_affine_check": {
+              "source": "CoupledASDComposite24AffineLoadCertificate20261227.zip/Summary.json",
+              "verified_fields": 104,
+              "replayed_material_factor": 63.3244629081774,
+              "vba_relative_uncertainty": 0.018747907706197012,
+              "independent_relative_uncertainty": 0.017634960329920443,
+              "cold_confirmed": false,
+              "supported_by": "Coupled6DASDComposite24AffineLoadCertificate_2026-12-27.md"
             }
           }
         ]
