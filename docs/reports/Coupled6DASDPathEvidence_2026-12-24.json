@@ -834,9 +834,11 @@
         "40": "CoupledASDComposite40Cold20261224.zip/Cold/FullNative/NativeRun.json",
         "51": "CoupledASDComposite51AndSteelExit20261224.zip/Cold/Composite51/NativeRun.json",
         "26": "CoupledASDNativeSteelCrossCold20261224.zip/Cold/Composite26Affine/NativeRun.json",
-        "22": "CoupledStandardReboundStepLength20261218.zip/Excel/CompositeFull22/InputToResults.json"
+        "22": "CoupledStandardReboundStepLength20261218.zip/Excel/CompositeFull22/InputToResults.json",
+        "24": "CoupledASDComposite24DeclineWindow20261227.zip/Verification.json"
       },
-      "open": {
+      "open": {},
+      "history": {
         "24": [
           {
             "source": "CoupledASDComposite24AdaptiveTrustSpectralVerified20261225.zip/Composite24AdaptiveTrustSpectral20261225/composite24/NativeRun.json",
