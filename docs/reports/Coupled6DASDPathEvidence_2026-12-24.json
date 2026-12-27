@@ -3078,11 +3078,20 @@
           {
             "source": "CoupledASDAnnulusReactionPhaseFollow20261227.zip/Summary.json",
             "status": "TimeOut",
-            "reason": "Холодный прогон за 240 с вернул 109 прежних полей и завершился до вызова резерва. От сохранённого поля №126 однократный резерв с обновлением минимума ширины позволил принять 24 последовательных равновесия. Материальный предел не достигнут.",
+            "reason": "Холодный прогон за 240 с вернул 109 прежних полей. Последующая проверка выявила недостижимое условие включения резерва в этом прогоне. От сохранённого поля №126 однократный резерв с обновлением минимума ширины позволил принять 24 последовательных равновесия. Материальный предел не достигнут.",
             "cold_fields_verified_in_opensees": 109,
             "additional_native_replay_fields": 24,
             "experimental_replay_peak": 77.0505524484551,
             "supported_by": "Coupled6DASDAnnulusReactionPhaseFollow_2026-12-27.md"
+          },
+          {
+            "source": "CoupledASDAnnulusColdWindowCost20261227.zip/Summary.json",
+            "status": "TimeOut",
+            "reason": "Холодный прогон с короткими прямыми пробами, аффинным чтением и одним фактически применённым резервом принял 159 полей за 240 с. Максимум λ = 78.001759, последнее равновесие при λ = 0.180704. Материальный предел не достигнут.",
+            "cold_fields_verified_in_opensees": 159,
+            "experimental_peak": 78.0017592899854,
+            "experimental_last_factor": 0.180703726472977,
+            "supported_by": "Coupled6DASDAnnulusColdWindowCost_2026-12-27.md"
           }
         ],
         "28": [
