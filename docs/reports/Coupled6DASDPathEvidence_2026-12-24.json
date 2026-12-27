@@ -1135,7 +1135,20 @@
                     "verified_terminal_states": 68,
                     "verified_near_boundary_use": 0.9994999995491729,
                     "verified_near_boundary_factor": 54.11702682261966,
-                    "near_boundary_load_uncertainty": 1.0066525392913077
+                    "near_boundary_load_uncertainty": 1.0066525392913077,
+                    "residual_compatibility": {
+                      "source": "CoupledASDComposite24ResidualCompatibility20261227.zip/Summary.json",
+                      "report": "Coupled6DASDComposite24ResidualCompatibility_2026-12-27.md",
+                      "linear_fields_compared": 4,
+                      "verified_states": 68,
+                      "single_field_factor": 54.116208400541595,
+                      "single_field_concrete_use": 0.9994999995539832,
+                      "single_field_load_uncertainty": 0.4925137637594829,
+                      "single_field_residual_ratio": 0.9465270006482296,
+                      "two_field_factor": 54.11706986938594,
+                      "two_field_residual_ratio": 0.9467793441019987,
+                      "cold_confirmed": false
+                    }
                   },
                   "cold_confirmed": false
                 },
