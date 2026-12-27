@@ -1649,6 +1649,15 @@
             "status": "TimeOut",
             "reason": "Исправленная приёмка фазового окна воспроизвела известное равновесие №167. Холодный поиск в VBA исчерпал лимит 240 с, достигнуто λ = 99.417652.",
             "supported_by": "Coupled6DASDWindowReactionAcceptance_2026-12-27.md"
+          },
+          {
+            "source": "CoupledASDCircle20FromZero20261227.zip/Summary.json",
+            "status": "TimeOut",
+            "reason": "Два диагностических продолжения от холодного поля №75 при λ = 0 остались при неотрицательном множителе и снова набрали нагрузку. За отведённое время материальный предел не достигнут.",
+            "origin_field": 75,
+            "nonnegative_post_origin_maxima": [84.04268397524092, 88.76297096893045],
+            "nonnegative_fields_verified_in_vba": 116,
+            "supported_by": "Coupled6DASDCircle20FromZero_2026-12-27.md"
           }
         ],
         "22": [
