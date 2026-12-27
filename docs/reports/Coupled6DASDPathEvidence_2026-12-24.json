@@ -1188,6 +1188,32 @@
                     "verified_near_boundary_use": 0.9994999995491729,
                     "verified_near_boundary_factor": 54.11702682261966,
                     "near_boundary_load_uncertainty": 1.0066525392913077,
+                    "cross_branch_conditioning": {
+                      "source": "CoupledASDComposite24CompressionComparison20261227.zip/Summary.json",
+                      "report": "Coupled6DASDComposite24CompressionComparison_2026-12-27.md",
+                      "reload_original_relative_secondary_singular_value": 7.594367715472249e-7,
+                      "reload_near_boundary_relative_secondary_singular_value": 1.0029050695651326e-7,
+                      "short_diagnostic_path_final_load_uncertainty": 0.006976480048628747,
+                      "geometric_continuation": {
+                        "source": "CoupledASDComposite24TerminalGeometricPassage20261227.zip/Summary.json",
+                        "current_measure_source": "CoupledASDComposite24TerminalCurrentUse20261227.zip/Summary.json",
+                        "verified_states": 74,
+                        "added_states": 6,
+                        "last_factor": 55.41482068992424,
+                        "last_stored_compression_use": 0.9994999995491802,
+                        "last_current_compression_use_of_governing_point": 0.840960461113874,
+                        "first_new_state_load_uncertainty": 0.20209479658296248,
+                        "terminal_criterion_met": false
+                      },
+                      "modal_correction": {
+                        "source": "CoupledASDComposite24TerminalModeSplit20261227.zip/Summary.json",
+                        "near_limit_corrected_load_uncertainty": 0.9834640459120493,
+                        "short_path_corrected_load_uncertainty": 0.006744619046751889,
+                        "near_limit_verified_states": 68,
+                        "short_path_verified_states": 64
+                      },
+                      "cold_confirmed": false
+                    },
                     "residual_compatibility": {
                       "source": "CoupledASDComposite24ResidualCompatibility20261227.zip/Summary.json",
                       "report": "Coupled6DASDComposite24ResidualCompatibility_2026-12-27.md",
