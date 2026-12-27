@@ -2088,7 +2088,19 @@
           {
             "source": "CoupledStandardSpectralDerivative20261218.zip/Inputs/PointedProjectedOutgoing20261218/Full63/InputToResults.json",
             "status": "TimeOut",
-            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.290175. Исходная строка сочетания: Config!H71:V71."
+            "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.290175. Исходная строка сочетания: Config!H71:V71.",
+            "diagnostic_follow_up": {
+              "source": "CoupledASDExactCompressionBand20261227.zip/Summary.json",
+              "report": "Coupled6DASDExactCompressionBand_2026-12-27.md",
+              "common_prefix": 42,
+              "verified_states": 43,
+              "verified_factor": 90.62819748311722,
+              "verified_concrete_use": 0.9999000000002489,
+              "verified_weak_residual_ratio": 0.9999936209637046,
+              "verified_force_residual_ratio": 0.9980764307867329,
+              "minimum_observed_relative_uncertainty": 0.056941125112726206,
+              "cold_confirmed": false
+            }
           }
         ]
       }
