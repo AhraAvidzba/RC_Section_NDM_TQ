@@ -2226,6 +2226,21 @@
               "verified_weak_residual_ratio": 0.9999936209637046,
               "verified_force_residual_ratio": 0.9980764307867329,
               "minimum_observed_relative_uncertainty": 0.056941125112726206,
+              "current_cold_branch": {
+                "source": "CoupledASDPointedAll6ColdBranch20261227.zip/Summary.json",
+                "report": "Coupled6DASDPointedAll6ColdBranch_2026-12-27.md",
+                "cold_status": "TimeOut",
+                "cold_fields": 49,
+                "identical_historical_prefix": 44,
+                "cold_peak_factor": 88.29017522669015,
+                "cold_last_factor": 73.09599844004008,
+                "cold_concrete_use": 0.8158293253671373,
+                "extended_verified_fields": 54,
+                "extended_last_factor": 70.65899126945517,
+                "movable_band_relative_uncertainty": 0.04582662510379439,
+                "compatible_linear_window_relative_bound": 0.03028935571959519,
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
           }
