@@ -987,6 +987,17 @@
                 "phase_width_per_mille": 0.012215400202031266,
                 "first_weak_direction_factors": [36.337572482572426, 36.29217267387833],
                 "first_weak_direction_verified_lengths": [44, 44],
+                "common_phase_residual_profile": {
+                  "profile_source": "CoupledASDComposite24ForkResidualProfile20261227.zip/Summary.json",
+                  "polish_source": "CoupledASDComposite24ForkResidualPolish20261227.zip/Summary.json",
+                  "projection_source": "CoupledASDComposite24ForkWeakSeparation20261227.zip/Summary.json",
+                  "verified_profiles": 14,
+                  "polished_equilibrium_utilizations": [0.08177802077683724, 0.09340969315466842],
+                  "polished_field_separation_in_phase_widths": 0.5420702076211078,
+                  "physical_projection_norm_fractions": [0.35363948373490695, 0.5543246678505291, 0.9038086597105081],
+                  "weak_direction_counts": [1, 2, 4],
+                  "uniqueness_established": false
+                },
                 "continuation": {
                   "positive_direction_source": "CoupledASDComposite24ContinueOnlineForkPlus20261227.zip/Summary.json",
                   "negative_direction_source": "CoupledASDComposite24ContinueOnlineForkRebound20261227.zip/Summary.json",
@@ -1004,7 +1015,17 @@
                   "independent_native_seeds_verified": 2,
                   "residual_radius_factor": 36.2448386051666,
                   "phase_radius_factor": 36.2448386051666,
-                  "cold_confirmed": false
+                  "cold_confirmed": false,
+                  "cold_reserve": {
+                    "source": "CoupledASDComposite24ColdExactPlateauRescue20261227.zip/Summary.json",
+                    "common_fields": 63,
+                    "verified_fields": 72,
+                    "accepted_reserve_trials": 2,
+                    "status": "TimeOut",
+                    "peak_factor": 54.67831211414454,
+                    "final_factor": 54.67238045297083,
+                    "maximum_concrete_use": 0.8437132397097651
+                  }
                 }
               }
             },
