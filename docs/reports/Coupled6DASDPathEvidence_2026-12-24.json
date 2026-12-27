@@ -1056,6 +1056,20 @@
                 "reached_factor": 54.7641663886899,
                 "status": "TimeOut"
               },
+              "window_width_order": {
+                "source": "CoupledASDComposite24ContinueColdShort20261227.zip/Summary.json",
+                "report": "Coupled6DASDComposite24ContinueColdShort_2026-12-27.md",
+                "warm_checkpoint_fields": 68,
+                "warm_original_fields": 79,
+                "warm_direct_first_fields": 79,
+                "warm_widths_first_fields": 98,
+                "warm_maximum_factor": 57.6489423707488,
+                "warm_widths_first_stopped_by_step_count": true,
+                "cold_widths_first_status": "TimeOut",
+                "cold_widths_first_verified_states": 70,
+                "cold_widths_first_reached_factor": 56.3419855368007,
+                "cold_widths_first_unchanged_prefix": 62
+              },
               "cold_confirmed": false
             }
             }
