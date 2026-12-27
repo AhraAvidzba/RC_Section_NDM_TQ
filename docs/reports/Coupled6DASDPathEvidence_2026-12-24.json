@@ -1889,6 +1889,19 @@
                 "nonnegative_extension_last_full_plane": 12,
                 "nonnegative_extension_final_factor": 0.0,
                 "concrete_use": 0.12617715670809954,
+                "native_local_phase": {
+                  "source": "CoupledASDPointed28NativeParentEvidence20261227.zip/Summary.json",
+                  "report": "Coupled6DASDPointed28NativeParentPhase_2026-12-27.md",
+                  "unchanged_prefix": 58,
+                  "verified_states": 60,
+                  "direct_half_with_reserve_accepted": false,
+                  "parent_factor": 1.4516211052998,
+                  "single_contraction_factor": 1.37860322478219,
+                  "confirmed_second_half_factor": 1.49784023372485,
+                  "staged_calls": 185,
+                  "single_contraction_calls": 136,
+                  "cold_confirmed": false
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false
