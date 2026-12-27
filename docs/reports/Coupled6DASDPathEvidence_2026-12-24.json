@@ -1476,6 +1476,19 @@
               "minimum_linear_radius_for_unit_residual": 1.0657454651701306,
               "cold_confirmed": false,
               "supported_by": "Coupled6DASDComposite24VectorTrust_2026-12-27.md"
+            },
+            "late_material_continuation": {
+              "source": "CoupledASDComposite24LateMaterialTrace20261227.zip/Summary.json",
+              "saved_prefix": 83,
+              "verified_fields": 98,
+              "replayed_peak_factor": 56.56223635349291,
+              "replayed_peak_error": 1.75326775116478,
+              "replayed_material_factor": 51.44795931181331,
+              "replayed_material_concrete_use": 0.9975001169744397,
+              "material_relative_uncertainty": 0.010996933871677217,
+              "slowest_step_seconds": 94.6875,
+              "cold_confirmed": false,
+              "supported_by": "Coupled6DASDComposite24LateMaterialTrace_2026-12-27.md"
             }
           }
         ]
