@@ -1098,6 +1098,19 @@
                   "middle_concrete_use": 0.9348579764578969,
                   "cold_confirmed": false
                 },
+                "native_fixed_load_probe": {
+                  "source": "CoupledASDComposite24NativeFixedLoad20261227.zip/Summary.json",
+                  "report": "Coupled6DASDComposite24NativeFixedLoad_2026-12-27.md",
+                  "common_prefix": 62,
+                  "verified_candidates": 2,
+                  "exact_factor": 55.38562962129615,
+                  "exact_current_compression_use": 0.7760620672315447,
+                  "window_factor": 54.14417214918112,
+                  "window_current_compression_use": 0.8037917390597656,
+                  "middle_current_compression_use": 0.846548531439857,
+                  "peak_concrete_use": 0.8437132397097651,
+                  "cold_confirmed": false
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false
