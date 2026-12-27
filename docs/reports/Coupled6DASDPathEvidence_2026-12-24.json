@@ -1084,6 +1084,20 @@
                   "accepted_cases": 4,
                   "maximum_equilibrium_use": 0.40009129607095634
                 },
+                "matched_phase_continuation_in_vba": {
+                  "source": "CoupledASDComposite24MiddleLoadReplay20261227.zip/Summary.json",
+                  "report": "Coupled6DASDComposite24MiddleLoadReplay_2026-12-27.md",
+                  "status": "TimeOut",
+                  "common_prefix": 62,
+                  "initial_fields": 63,
+                  "control_verified_states": 76,
+                  "control_factor": 57.848649149217685,
+                  "control_concrete_use": 0.8437132397097651,
+                  "middle_verified_states": 79,
+                  "middle_factor": 59.56114256225687,
+                  "middle_concrete_use": 0.9348579764578969,
+                  "cold_confirmed": false
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false
