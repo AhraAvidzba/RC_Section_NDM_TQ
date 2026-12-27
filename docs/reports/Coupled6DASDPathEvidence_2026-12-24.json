@@ -1168,6 +1168,27 @@
               "high_branch_native_follow_confirmed": false,
               "cold_confirmed": false
             },
+            "cold_material_bridge_and_vba_refinement": {
+              "report": "Coupled6DASDComposite24ColdMaterialAdvance_2026-12-27.md",
+              "cold_checkpoint_72_source": "CoupledASDComposite24ColdHighMaterialBridgeContinuation20261227.zip/Summary.json",
+              "cold_checkpoint_72_verified_fields": 80,
+              "cold_checkpoint_72_peak": 60.86009183879479,
+              "cold_checkpoint_72_maximum_concrete_use": 0.9176665132948245,
+              "cold_checkpoint_86_source": "CoupledASDComposite24ColdHighMaterialBridgeHistory8620261227.zip/Summary.json",
+              "cold_checkpoint_86_verified_fields": 91,
+              "cold_checkpoint_86_peak": 61.564998129344666,
+              "cold_checkpoint_86_maximum_concrete_use": 0.9598350122888504,
+              "native_candidate_source": "CoupledASDComposite24HighestBranchTrialCaptureVBA20261227.zip/Summary.json",
+              "native_candidate_factor": 63.1113065393164,
+              "native_candidate_load_uncertainty": 0.0385865233978703,
+              "native_retraction_source": "CoupledASDComposite24HighestBranchRetractionVBA20261227.zip/Summary.json",
+              "native_retraction_successful_phase_projections": 11,
+              "native_retraction_confirmed": false,
+              "native_candidate_independent_refinement": "CoupledASDComposite24HighestNativeTrialRefinement20261227.zip/Summary.json",
+              "native_candidate_refined_factor": 63.12029448512663,
+              "native_candidate_refined_load_uncertainty": 0.023812813518047884,
+              "cold_confirmed": false
+            },
             "adaptive_material_subdivision": {
               "source": "CoupledASDComposite24MaterialDefect20261227.zip/Summary.json",
               "report": "Coupled6DASDComposite24AdaptiveMaterialDefect_2026-12-27.md",
