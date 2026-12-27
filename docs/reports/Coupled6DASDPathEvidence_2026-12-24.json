@@ -1497,7 +1497,17 @@
                 "adaptive_step_seconds": 18.5703125,
                 "adaptive_continuation_seconds": 103.515625,
                 "cold_confirmed": false,
-                "supported_by": "Coupled6DASDComposite24LateStepProfile_2026-12-27.md"
+                "supported_by": "Coupled6DASDComposite24LateStepProfile_2026-12-27.md",
+                "cold_profile": {
+                  "source": "CoupledASDComposite24ColdAdvanceProfile20261227.zip/Summary.json",
+                  "exact_independently_verified_fields": 79,
+                  "status": "TimeOut",
+                  "peak": 56.56223635349291,
+                  "terminal_concrete_use": 0.9214664014915255,
+                  "slow_plateau_seconds": 49.2890625,
+                  "window_transition_seconds": 49.8203125,
+                  "supported_by": "Coupled6DASDComposite24ColdAdvanceProfile_2026-12-27.md"
+                }
               }
             }
           }
