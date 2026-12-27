@@ -1623,6 +1623,17 @@
             "fields": 120,
             "final_concrete_use": 0.07205108249064072,
             "supported_by": "Coupled6DASDCircle20SteelTransfer_2026-12-27.md"
+          },
+          {
+            "source": "CoupledASDCircle20Reload20261227.zip/Summary.json",
+            "status": "TimeOut",
+            "reason": "Продолжение VBA от поля №120 приняло семь полей и исчерпало срок. Независимые продолжения прошли второй максимум λ = 89.972832. Полный предел остаётся открытым.",
+            "last_recorded_factor": 89.8741285399904,
+            "fields": 127,
+            "independent_secant_fields_verified_in_vba": 184,
+            "independent_secant_last_factor": 8.605065945728969,
+            "independent_tangent_last_factor": 8.439804804625487,
+            "supported_by": "Coupled6DASDCircle20Reload_2026-12-27.md"
           }
         ],
         "22": [
