@@ -1434,6 +1434,11 @@
                     "width_per_mille": 0.00511890247898882,
                     "last_increment_direction_accepted": true,
                     "three_increment_secant_factor": 57.17906467585709
+                  },
+                  "width_recovery_vba": {
+                    "source": "CoupledASDCircleWindowScaleNative20261227.zip/Summary.json",
+                    "confirmed_local_fields": 0,
+                    "solved_with_original_budget": false
                   }
                 }
               }
@@ -1525,6 +1530,12 @@
                     "width_per_mille": 0.0021143553061654698,
                     "last_increment_direction_accepted": false,
                     "three_increment_secant_factor": 33.57036799783359
+                  },
+                  "width_recovery_vba": {
+                    "source": "CoupledASDCircleWindowScaleNative20261227.zip/Summary.json",
+                    "confirmed_local_fields": 2,
+                    "solved_with_original_budget": false,
+                    "local_factor_with_reserve": 33.5431389156299
                   }
                 }
               }
