@@ -1418,6 +1418,23 @@
                   "quarter_width_factor": 57.1505585818952,
                   "quarter_width_seconds": 2.2265625,
                   "full_width_solved_with_more_calls_or_reserve": false
+                },
+                "cold_quarter_retry": {
+                  "source": "CoupledASDCircleExactQuarterCold20261227.zip/Summary.json",
+                  "status": "TimeOut",
+                  "common_fields": 56,
+                  "verified_fields": 94,
+                  "accepted_quarters": 8,
+                  "first_changed_window_seconds": 10.1796875,
+                  "last_factor": 57.913158916504784,
+                  "concrete_use_at_last": 0.08012834838767119,
+                  "width_recovery_external": {
+                    "source": "CoupledASDCircleWindowScaleRecovery20261227.zip/Summary.json",
+                    "anchor_index": 61,
+                    "width_per_mille": 0.00511890247898882,
+                    "last_increment_direction_accepted": true,
+                    "three_increment_secant_factor": 57.17906467585709
+                  }
                 }
               }
             }
@@ -1492,6 +1509,23 @@
                   "quarter_width_seconds": 2.890625,
                   "half_width_with_reserve_factor": 33.6410385638076,
                   "full_width_solved_with_more_calls_or_reserve": false
+                },
+                "cold_quarter_retry": {
+                  "source": "CoupledASDCircleExactQuarterCold20261227.zip/Summary.json",
+                  "status": "TimeOut",
+                  "common_fields": 51,
+                  "verified_fields": 87,
+                  "accepted_quarters": 9,
+                  "first_changed_window_seconds": 11.78515625,
+                  "last_factor": 34.12919908878868,
+                  "concrete_use_at_last": 0.11671637497513476,
+                  "width_recovery_external": {
+                    "source": "CoupledASDCircleWindowScaleRecovery20261227.zip/Summary.json",
+                    "anchor_index": 56,
+                    "width_per_mille": 0.0021143553061654698,
+                    "last_increment_direction_accepted": false,
+                    "three_increment_secant_factor": 33.57036799783359
+                  }
                 }
               }
             }
