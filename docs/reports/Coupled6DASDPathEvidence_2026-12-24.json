@@ -1161,6 +1161,15 @@
                       "single_field_residual_ratio": 0.9465270006482296,
                       "two_field_factor": 54.11706986938594,
                       "two_field_residual_ratio": 0.9467793441019987,
+                      "affine_projection": {
+                        "source": "CoupledASDComposite24TerminalAffineProjection20261227.zip/Summary.json",
+                        "near_limit_use": 0.9994999996363045,
+                        "near_limit_load_uncertainty": 1.0067523100539262,
+                        "short_path_factor": 53.833027383435926,
+                        "short_path_residual_ratio": 0.0517195127269624,
+                        "short_path_load_uncertainty": 0.00698488474932312,
+                        "cold_confirmed": false
+                      },
                       "cold_confirmed": false
                     }
                   },
