@@ -1098,6 +1098,27 @@
               "recorded_material_confirmed": true,
               "cold_confirmed": false
             },
+            "late_native_material_search": {
+              "report": "Coupled6DASDComposite24NativeNearCompression_2026-12-27.md",
+              "native_seed_follow_source": "CoupledASDComposite24NativeOppositeFollowVBA20261227.zip/Summary.json",
+              "native_seed_independent_follow_source": "CoupledASDComposite24NativeOppositeFollowIndependent20261227.zip/Summary.json",
+              "native_seed_follow_peak": 54.7191113102398,
+              "native_seed_independent_follow_peak": 57.27481349448875,
+              "native_trial_sources": [
+                "CoupledASDComposite24LateCompressionSeedsVBA20261227.zip/Summary.json",
+                "CoupledASDComposite24LateCompressionScaledSeedsVBA20261227.zip/Summary.json",
+                "CoupledASDComposite24LateNativeSeedMaterialProof20261227.zip/Summary.json"
+              ],
+              "warm_native_source": "CoupledASDComposite24NearCompressionContinuationVBA20261227.zip/Summary.json",
+              "warm_native_prefix_fields": 90,
+              "warm_native_verified_fields": 91,
+              "native_peak": 58.62540331417391,
+              "native_concrete_use": 0.9994990979613877,
+              "native_load_uncertainty": 0.01878420418198427,
+              "independent_load_uncertainty": 0.018875258392561704,
+              "warm_native_material_confirmed": true,
+              "cold_confirmed": false
+            },
             "adaptive_material_subdivision": {
               "source": "CoupledASDComposite24MaterialDefect20261227.zip/Summary.json",
               "report": "Coupled6DASDComposite24AdaptiveMaterialDefect_2026-12-27.md",
