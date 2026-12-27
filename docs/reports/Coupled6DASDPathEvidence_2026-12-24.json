@@ -1917,6 +1917,20 @@
                   "external_spatial_phase": "Independent/Pointed28ColdSpatialPhaseFollow20261227.zip/Summary.json",
                   "external_verified_fields": 64,
                   "external_last_factor": 54.85017619562957,
+                  "spatial_vba_replay": {
+                    "source": "CoupledASDPointed28SpatialReplay20261227.zip/Summary.json",
+                    "report": "Coupled6DASDPointed28SpatialReplay_2026-12-27.md",
+                    "cold_fields": 61,
+                    "cold_short_phase_calls": 108,
+                    "cold_short_phase_seconds": 10.703125,
+                    "verified_by_vba": 64,
+                    "last_verified_factor": 54.8501761956296,
+                    "last_vba_residual": 0.999877889537791,
+                    "last_after_history_update_residual": 1.0927725601339702,
+                    "last_fixed_strain_optimal_residual_at_original_scale": 1.0706879792025372,
+                    "fast_peak_preserved": 71.40030010796737,
+                    "cold_confirmed": false
+                  },
                   "cold_confirmed": false
                 },
                 "cold_confirmed": false
