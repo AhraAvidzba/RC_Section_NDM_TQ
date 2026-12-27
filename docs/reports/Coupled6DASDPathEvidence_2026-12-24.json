@@ -1147,6 +1147,27 @@
               "phase_independent_follow_concrete_use": 0.8535014093342369,
               "cold_confirmed": false
             },
+            "cold_full_field_and_high_branch": {
+              "report": "Coupled6DASDComposite24ColdFullFieldReplay_2026-12-27.md",
+              "cold_comparison_source": "CoupledASDComposite24ColdFullFields20261227.zip/Summary.json",
+              "cold_comparison_verified_fields": 222,
+              "cold_short_material_factor": 53.83139221331096,
+              "cold_highest_verified_factor": 61.564998129344666,
+              "high_branch_source": "CoupledASDComposite24HighestBranchCurrent20261227.zip/Summary.json",
+              "high_branch_control": "CoupledASDComposite24HighestBranchHistory20261227.zip/Summary.json",
+              "high_branch_prefix_fields": 101,
+              "high_branch_refined_source": "CoupledASDComposite24HighestBranchRefined20261227.zip/Results.json",
+              "high_branch_verified_fields": 104,
+              "high_branch_peak_and_material_factor": 63.30180066139879,
+              "high_branch_concrete_use": 0.9994999999999722,
+              "high_branch_independent_load_uncertainty": 0.01863856871186091,
+              "high_branch_native_replay_source": "CoupledASDComposite24HighestRefinedReplayVBA20261227.zip/Summary.json",
+              "high_branch_native_replay_load_uncertainty": 0.019808321878559534,
+              "high_branch_native_replay_confirmed": true,
+              "high_branch_native_follow_source": "CoupledASDComposite24HighestBranchMaterialVBA20261227.zip/Summary.json",
+              "high_branch_native_follow_confirmed": false,
+              "cold_confirmed": false
+            },
             "adaptive_material_subdivision": {
               "source": "CoupledASDComposite24MaterialDefect20261227.zip/Summary.json",
               "report": "Coupled6DASDComposite24AdaptiveMaterialDefect_2026-12-27.md",
