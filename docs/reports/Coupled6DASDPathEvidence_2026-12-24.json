@@ -1613,6 +1613,16 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
             "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 99.417652."
+          },
+          {
+            "source": "CoupledASDCircle20SteelTransfer20261227.zip/control/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Два холодных запуска с разным порогом пробы по стали приняли одинаковые поля. Лимит 240 с после пика, предельная деформация не достигнута.",
+            "peak_factor": 98.79157084352534,
+            "last_recorded_factor": 89.87018390739414,
+            "fields": 120,
+            "final_concrete_use": 0.07205108249064072,
+            "supported_by": "Coupled6DASDCircle20SteelTransfer_2026-12-27.md"
           }
         ],
         "22": [
