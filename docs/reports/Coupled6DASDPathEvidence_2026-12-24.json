@@ -1658,6 +1658,15 @@
             "nonnegative_post_origin_maxima": [84.04268397524092, 88.76297096893045],
             "nonnegative_fields_verified_in_vba": 116,
             "supported_by": "Coupled6DASDCircle20FromZero_2026-12-27.md"
+          },
+          {
+            "source": "CoupledASDCircle20BoundedOrigin20261227.zip/Summary.json",
+            "status": "TimeOut",
+            "reason": "Тестовый VBA продолжил исходную историю от λ = 0 с ограничением λ ≥ 0 внутри фазовой поправки. OpenSees повторил 41 новое поле. За 96 с продолжения материальный предел не достигнут.",
+            "origin_field": 75,
+            "post_origin_peak": 84.41799487778151,
+            "new_fields_verified_in_opensees": 41,
+            "supported_by": "Coupled6DASDCircle20BoundedOrigin_2026-12-27.md"
           }
         ],
         "22": [
