@@ -1189,6 +1189,31 @@
               "native_candidate_refined_load_uncertainty": 0.023812813518047884,
               "cold_confirmed": false
             },
+            "material_sector_and_load_support": {
+              "report": "Coupled6DASDComposite24MaterialSectorAndSupport_2026-12-27.md",
+              "sector_local_source": "CoupledASDComposite24ColdMaterialSectorlocal20261227.zip/Summary.json",
+              "sector_dominant_control_source": "CoupledASDComposite24ColdMaterialSectordominant20261227.zip/Summary.json",
+              "sector_verified_fields": 92,
+              "sector_last_factor": 56.97273222670145,
+              "sector_last_concrete_use": 0.9618799897515193,
+              "sector_native_source": "CoupledASDComposite24ColdMaterialSectorVBA20261227.zip/Summary.json",
+              "sector_native_last_factor": 57.964910668534145,
+              "sector_native_last_concrete_use": 0.9598350122888323,
+              "sector_recenter_source": "CoupledASDComposite24ColdMaterialRecenter20261227.zip/Summary.json",
+              "local_adjoint_secant_source": "CoupledASDComposite24MaterialSupportSecant20261227.zip/Summary.json",
+              "local_adjoint_control_load_uncertainty": 0.022238647665484494,
+              "local_adjoint_secant_load_uncertainty": 0.021324631106384447,
+              "high_branch_connection_source": "CoupledASDComposite24HighBranchConnection20261227.zip/Summary.json",
+              "high_branch_connection_support_source": "CoupledASDComposite24HighBranchConnectionSupport20261227.zip/Summary.json",
+              "same_load_field_distance_relative_to_incoming_step": 1.79220114239201,
+              "same_load_lower_seed_relative_load_uncertainty": 0.11113481428161849,
+              "same_load_upper_seed_relative_load_uncertainty": 0.023842291495597284,
+              "high_branch_native_load_seed_source": "CoupledASDComposite24HighestBranchLoadSeedsVBA20261227.zip/Summary.json",
+              "high_branch_native_field_seed_source": "CoupledASDComposite24HighestBranchFieldSeedsVBA20261227.zip/Summary.json",
+              "high_branch_native_field_seed_verified_fields": 106,
+              "high_branch_native_field_seed_qualifies": false,
+              "cold_confirmed": false
+            },
             "adaptive_material_subdivision": {
               "source": "CoupledASDComposite24MaterialDefect20261227.zip/Summary.json",
               "report": "Coupled6DASDComposite24AdaptiveMaterialDefect_2026-12-27.md",
@@ -2575,7 +2600,10 @@
                 "adjoint_source": "CoupledASDPointedAll6LateAdjointTrust20261227.zip/Results.json",
                 "adjoint_verified_fields": 43,
                 "adjoint_best_relative_uncertainty": 0.05656469654111279,
-                "adjoint_confirmed": false
+                "adjoint_confirmed": false,
+                "secant_comparison_source": "CoupledASDPointedAll6MaterialSupportSecant20261227.zip/Summary.json",
+                "secant_comparison_control_relative_uncertainty": 0.05618798709991715,
+                "secant_comparison_relative_uncertainty": 0.0565699846120685
               },
               "cold_confirmed": false
             }
