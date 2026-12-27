@@ -1119,6 +1119,34 @@
               "warm_native_material_confirmed": true,
               "cold_confirmed": false
             },
+            "phase_direction_and_early_restart": {
+              "report": "Coupled6DASDPhaseDirectionAndCompressionTransfer_2026-12-27.md",
+              "early_native_source": "CoupledASDComposite24ShortBranchFollowAudit20261227.zip/Summary.json",
+              "early_native_force_replay": "CoupledASDComposite24ShortBranchForceReplay20261227.zip/Summary.json",
+              "early_native_prefix_fields": 40,
+              "early_native_reference_matching_fields": 41,
+              "early_native_fields": 87,
+              "early_native_peak": 38.490673213616134,
+              "early_native_concrete_use": 0.330699565404643,
+              "early_native_disagreement_field": 81,
+              "early_native_disagreement_vba_residual_ratio": 0.998857380560656,
+              "early_native_disagreement_opensees_residual_ratio": 1.004339357604445,
+              "early_native_coordinates_source": "CoupledASDComposite24ShortBranchCoordinates20261227.zip/Summary.json",
+              "early_native_disagreement_gauge_ratio": 0.08270118115842408,
+              "early_native_disagreement_projected_tensor_change": 2.5596037468364474e-08,
+              "early_native_exact_tensor_vector_source": "CoupledASDComposite24ShortBranchFullFieldVector20261227.zip/Summary.json",
+              "early_native_exact_tensor_vector_verified_fields": 87,
+              "early_native_exact_tensor_vector_maximum_residual_gap": 2.4674390308732086e-09,
+              "phase_source": "CoupledASDComposite24ConditionedPhaseAxis20261227.zip/Summary.json",
+              "phase_prefix_fields": 71,
+              "phase_new_lambda": 54.683674632306754,
+              "phase_new_residual_ratio": 0.07301198121355608,
+              "phase_independent_follow_source": "CoupledASDComposite24ConditionedPhaseFollow20261227.zip/Summary.json",
+              "phase_independent_follow_fields": 88,
+              "phase_independent_follow_peak": 56.98601900450918,
+              "phase_independent_follow_concrete_use": 0.8535014093342369,
+              "cold_confirmed": false
+            },
             "adaptive_material_subdivision": {
               "source": "CoupledASDComposite24MaterialDefect20261227.zip/Summary.json",
               "report": "Coupled6DASDComposite24AdaptiveMaterialDefect_2026-12-27.md",
@@ -2494,6 +2522,18 @@
                 "movable_band_relative_uncertainty": 0.04582662510379439,
                 "compatible_linear_window_relative_bound": 0.03028935571959519,
                 "cold_confirmed": false
+              },
+              "warm_material_transfer": {
+                "report": "Coupled6DASDPhaseDirectionAndCompressionTransfer_2026-12-27.md",
+                "native_source": "CoupledASDPointedAll6NearCompressionVBA20261227.zip/Summary.json",
+                "native_prefix_fields": 42,
+                "native_added_fields": 0,
+                "native_target_concrete_use": 0.9995,
+                "native_confirmed": false,
+                "adjoint_source": "CoupledASDPointedAll6LateAdjointTrust20261227.zip/Results.json",
+                "adjoint_verified_fields": 43,
+                "adjoint_best_relative_uncertainty": 0.05656469654111279,
+                "adjoint_confirmed": false
               },
               "cold_confirmed": false
             }
