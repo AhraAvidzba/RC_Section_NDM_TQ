@@ -1070,6 +1070,17 @@
                 "cold_widths_first_reached_factor": 56.3419855368007,
                 "cold_widths_first_unchanged_prefix": 62
               },
+              "wide_ordinary_first": {
+                "source": "CoupledASDComposite24ColdWideFirst20261227.zip/Cold/Verification.json",
+                "report": "Coupled6DASDComposite24ColdWideFirst_2026-12-27.md",
+                "status": "TimeOut",
+                "budget_seconds": 240,
+                "verified_states": 71,
+                "unchanged_prefix": 68,
+                "reached_factor": 57.53828043135932,
+                "concrete_limit_use": 0.8437132397097651,
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
             }
