@@ -1527,7 +1527,18 @@
                       "peak": 56.56223635349291,
                       "terminal_concrete_use": 0.9254779973009739,
                       "status": "TimeOut",
-                      "supported_by": "Coupled6DASDComposite24ColdHalfFirst_2026-12-27.md"
+                      "supported_by": "Coupled6DASDComposite24ColdHalfFirst_2026-12-27.md",
+                      "rebound_material_probe": {
+                        "source": "CoupledASDComposite24Rebound20261227.zip/Summary.json",
+                        "source_prefix": 83,
+                        "plain_verified_fields": 84,
+                        "plain_terminal_factor": 22.4058799614952,
+                        "plain_terminal_concrete_use": 0.9295381541242776,
+                        "guard_half_terminal_factor": 27.10431461620736,
+                        "guard_half_terminal_concrete_use": 0.9249660073440642,
+                        "cold_confirmed": false,
+                        "supported_by": "Coupled6DASDComposite24Rebound_2026-12-27.md"
+                      }
                     }
                   },
                   "early_local_window": {
