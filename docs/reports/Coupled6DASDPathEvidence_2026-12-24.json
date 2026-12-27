@@ -1516,7 +1516,16 @@
                     "long_phase_external_factor": 54.37404592040522,
                     "long_phase_external_residual_ratio": 0.038606521243906844,
                     "cold_confirmed": false,
-                    "supported_by": "Coupled6DASDComposite24EarlyWindow_2026-12-27.md"
+                    "supported_by": "Coupled6DASDComposite24EarlyWindow_2026-12-27.md",
+                    "cold_local_trial": {
+                      "source": "CoupledASDComposite24ColdLocalWindow20261227.zip/Summary.json",
+                      "matched_cold_prefix": 56,
+                      "verified_fields": 74,
+                      "peak": 54.4457242780952,
+                      "terminal_concrete_use": 0.8437132397097651,
+                      "status": "TimeOut",
+                      "supported_by": "Coupled6DASDComposite24ColdLocalWindow_2026-12-27.md"
+                    }
                   }
                 }
               }
