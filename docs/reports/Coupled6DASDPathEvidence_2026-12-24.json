@@ -979,7 +979,34 @@
               "one_step_field_separation_in_phase_widths": 0.442707674889672,
               "two_step_factors": [36.30211937738159, 36.295228093910126],
               "two_step_equilibrium_utilizations": [0.04195384808551536, 0.06021257327666009],
-              "checked_by_opensees": true
+              "checked_by_opensees": true,
+              "online_predictors": {
+                "source": "CoupledASDComposite24OnlineForkPredictors20261227.zip/Summary.json",
+                "report": "Coupled6DASDComposite24OnlineFork_2026-12-27.md",
+                "unchanged_prefix": 39,
+                "phase_width_per_mille": 0.012215400202031266,
+                "first_weak_direction_factors": [36.337572482572426, 36.29217267387833],
+                "first_weak_direction_verified_lengths": [44, 44],
+                "continuation": {
+                  "positive_direction_source": "CoupledASDComposite24ContinueOnlineForkPlus20261227.zip/Summary.json",
+                  "negative_direction_source": "CoupledASDComposite24ContinueOnlineForkRebound20261227.zip/Summary.json",
+                  "positive_direction_verified_fields": 59,
+                  "negative_direction_verified_fields": 99,
+                  "negative_direction_last_factor": 58.08086721827737,
+                  "negative_direction_concrete_use": 0.6994587432255622
+                },
+                "native_local_comparison": {
+                  "prediction_source": "CoupledASDComposite24OnlineForkVBAPredictions20261227.zip/Summary.json",
+                  "verified_seed_source": "CoupledASDComposite24OnlineForkVBAVerifiedSeeds20261227.zip/Summary.json",
+                  "residual_radius_source": "CoupledASDComposite24OnlineForkVBAResidualRadius20261227.zip/Summary.json",
+                  "phase_radius_source": "CoupledASDComposite24OnlineForkVBAPhaseRadius20261227.zip/Summary.json",
+                  "original_native_predictions_accepted": 0,
+                  "independent_native_seeds_verified": 2,
+                  "residual_radius_factor": 36.2448386051666,
+                  "phase_radius_factor": 36.2448386051666,
+                  "cold_confirmed": false
+                }
+              }
             },
             "matched_fork_continuation": {
               "source": "CoupledASDComposite24MatchedForkContinuation20261227.zip/Summary.json",
