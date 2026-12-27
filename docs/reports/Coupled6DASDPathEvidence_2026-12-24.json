@@ -1488,7 +1488,17 @@
               "material_relative_uncertainty": 0.010996933871677217,
               "slowest_step_seconds": 94.6875,
               "cold_confirmed": false,
-              "supported_by": "Coupled6DASDComposite24LateMaterialTrace_2026-12-27.md"
+              "supported_by": "Coupled6DASDComposite24LateMaterialTrace_2026-12-27.md",
+              "adaptive_order": {
+                "source": "CoupledASDComposite24LateStepProfile20261227.zip/Summary.json",
+                "first_reordered_field": 94,
+                "exact_independently_verified_fields": 98,
+                "control_step_seconds": 97.2578125,
+                "adaptive_step_seconds": 18.5703125,
+                "adaptive_continuation_seconds": 103.515625,
+                "cold_confirmed": false,
+                "supported_by": "Coupled6DASDComposite24LateStepProfile_2026-12-27.md"
+              }
             }
           }
         ]
