@@ -1902,6 +1902,23 @@
                   "single_contraction_calls": 136,
                   "cold_confirmed": false
                 },
+                "cold_phase_comparison": {
+                  "source": "CoupledASDPointed28ColdPhase20261227.zip/Summary.json",
+                  "report": "Coupled6DASDPointed28ColdPhase_2026-12-27.md",
+                  "identical_cold_fields": 61,
+                  "stock_fields": 62,
+                  "candidate_fields": 61,
+                  "cold_peak_factor": 73.98514907095753,
+                  "stock_last_factor": 57.70609538938111,
+                  "candidate_last_factor": 58.76671588224017,
+                  "parent_calls": 108,
+                  "parent_seconds": 9.35546875,
+                  "parent_accepted": false,
+                  "external_spatial_phase": "Independent/Pointed28ColdSpatialPhaseFollow20261227.zip/Summary.json",
+                  "external_verified_fields": 64,
+                  "external_last_factor": 54.85017619562957,
+                  "cold_confirmed": false
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false
