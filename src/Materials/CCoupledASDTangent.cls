@@ -370,51 +370,55 @@ Private Sub Reconstruct(ByRef projectors() As Double, ByRef principal() As Doubl
     Next j
 End Sub
 
-' Собирает спектральную производную из проекторов 3×3 в плоском представлении по столбцам.
-' Три упругих коэффициента подготавливаются один раз для всех инженерных компонент.
-' Порядок сложения проекторов сохраняется в следе, смешанном произведении и итоговой матрице.
+' Собирает касательную для различных главных напряжений из проекторов 3 на 3.
+' Коэффициенты изотропной упругости общие для всех компонент.
+' Сохраняет порядок суммирования в каждом элементе касательной.
 Private Sub AssembleTangent(ByRef initial() As Double, ByRef nominal() As Double, ByRef jacobian() As Double, _
         ByRef projectors() As Double, ByRef tangent() As Double)
     Dim column As Long, a As Long, b As Long, i As Long, j As Long, first As Long, second As Long
     Dim projection(1 To 9, 1 To 3) As Double, scaledShear(1 To 9, 1 To 3) As Double
     Dim scaledLame(1 To 9, 1 To 3) As Double, scaledLongitudinal(1 To 9, 1 To 3) As Double
-    Dim projected(1 To 9, 1 To 3) As Double, mixed(1 To 9) As Double, principalIncrement(1 To 3) As Double
-    Dim ratios(1 To 3, 1 To 3) As Double, ratio As Double, value As Double, entry As Double
+    Dim mixed(1 To 9, 1 To 6) As Double, principalIncrement(1 To 3) As Double
+    Dim ratio As Double, value As Double, entry As Double
     Dim element As Long, start As Long, shearStart As Long, shearEnd As Long
     Dim dxx As Double, dyy As Double, dzz As Double, dxy As Double, dxz As Double, dyz As Double
+    Dim firstTerm As Double, secondTerm As Double, thirdTerm As Double
+    Dim firstDirection As Double, secondDirection As Double, thirdDirection As Double
     For i = 1 To 3
         element = 0
         For b = 1 To 3
             For a = 1 To 3
                 element = element + 1
                 entry = projectors(a, b, i)
-                projection(element, i) = entry
+                projection(element, i) = entry ' Индекс меняется сначала по строке проектора 3 на 3.
                 scaledLame(element, i) = entry * mLame
                 scaledLongitudinal(element, i) = entry * mElastic(1, 1, 1)
                 scaledShear(element, i) = entry * mG
             Next a
         Next b
     Next i
-    For i = 1 To 2
-        For j = i + 1 To 3: ratios(i, j) = (nominal(i) - nominal(j)) / (initial(i) - initial(j)): Next j
-    Next i
     For column = 1 To 6
-        If column <= 3 Then
-            start = 3 * (column - 1) + 1
-            For i = 1 To 3
-                For element = 1 To start - 1: projected(element, i) = scaledLame(element, i): Next element
-                For element = start To start + 2: projected(element, i) = scaledLongitudinal(element, i): Next element
-                For element = start + 3 To 9: projected(element, i) = scaledLame(element, i): Next element
-                principalIncrement(i) = projected(1, i) + projected(5, i) + projected(9, i)
-            Next i
-        Else
-            first = 1: second = column - 2
-            If column = 6 Then first = 2: second = 3
-            shearStart = 3 * (second - 1): shearEnd = 3 * (first - 1)
-            For i = 1 To 3
-                principalIncrement(i) = scaledShear(shearStart + first, i) + scaledShear(shearEnd + second, i)
-            Next i
-        End If
+        Select Case column
+            Case 1
+                For i = 1 To 3
+                    principalIncrement(i) = scaledLongitudinal(1, i) + scaledLame(5, i) + scaledLame(9, i)
+                Next i
+            Case 2
+                For i = 1 To 3
+                    principalIncrement(i) = scaledLame(1, i) + scaledLongitudinal(5, i) + scaledLame(9, i)
+                Next i
+            Case 3
+                For i = 1 To 3
+                    principalIncrement(i) = scaledLame(1, i) + scaledLame(5, i) + scaledLongitudinal(9, i)
+                Next i
+            Case Else
+                first = 1: second = column - 2
+                If column = 6 Then first = 2: second = 3
+                shearStart = 3 * (second - 1): shearEnd = 3 * (first - 1)
+                For i = 1 To 3
+                    principalIncrement(i) = scaledShear(shearStart + first, i) + scaledShear(shearEnd + second, i)
+                Next i
+        End Select
         dxx = 0#: dyy = 0#: dzz = 0#: dxy = 0#: dxz = 0#: dyz = 0#
         For i = 1 To 3
             value = 0#
@@ -423,30 +427,50 @@ Private Sub AssembleTangent(ByRef initial() As Double, ByRef nominal() As Double
             dzz = dzz + value * projection(9, i): dxy = dxy + value * projection(4, i)
             dxz = dxz + value * projection(7, i): dyz = dyz + value * projection(8, i)
         Next i
-        For i = 1 To 2
-            For j = i + 1 To 3
-                ratio = ratios(i, j)
-                If column <= 3 Then
-                    For start = 0 To 6 Step 3
-                        For a = 1 To 3
-                            mixed(start + a) = projected(a, i) * projection(start + 1, j) _
-                                    + projected(a + 3, i) * projection(start + 2, j) + projected(a + 6, i) * projection(start + 3, j)
-                        Next a
-                    Next start
-                Else
-                    For start = 0 To 6 Step 3
-                        For a = 1 To 3
-                            mixed(start + a) = scaledShear(shearStart + a, i) * projection(start + first, j) _
-                                    + scaledShear(shearEnd + a, i) * projection(start + second, j)
-                        Next a
-                    Next start
-                End If
-                dxx = dxx + ratio * (mixed(1) + mixed(1)): dyy = dyy + ratio * (mixed(5) + mixed(5))
-                dzz = dzz + ratio * (mixed(9) + mixed(9)): dxy = dxy + ratio * (mixed(4) + mixed(2))
-                dxz = dxz + ratio * (mixed(7) + mixed(3)): dyz = dyz + ratio * (mixed(8) + mixed(6))
-            Next j
-        Next i
         tangent(1, column) = dxx: tangent(2, column) = dyy: tangent(3, column) = dzz
         tangent(4, column) = dxy: tangent(5, column) = dxz: tangent(6, column) = dyz
     Next column
+    For i = 1 To 2
+        For j = i + 1 To 3
+            ratio = (nominal(i) - nominal(j)) / (initial(i) - initial(j))
+            For start = 0 To 6 Step 3 ' Общие операнды для трёх нормальных компонент.
+                firstDirection = projection(start + 1, j)
+                secondDirection = projection(start + 2, j)
+                thirdDirection = projection(start + 3, j)
+                For a = 1 To 3
+                    firstTerm = scaledLame(a, i)
+                    secondTerm = scaledLame(a + 3, i)
+                    thirdTerm = scaledLame(a + 6, i)
+                    element = start + a
+                    mixed(element, 1) = scaledLongitudinal(a, i) * firstDirection _
+                                      + secondTerm * secondDirection + thirdTerm * thirdDirection
+                    mixed(element, 2) = firstTerm * firstDirection _
+                                      + scaledLongitudinal(a + 3, i) * secondDirection + thirdTerm * thirdDirection
+                    mixed(element, 3) = firstTerm * firstDirection _
+                                      + secondTerm * secondDirection + scaledLongitudinal(a + 6, i) * thirdDirection
+                Next a
+            Next start
+            For column = 4 To 6
+                first = 1: second = column - 2
+                If column = 6 Then first = 2: second = 3
+                shearStart = 3 * (second - 1): shearEnd = 3 * (first - 1)
+                For start = 0 To 6 Step 3
+                    firstDirection = projection(start + first, j)
+                    secondDirection = projection(start + second, j)
+                    For a = 1 To 3
+                        mixed(start + a, column) = scaledShear(shearStart + a, i) * firstDirection _
+                                                     + scaledShear(shearEnd + a, i) * secondDirection
+                    Next a
+                Next start
+            Next column
+            For column = 1 To 6
+                tangent(1, column) = tangent(1, column) + ratio * (mixed(1, column) + mixed(1, column))
+                tangent(2, column) = tangent(2, column) + ratio * (mixed(5, column) + mixed(5, column))
+                tangent(3, column) = tangent(3, column) + ratio * (mixed(9, column) + mixed(9, column))
+                tangent(4, column) = tangent(4, column) + ratio * (mixed(4, column) + mixed(2, column))
+                tangent(5, column) = tangent(5, column) + ratio * (mixed(7, column) + mixed(3, column))
+                tangent(6, column) = tangent(6, column) + ratio * (mixed(8, column) + mixed(6, column))
+            Next column
+        Next j
+    Next i
 End Sub
