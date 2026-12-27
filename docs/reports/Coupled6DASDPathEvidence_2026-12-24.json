@@ -3074,6 +3074,15 @@
             "experimental_peak": 74.4362404806355,
             "additional_independent_fields": 600,
             "supported_by": "Coupled6DASDOriginLinearEntry_2026-12-27.md"
+          },
+          {
+            "source": "CoupledASDAnnulusReactionPhaseFollow20261227.zip/Summary.json",
+            "status": "TimeOut",
+            "reason": "Холодный прогон за 240 с вернул 109 прежних полей и завершился до вызова резерва. От сохранённого поля №126 однократный резерв с обновлением минимума ширины позволил принять 24 последовательных равновесия. Материальный предел не достигнут.",
+            "cold_fields_verified_in_opensees": 109,
+            "additional_native_replay_fields": 24,
+            "experimental_replay_peak": 77.0505524484551,
+            "supported_by": "Coupled6DASDAnnulusReactionPhaseFollow_2026-12-27.md"
           }
         ],
         "28": [
