@@ -1412,7 +1412,13 @@
                 "exact_accepted": 4,
                 "last_factor": 51.21884396150785,
                 "first_failed_window_seconds": 58.30859375,
-                "independently_accepted_width_ratios": [1, 0.5, 0.25, 0.125]
+                "independently_accepted_width_ratios": [1, 0.5, 0.25, 0.125],
+                "native_local_replay": {
+                  "source": "CoupledASDCircleFailedPhaseReplay20261227.zip/Summary.json",
+                  "quarter_width_factor": 57.1505585818952,
+                  "quarter_width_seconds": 2.2265625,
+                  "full_width_solved_with_more_calls_or_reserve": false
+                }
               }
             }
           }
@@ -1479,7 +1485,14 @@
                 "exact_accepted": 1,
                 "last_factor": 34.048118646288785,
                 "first_window_with_exact_rejection_seconds": 48.46875,
-                "independently_accepted_width_ratios": [0.5, 0.25, 0.125]
+                "independently_accepted_width_ratios": [0.5, 0.25, 0.125],
+                "native_local_replay": {
+                  "source": "CoupledASDCircleFailedPhaseReplay20261227.zip/Summary.json",
+                  "quarter_width_factor": 33.6671033421539,
+                  "quarter_width_seconds": 2.890625,
+                  "half_width_with_reserve_factor": 33.6410385638076,
+                  "full_width_solved_with_more_calls_or_reserve": false
+                }
               }
             }
           }
