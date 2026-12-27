@@ -1111,6 +1111,22 @@
                   "peak_concrete_use": 0.8437132397097651,
                   "cold_confirmed": false
                 },
+                "governing_compression_reload": {
+                  "source": "CoupledASDComposite24ReloadTransition20261227.zip/Summary.json",
+                  "report": "Coupled6DASDComposite24ReloadTransition_2026-12-27.md",
+                  "common_prefix": 62,
+                  "verified_native_reload_trials": 5,
+                  "cold_status": "TimeOut",
+                  "cold_budget_seconds": 240,
+                  "cold_verified_states": 83,
+                  "cold_reload_verified_switches": 1,
+                  "cold_reached_factor": 56.56223635349291,
+                  "cold_concrete_use": 0.9243391480935259,
+                  "continued_material_band_use": 0.9910000000000062,
+                  "continued_material_band_factor": 54.10457027817784,
+                  "continued_material_band_load_uncertainty": 0.13072695156978534,
+                  "cold_confirmed": false
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false
