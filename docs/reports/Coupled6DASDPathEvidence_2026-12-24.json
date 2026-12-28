@@ -2695,6 +2695,22 @@
               "diagnostic_material_end": true,
               "cold_confirmed": false
             },
+            "native_distributed_pilot": {
+              "report": "Coupled6DASDPointedDistributedNative_2026-12-29.md",
+              "source": "CoupledPointedASDDistributedNative20261229.zip/VBA/ColdPilot/Verification.json",
+              "checked_directions": 7,
+              "expected_inactive_directions": 1,
+              "cold_fields": 77,
+              "shared_cold_fields": 41,
+              "cold_factor": 109.5402375952106,
+              "cold_concrete_use": 0.6268571481683208,
+              "cold_status": "TimeOut",
+              "adaptive_phase_cold_fields": 51,
+              "adaptive_phase_cold_factor": 108.9441559409247,
+              "adaptive_phase_cold_concrete_use": 0.6191099312525804,
+              "adaptive_phase_cold_status": "TimeOut",
+              "cold_confirmed": false
+            },
             "cold_confirmed": false
           }
         ],
