@@ -2665,6 +2665,15 @@
             "verified_followed_fields_total": 61,
             "verified_last_factor": 0.0,
             "verified_concrete_use": 0.6386321345897085,
+            "origin_direction_check": {
+              "report": "Coupled6DASDPointedAxialShearOriginDirection_2026-12-28.md",
+              "source": "CoupledPointedAxialShearOriginDirection20261228.zip/ExactOrigin/Verification.json",
+              "verified_followed_fields_total": 69,
+              "verified_forward_factor_after_zero": 0.0011938969481229916,
+              "refined_zero_weak_residual_ratio": 0.000030193033159745214,
+              "refined_zero_next_load_secant_cosine": -0.5620695961000921,
+              "cold_peak_post_commit_residual_ratio": 3.34521749761721
+            },
             "cold_confirmed": false
           }
         ],
