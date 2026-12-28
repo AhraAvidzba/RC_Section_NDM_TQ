@@ -3604,6 +3604,11 @@
             "source": "CoupledAnnulusStockOrderMatrix20261221.zip/full-44/NativeRun.json",
             "status": "TimeOut",
             "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с: предел деформаций не достигнут. Достигнуто λ = 144.962929. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledASDAnnulus44MovingBound20261229.zip/VBA/Comparison.json",
+            "status": "DiagnosticReplay",
+            "reason": "OpenSees и VBA повторили 135 полей с максимумом λ = 171.533991 и конечной деформацией стали 99.79189 %. Внешняя оценка нагрузки на уточнённом поле 1.9102 %, текущие оценки VBA выше 2 %. Холодный поиск остаётся открытым."
           }
         ],
         "46": [
