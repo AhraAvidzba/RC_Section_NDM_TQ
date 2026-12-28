@@ -2655,6 +2655,17 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
             "reason": "Лимит 240 с: предел деформаций не достигнут; сохранена граница первой попытки. Достигнуто λ = 109.540238."
+          },
+          {
+            "source": "CoupledPointedAxialShearCold20261228.zip/PointedAxialShearTraceRun20261228/full-49-1/InputToResults.json",
+            "report": "Coupled6DASDPointedAxialShearCold_2026-12-28.md",
+            "status": "TimeOut",
+            "cold_fields": 42,
+            "cold_factor": 109.92642262053066,
+            "verified_followed_fields_total": 61,
+            "verified_last_factor": 0.0,
+            "verified_concrete_use": 0.6386321345897085,
+            "cold_confirmed": false
           }
         ],
         "50": [
@@ -2676,6 +2687,13 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
             "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 112.713501."
+          },
+          {
+            "source": "CoupledPointedAxialShearCold20261228.zip/PointedAxialShearCold20261228/full-53-1/InputToResults.json",
+            "report": "Coupled6DASDPointedAxialShearCold_2026-12-28.md",
+            "status": "TimeOut",
+            "cold_factor": 112.713501190805,
+            "cold_confirmed": false
           }
         ],
         "54": [
@@ -2825,6 +2843,17 @@
                 "verified_factor": 48.82417422250447,
                 "verified_concrete_use": 0.9999295732897974,
                 "status": "TimeOut",
+                "cold_confirmed": false
+              },
+              "terminal_nonlinear_range": {
+                "report": "Coupled6DASDPointedCold81NonlinearRange_2026-12-28.md",
+                "source": "CoupledPointedCold81NonlinearRange20261228.zip/PointedCold81NonlinearLoadRange20261228/Verification.json",
+                "fixed_concrete_use": 0.9999295732897974,
+                "prefix_fields": 80,
+                "verified_probes": 8,
+                "observed_factor_min": 48.5287652564274,
+                "observed_factor_max": 49.3798551825757,
+                "minimum_linear_floor_and_material_remainder": 0.053459398567250134,
                 "cold_confirmed": false
               },
               "cold_confirmed": false
