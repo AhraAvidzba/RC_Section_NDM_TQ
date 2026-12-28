@@ -2674,6 +2674,16 @@
               "refined_zero_next_load_secant_cosine": -0.5620695961000921,
               "cold_peak_post_commit_residual_ratio": 3.34521749761721
             },
+            "peak_subdivision_and_alternate": {
+              "report": "Coupled6DASDPointedAxialShearPeakSubdivision_2026-12-29.md",
+              "source": "CoupledPointedAxialShearPeakSubdivision20261229.zip/OpenSees/ExpandedContinuation/Verification.json",
+              "shared_cold_fields": 39,
+              "verified_alternate_factor": 113.94271038975981,
+              "verified_concrete_use": 0.7284602705336376,
+              "native_replayed_fields": 41,
+              "verified_followed_fields_total": 62,
+              "cold_confirmed": false
+            },
             "cold_confirmed": false
           }
         ],
