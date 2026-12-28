@@ -17,6 +17,7 @@ GEOMETRIES = ('Rectangle', 'CompositeRectangles', 'Circle', 'Annulus', 'PointedS
 HARD_MASKS = (28, 32, 42, 48, 52, 60, 62)
 STANDARD_LIMITS = dict(compressionLimit=.0035, planarCompressionLimit=.0035, steelLimits=[.025]*4)
 CONFIRMED = re.compile(r'Поиск подтверждён за ([\d.,]+) с от начала')
+CALCULATION = re.compile(r'Расчётное время связанного сочетания: ([\d.,]+) с из ([\d.,]+) с')
 QUADRATURE = re.compile(r'Силовая квадратура: User; заданная цель (\d+); фактически силовых точек (\d+)')
 
 
@@ -75,21 +76,30 @@ def run_case(engine, driver, source, digest, output, points, mode, mask, attempt
             assert record['actualForcePointCount'] == actual and record['directStatus'] == row[29]
         confirmed = CONFIRMED.findall(text)
         seconds = float(confirmed[-1].replace(',', '.')) if confirmed else None
+        calculation = CALCULATION.findall(text)
+        assert len(calculation) == 1, 'Нужен общий замер связанного сочетания с восстановлением полей.'
+        calculation_seconds, reported_budget = (float(value.replace(',', '.')) for value in calculation[0])
+        assert reported_budget == budget and calculation_seconds > 0., 'Отчёт использовал другой расчётный срок.'
         result.update(status=row[51], reason=row[34], factor=row[37], direct_status=row[29], efforts=row[38:44],
-                      actual_points=[actual], seconds=seconds, worksheet_seconds=record['duration'])
+                      actual_points=[actual], seconds=seconds, calculation_seconds=calculation_seconds,
+                      worksheet_seconds=record['duration'])
         if row[51] in ('TimeOut', 'NumFail'):
             assert all(value in (None,'') for value in [*row[37:44],row[50]]), 'Выведен неподтверждённый предел или запас.'
-        result['confirmed'] = (process.returncode == 0 and row[29] == 'OK' and row[51] == 'OK' and row[37] > 0
-                               and seconds is not None and 0 < seconds <= budget)
-        if row[51] == 'OK' and not result['confirmed']:
-            raise ValueError('Штатный результат Excel не прошёл контроль прямого расчёта, повторного чтения или времени.')
+        result['physical_confirmation'] = (process.returncode == 0 and row[29] == 'OK' and row[51] == 'OK' and row[37] > 0
+                                           and seconds is not None and 0 < seconds <= calculation_seconds)
+        result['confirmed'] = result['physical_confirmation'] and calculation_seconds <= budget
+        if row[51] == 'OK' and not result['physical_confirmation']:
+            raise ValueError('Штатный результат Excel не прошёл контроль прямого расчёта, повторного чтения или времени события.')
     except (AssertionError, IndexError, KeyError, TypeError, ValueError, OSError) as exc:
         result.update(status='HarnessError', confirmed=False)
         result['error'] = str(exc) or 'Расчёт и повторно открытая книга не прошли сверку настроек или результата.'
         if process.returncode != 0 and b'0x80010100' in wrapper_log.read_bytes().lower():
             result['transient_excel_rpc'] = True
     write_json(output / (folder.name + '.json'), result)
-    print(f'{mode}/{mask:02d} #{attempt}, {result["status"]}, {result.get("factor")}, {result.get("seconds")}', flush=True)
+    status_text = result['status']
+    if result.get('physical_confirmation') and not result['confirmed']:
+        status_text += ' (превышен расчётный срок)'
+    print(f'{mode}/{mask:02d} #{attempt}, {status_text}, {result.get("factor")}, {result.get("seconds")}', flush=True)
     return result
 
 
@@ -127,7 +137,8 @@ def run_matrix(args):
             write_json(args.out / 'Latest.json', [latest[key] for key in queue if key in latest])
     for mode, mask in queue:
         first = latest[(mode, mask)]
-        if (first['status'] == 'TimeOut' and args.workers > 1) or first.get('transient_excel_rpc'):
+        over_budget = first.get('physical_confirmation') and not first['confirmed']
+        if ((first['status'] == 'TimeOut' or over_budget) and args.workers > 1) or first.get('transient_excel_rpc'):
             latest[(mode, mask)] = run_case(engine, driver, source, digest, args.out, args.points, mode, mask, 2,
                                            geometry, max_lambda)
             write_json(args.out / 'Latest.json', [latest[key] for key in queue])
