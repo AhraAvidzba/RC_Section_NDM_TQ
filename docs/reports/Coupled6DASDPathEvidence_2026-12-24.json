@@ -2817,6 +2817,16 @@
                 "relative_uncertainty": 0.045836114168035645,
                 "cold_confirmed": false
               },
+              "cold_material_priority": {
+                "report": "Coupled6DASDPointedAll6ColdMaterialPriority_2026-12-28.md",
+                "source": "CoupledPointedAll6ColdMaterialPriority20261228.zip/Verification.json",
+                "replayed_states": 81,
+                "bitwise_control_prefix": 74,
+                "verified_factor": 48.82417422250447,
+                "verified_concrete_use": 0.9999295732897974,
+                "status": "TimeOut",
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
           }
