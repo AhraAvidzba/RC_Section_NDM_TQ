@@ -2684,6 +2684,17 @@
               "verified_followed_fields_total": 62,
               "cold_confirmed": false
             },
+            "distributed_material_end": {
+              "report": "Coupled6DASDPointedDistributedMaterial_2026-12-29.md",
+              "source": "CoupledPointedASDDistributedMaterial20261229.zip/VBA/Repair75Margin/TestRecordedMaterialProof.tsv",
+              "verified_factor": 117.30836315382072,
+              "verified_concrete_use": 0.9901,
+              "native_replayed_fields": 75,
+              "relative_material_load_error": 0.01174927990154,
+              "relative_material_load_tolerance": 0.02,
+              "diagnostic_material_end": true,
+              "cold_confirmed": false
+            },
             "cold_confirmed": false
           }
         ],
