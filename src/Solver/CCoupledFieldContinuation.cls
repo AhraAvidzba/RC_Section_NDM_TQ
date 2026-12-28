@@ -35,6 +35,8 @@ Private Const WINDOW_SPAN As Double = 1.5 ' Верхняя граница фаз
 Private Const WINDOW_CALLS As Long = 180 ' Предельное число оценок остатка для прямой и вспомогательных проб.
 Private Const WINDOW_DIRECT_CALLS As Long = 13
 Private Const WINDOW_CUTS As Long = 3
+Private Const WINDOW_RETRY_MINIMUM_SHARE As Double = 0.1 ' Оцениваем замедление после заметного расхода общего срока.
+Private Const WINDOW_RETRY_LATEST_SHARE As Double = 0.45 ' Оставляем второй попытке большую часть общего срока.
 
 Private Enum EWindowCorrection
     wcOrdinary = 1
@@ -116,6 +118,9 @@ Private mWindowArcCalls As Long, mWindowArcNorm As Double
 Private mWindowFirstIndex As Long, mWindowAccepted As Long, mWindowReturns As Long
 Private mStableWindowSteps As Long
 Private mWindowResultantRejections As Long
+Private mTrackWindowRetry As Boolean
+Private mOrdinaryStepRates(1 To 3) As Double, mWindowStepRates(1 To 3) As Double, mWindowStepSeconds(1 To 3) As Double
+Private mOrdinaryStepCount As Long, mWindowStepCount As Long, mOrdinaryReferenceRate As Double
 Private mAnchorRebalanceRevision As Long, mAnchorRebalanceAttempts As Long
 Private mAnchorRebalanceUsed As Boolean
 
@@ -160,9 +165,10 @@ End Sub
 
 ' Продолжает собственный силовой префикс; входные коллекции не изменяются.
 Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, _
-        Optional ByVal designBranch As CCoupledLoadContinuation = Nothing)
+        Optional ByVal designBranch As CCoupledLoadContinuation = Nothing, Optional ByVal allowSlowWindowRetry As Boolean = False)
     If Not mReady Or mFollowed Then InvalidInput "Начните отдельный подготовленный регулятор для новой ветви."
     Set mDesignBranch = designBranch
+    mTrackWindowRetry = allowSlowWindowRetry And mUsePhaseWindow And Not mPolicy.StopAfterFirstPeak
     mFollowed = True
     If fields Is Nothing Or trace Is Nothing Then InvalidInput "Не передана начальная силовая история."
     If fields.Count < 2 Or fields.Count <> trace.Count Then InvalidInput "Для продолжения нужны не менее двух согласованных полей."
@@ -189,9 +195,13 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, 
     If StopAtObservedDrop(factor) Then Exit Sub
     If FinishMaterialEnd Then Exit Sub
     If FinishSearchBound(factor) Then Exit Sub
+    Dim stepStarted As Double, previousWindowCount As Long, retryReason As String
     Do
         NotifyProgress
         If mBudget.IsExpired Then StopUnfinished True: Exit Sub
+        If mTrackWindowRetry Then
+            stepStarted = mBudget.ElapsedSeconds: previousWindowCount = mWindowAccepted
+        End If
         If Not AdvanceContinuation(factor) Then
             StopUnfinished mBudget.IsExpired
             Exit Sub
@@ -203,6 +213,12 @@ Friend Sub Follow(ByVal fields As Collection, ByVal trace As CCoupledLoadTrace, 
         If FinishMaterialEnd Then Exit Sub
         If StopAtObservedDrop(factor) Then Exit Sub
         If FinishSearchBound(factor) Then Exit Sub
+        If mTrackWindowRetry Then
+            If SlowWindowNeedsRetry(factor, stepStarted, previousWindowCount, retryReason) Then
+                StopUnfinished False, retryReason
+                Exit Sub
+            End If
+        End If
     Loop
     Exit Sub
 Interrupted:
@@ -215,6 +231,49 @@ Interrupted:
     End If
     Err.Raise number, source, reason
 End Sub
+
+' Сопоставляет скорость принятых приращений окна и обычного корректора.
+' При устойчивом замедлении возвращает управление до исчерпания общего срока, сохраняя проверенные поля.
+Private Function SlowWindowNeedsRetry(ByVal factor As Double, ByVal started As Double, ByVal windowBefore As Long, _
+        ByRef reason As String) As Boolean
+    Dim elapsed As Double: elapsed = mBudget.ElapsedSeconds
+    If elapsed >= WINDOW_RETRY_LATEST_SHARE * mBudget.MaximumSeconds Then
+        mTrackWindowRetry = False
+        Exit Function
+    End If
+    Dim spent As Double: spent = elapsed - started
+    If spent <= 0# Or mFields.Count < 2 Or mDesignIndex = 0 Then Exit Function
+    Dim previous() As Double, current() As Double, rate As Double, index As Long
+    previous = mFields(mFields.Count - 1): current = mFields(mFields.Count)
+    rate = mSolver.SpatialFieldDistance(previous, current) / spent
+    If mWindowAccepted = windowBefore Then
+        mWindowStepCount = 0
+        index = 1 + (mOrdinaryStepCount Mod 3)
+        mOrdinaryStepRates(index) = rate: mOrdinaryStepCount = mOrdinaryStepCount + 1
+        Exit Function
+    End If
+    If mWindowStepCount = 0 Then
+        mOrdinaryReferenceRate = 0#
+        If mOrdinaryStepCount >= 3 Then mOrdinaryReferenceRate = MedianStepRate(mOrdinaryStepRates)
+    End If
+    index = 1 + (mWindowStepCount Mod 3)
+    mWindowStepRates(index) = rate: mWindowStepSeconds(index) = spent: mWindowStepCount = mWindowStepCount + 1
+    If mWindowStepCount < 3 Or mOrdinaryReferenceRate <= 0# Or factor <> mPeak Then Exit Function
+    If mWindowStepSeconds(1) + mWindowStepSeconds(2) + mWindowStepSeconds(3) < _
+            WINDOW_RETRY_MINIMUM_SHARE * mBudget.MaximumSeconds Then Exit Function
+    Dim ratio As Double: ratio = MedianStepRate(mWindowStepRates) / mOrdinaryReferenceRate
+    If ratio > WINDOW_SLOWDOWN Then Exit Function
+    reason = "Замедление оконной фазы на " & CStr(elapsed) & " с. Отношение скоростей поля " & CStr(ratio) & "."
+    SlowWindowNeedsRetry = True
+End Function
+
+' Берёт медиану трёх последних скоростей, исключая наибольшую и наименьшую.
+Private Function MedianStepRate(ByRef values() As Double) As Double
+    Dim lo As Double, hi As Double
+    lo = GeomMin(values(1), GeomMin(values(2), values(3)))
+    hi = GeomMax(values(1), GeomMax(values(2), values(3)))
+    MedianStepRate = values(1) + values(2) + values(3) - lo - hi
+End Function
 
 ' Сначала продолжает выбранную оконную фазу. При отказе обычный шаг получает ту же принятую ревизию.
 Private Function AdvanceContinuation(ByRef factor As Double) As Boolean

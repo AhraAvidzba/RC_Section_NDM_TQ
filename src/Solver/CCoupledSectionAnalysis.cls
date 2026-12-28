@@ -640,7 +640,7 @@ PrepareCapacityResponse:
         If Not prepareJointArc Then
             If TryFullFieldCapacity(branch, solver, path, loads, loadPath, spec, response, concrete, models, _
                     fc, ft, maximumLambda, maxIterations, activeProgress, capacity, AcceptedFields, acceptedTrace, _
-                    previousPeakFields, previousPeakTrace, earlyField) Then
+                    previousPeakFields, previousPeakTrace, earlyField, selectTargetDeparture And Not wholeFieldRetry) Then
                 If wholeFieldRetry Then capacity.AppendCoupledSearchDiagnostic _
                     "Уточнение всего пути запрошено на " & CStr(handoffSeconds) & " с общего срока."
                 Exit Function
@@ -789,7 +789,7 @@ Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, 
         ByVal progress As ICoupledContinuationProgress, ByVal capacity As CCapacityResult, _
         ByRef fields As Collection, ByRef trace As CCoupledLoadTrace, _
         Optional ByVal previousFields As Collection = Nothing, Optional ByVal previousTrace As CCoupledLoadTrace = Nothing, _
-        Optional ByVal earlyField As CCoupledFieldContinuation = Nothing) As Boolean
+        Optional ByVal earlyField As CCoupledFieldContinuation = Nothing, Optional ByVal allowSlowWindowRetry As Boolean = False) As Boolean
     If Not mCalibratedASD Or mBuildingQuadratureGuide Or mFollowingQuadratureGuide Then Exit Function
     If Not branch.HasAcceptedVariableState Then Exit Function
     If branch.AcceptedLambda >= maximum Then Exit Function
@@ -801,7 +801,8 @@ Private Function TryFullFieldCapacity(ByVal branch As CCoupledLoadContinuation, 
         Set controlled = New CCoupledFieldContinuation
         controlled.Initialize solver, path, mCapacityPolicy, mCapacityBudget, maximum, STRESS_TOLERANCE, RELATIVE_TOLERANCE, _
             iterations, progress, tryOrdinaryCorrection:=True, allowPhaseWindow:=Not mAutomaticIntegration
-        controlled.Follow branch.AcceptedFields, branch.SavedTrace
+        controlled.Follow branch.AcceptedFields, branch.SavedTrace, _
+            allowSlowWindowRetry:=(allowSlowWindowRetry And branch.NormalizedDeparture)
     Else
         Set controlled = earlyField ' При остановке до единицы сохраняем уже пройденную ветвь и причину завершения.
     End If
