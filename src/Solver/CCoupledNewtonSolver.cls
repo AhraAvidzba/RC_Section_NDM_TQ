@@ -6657,7 +6657,8 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         Optional ByVal rectangularFieldCorrection As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False, _
         Optional ByVal balanceLinearPhase As Boolean = False, _
         Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing, Optional ByVal trustOnlyCalls As Long = 0, _
-        Optional ByVal exactLinearPhase As Boolean = False, Optional ByVal exactMaterialPhase As Boolean = False) As Boolean
+        Optional ByVal exactLinearPhase As Boolean = False, Optional ByVal exactMaterialPhase As Boolean = False, _
+        Optional ByVal forecastCorrection As ECoupledForecastCorrection = cfcNone) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     If rectangularFieldCorrection Then
         If fullSectionCorrection Or checkSeed Or constraint Is Nothing Or acceptedFieldRadius <= 0# Or acceptedLambda <= 0# Then _
@@ -6678,6 +6679,10 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
     If exactMaterialPhase Then
         If exactLinearPhase Or trustOnlyCalls <= 0 Or Not TypeOf constraint Is CCoupledFieldMaterialControl Then _
             Err.Raise 5, "CCoupledNewtonSolver", "Для фиксированной материальной фазы нужна ограниченная доверительная проба."
+    End If
+    If forecastCorrection <> cfcNone Then
+        If exactLinearPhase Or exactMaterialPhase Or trustOnlyCalls <= 0 Or Not TypeOf constraint Is CCoupledFieldMaterialControl Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Для поправки прогноза нужны ограниченная проба и материальная цель."
     End If
     If loadProjection <> 0# Then
         If Not fullSectionCorrection Or useStrainMetric Or Not constraint Is Nothing Then _
@@ -6715,7 +6720,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         If Not checkSeed And Not mFieldConstraint Is Nothing And acceptedFieldRadius > 0# And acceptedLambda > 0# Then
             If Not TryReducedFieldCorrection(increment, maxIterations, solution, acceptedFieldRadius, acceptedLambda, _
                     affineFieldForecast, maximumFieldCalls, rectangularFieldCorrection, requireNondecreasingLoad, _
-                    windowCorrector, trustOnlyCalls, exactLinearPhase, exactMaterialPhase) Then GoTo Finished
+                    windowCorrector, trustOnlyCalls, exactLinearPhase, exactMaterialPhase, forecastCorrection) Then GoTo Finished
         Else
             If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, fieldRadius:=acceptedFieldRadius, _
                     centerRadiusAtAccepted:=(acceptedFieldRadius > 0#), checkSeed:=checkSeed, _
@@ -10178,7 +10183,8 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
         Optional ByVal affineForecast As Boolean = False, Optional ByVal maximumCalls As Long = 0, _
         Optional ByVal rectangular As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False, _
         Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing, Optional ByVal trustOnlyCalls As Long = 0, _
-        Optional ByVal exactLinearPhase As Boolean = False, Optional ByVal exactMaterialPhase As Boolean = False) As Boolean
+        Optional ByVal exactLinearPhase As Boolean = False, Optional ByVal exactMaterialPhase As Boolean = False, _
+        Optional ByVal forecastCorrection As ECoupledForecastCorrection = cfcNone) As Boolean
     If mFieldConstraint Is Nothing Or strainStep <= 0# Or fieldRadius <= 0# Then Exit Function
     mReducedFieldDetails = "подготовка исходной системы"
     Dim savedSeed() As Double, savedScales() As Double, changed As Boolean, succeeded As Boolean
@@ -10356,7 +10362,12 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
         If trustOnlyCalls > 0 Then
             trustCalls = GeomMin(trustCalls, trustOnlyCalls): trustSteps = GeomMin(trustSteps, trustOnlyCalls)
         End If
-        If exactMaterialPhase Then
+        If forecastCorrection <> cfcNone Then
+            Dim loadRadius As Double
+            loadRadius = GeomMax(Abs(savedSeed(size) - acceptedLambda), 0.001 * acceptedLambda) / mHybridScales(size)
+            solved = TryBoundedFieldForecast(system, secantCoordinates, matrix, loadRadius, _
+                gap, controlTolerance, trustCalls, forecastCorrection, squareResult, seedName)
+        ElseIf exactMaterialPhase Then
             Dim materialEquations As New CCoupledCompressionPhaseSystem, materialSeed() As Double, materialResult() As Double
             Dim materialRows As Long
             If Not materialEquations.Initialize(system, normalized, mWallBudget, materialSeed, materialRows) Then GoTo RestoreContext
@@ -10406,7 +10417,7 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     mReducedFieldDetails = "независимое нелинейное решение" & hybridDetails
     If trustOnlyCalls > 0 And Not solved Then GoTo RestoreContext
     If windowCorrector Is Nothing Then
-        If Not hybrid.HasBestPoint Then GoTo RestoreContext
+        If forecastCorrection = cfcNone And Not hybrid.HasBestPoint Then GoTo RestoreContext
     End If
     If rectangular Then minimized = squareResult Else square.Unpack squareResult, minimized
     mReducedFieldDetails = "восстановление полного поля" & hybridDetails
@@ -10441,6 +10452,54 @@ Failed:
     Err.Raise number, source, description
 End Function
 
+
+' Поправляет прогноз внутри ограниченной окрестности в координатах поля и нагрузки.
+' Первую цель решает масштабированная доверительная поправка, следующую — минимакс после подбора начального множителя.
+Private Function TryBoundedFieldForecast(ByVal system As CCoupledProjectedEquations, ByRef seed() As Double, _
+        ByRef tangent() As Double, ByVal loadRadius As Double, ByVal gap As Double, ByVal controlTolerance As Double, _
+        ByVal trustCalls As Long, ByVal correction As ECoupledForecastCorrection, ByRef result() As Double, _
+        ByRef details As String) As Boolean
+    Dim center() As Double, coordinate() As Double, moved() As Double, weight As Double
+    Dim bounds As New CCoupledBoundedEquations, equations As ICoupledEquationSystem, acceptance As ICoupledEquationAcceptance
+    Dim trust As CCoupledBoundedTrust, minimax As CCoupledBoundedMinimax, solved As Boolean
+    If loadRadius <= 0# Then Exit Function
+    center = seed: weight = 1#
+    If correction = cfcBoundedTrust Then
+        weight = controlTolerance / GeomMax(controlTolerance, 0.001 * gap)
+    Else
+        If Not TryFitForecastLoad(system, tangent, loadRadius, center) Then Exit Function
+    End If
+    bounds.Initialize system, center, loadRadius, weight, coordinate
+    Set equations = bounds: Set acceptance = bounds
+    If correction = cfcBoundedTrust Then
+        Set trust = New CCoupledBoundedTrust
+        solved = trust.TrySolve(equations, acceptance, coordinate, trustCalls, mWallBudget, moved)
+        details = "доверительная поправка прогноза; " & trust.Details
+    Else
+        Set minimax = New CCoupledBoundedMinimax
+        solved = minimax.TrySolve(equations, acceptance, coordinate, trustCalls, mWallBudget, moved)
+        details = "минимакс с силовым прогнозом; " & minimax.Details
+    End If
+    If Not solved Then Exit Function
+    bounds.Unpack moved, result
+    TryBoundedFieldForecast = True
+End Function
+
+' При фиксированном поле вычисляет одномерный минимум квадратов силовых остатков.
+Private Function TryFitForecastLoad(ByVal system As CCoupledProjectedEquations, ByRef tangent() As Double, _
+        ByVal radius As Double, ByRef center() As Double) As Boolean
+    Dim column As Long, row As Long, trial() As Double, residual() As Double, unused() As Double
+    Dim weight As Double, numerator As Double, square As Double
+    column = UBound(center): trial = center: trial(column) = 0#
+    If Not system.TryEvaluate(trial, False, residual, unused) Then Exit Function
+    For row = 1 To UBound(residual) - 1
+        weight = tangent(column, row)
+        numerator = numerator + weight * residual(row): square = square + weight * weight
+    Next row
+    If square <= 0# Then Exit Function
+    center(column) = GeomMax(0#, GeomMin(radius, -numerator / square))
+    TryFitForecastLoad = True
+End Function
 
 ' Возвращает действующую строку управления и её производную в нормированных координатах владельца.
 Friend Function TryReadFieldConstraint(ByRef normalized() As Double, ByVal withGradient As Boolean, _

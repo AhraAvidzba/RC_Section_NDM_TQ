@@ -37,6 +37,9 @@ Private Const WINDOW_DIRECT_CALLS As Long = 13
 Private Const WINDOW_CUTS As Long = 3
 Private Const WINDOW_RETRY_MINIMUM_SHARE As Double = 0.1 ' Оцениваем замедление после заметного расхода общего срока.
 Private Const WINDOW_RETRY_LATEST_SHARE As Double = 0.45 ' Оставляем второй попытке большую часть общего срока.
+Private Const LOAD_TURN_STEP_SHARE As Double = 0.5 ' Проба начинается не дальше половины последнего принятого шага.
+Private Const LOAD_TURN_TRUST_CALLS As Long = 72
+Private Const LOAD_TURN_SECONDS As Double = 10#
 
 Private Enum EWindowCorrection
     wcOrdinary = 1
@@ -95,6 +98,8 @@ Private mSecantTrials As Long, mSecantSolved As Long
 Private mLastShortSecantIndex As Long, mShortSecantGrowthAttempts As Long, mShortSecantGrowthAccepted As Long
 Private mRisingForceAttempts As Long, mRisingForceAccepted As Long
 Private mTurnChecks As Long, mTurnSolved As Long
+Private mBoundedForecastStage As ECoupledForecastCorrection, mBoundedForecastAnchor As Long
+Private mBoundedForecastAttempts As Long
 Private mOriginalForecastAttempts As Long, mOriginalForecastAccepted As Long
 Private mRefinementRebases As Long
 Private mPredictionHistoryFallbacks As Long ' Совпавшее последнее поле не удаляется из истории; направление прогноза берётся из уже проверенного окна.
@@ -286,6 +291,8 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
     Dim recoverReactions As Boolean
     If mPeak > 0# Then recoverReactions = (mPeak - factor > mPolicy.PeakTolerance(mPeak))
     mSolver.RecoverPostPeakReactions = recoverReactions
+    If TryAdvanceNearLoadTurn(factor) Then AdvanceContinuation = True: Exit Function
+    If mBudget.IsExpired Then Exit Function
     If mUsePhaseWindow And mDesignBranch Is Nothing Then
         If mWindowWidth <= 0# Then
             mWindowWidth = InitialWindowWidth(factor)
@@ -316,6 +323,112 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
         End If
     End If
     AdvanceContinuation = AdvanceField(factor)
+End Function
+
+' По двум секущим выбирает короткую материальную пробу на восходящем участке.
+' После первого принятого поля уточняет силовой прогноз на следующем приращении.
+Private Function NearLoadTurnCorrection(ByVal factor As Double, ByVal index As Long) As ECoupledForecastCorrection
+    If mDesignIndex <= 0 Or index <= mDesignIndex + 2 Or mBudget.IsExpired Then Exit Function
+    If mBoundedForecastStage = cfcBoundedMinimax Or factor <> mPeak Or index = mBoundedForecastAnchor Then Exit Function
+    Dim fraction As Double, olderLoad As Double, priorLoad As Double
+    mTrace.ReadPoint index - 2, fraction, olderLoad
+    If fraction <> 1# Then Exit Function
+    mTrace.ReadPoint index - 1, fraction, priorLoad
+    If fraction <> 1# Or olderLoad >= priorLoad Or priorLoad >= factor Then Exit Function
+    If mBoundedForecastStage = cfcBoundedTrust Then
+        If index = mBoundedForecastAnchor + 1 Then NearLoadTurnCorrection = cfcBoundedMinimax
+        Exit Function
+    End If
+    Dim older() As Double, prior() As Double, anchor() As Double, preceding As Double, recent As Double
+    Dim firstSlope As Double, lastSlope As Double, turnDistance As Double
+    older = mFields(index - 2): prior = mFields(index - 1): anchor = mFields(index)
+    preceding = mSolver.SpatialFieldDistance(older, prior): recent = mSolver.SpatialFieldDistance(prior, anchor)
+    If GeomMin(preceding, recent) <= 0# Then Exit Function
+    firstSlope = (priorLoad - olderLoad) / preceding: lastSlope = (factor - priorLoad) / recent
+    If firstSlope <= lastSlope Then Exit Function
+    turnDistance = 0.5 * (preceding + recent) * lastSlope / (firstSlope - lastSlope)
+    If turnDistance <= LOAD_TURN_STEP_SHARE * recent Then NearLoadTurnCorrection = cfcBoundedTrust
+End Function
+
+' Пробует рост нагрузки у поворота, сохраняя исходные критерии материала, равновесия и направления поля.
+Private Function TryAdvanceNearLoadTurn(ByRef factor As Double) As Boolean
+    Dim index As Long: index = mFields.Count
+    Dim correction As ECoupledForecastCorrection: correction = NearLoadTurnCorrection(factor, index)
+    If correction = cfcNone Then Exit Function
+    Dim point As Long, side As Long, historic As Double, limit As Double
+    If Not mSolver.TrySelectASDCompressionControl(point, side, historic, limit) Then Exit Function
+    Dim prior() As Double, anchor() As Double, initial() As Double, motion() As Double, i As Long
+    Dim fraction As Double, previousLoad As Double, share As Double, predictedLoad As Double
+    prior = mFields(index - 1): anchor = mFields(index): motion = anchor: initial = anchor
+    mTrace.ReadPoint index - 1, fraction, previousLoad
+    share = LOAD_TURN_STEP_SHARE / CDbl(correction)
+    For i = 1 To UBound(anchor)
+        motion(i) = anchor(i) - prior(i)
+        initial(i) = anchor(i) + share * motion(i)
+    Next i
+    predictedLoad = factor + share * (factor - previousLoad)
+    Dim phase() As Double, origin As Double, spacing As Double, width As Double, target As Double
+    If Not mSolver.SelectSpatialDirectionControl(prior, anchor, motion, phase, origin, spacing) Then Exit Function
+    width = share * mSolver.SpatialFieldDistance(prior, anchor)
+    If Not mSolver.TryReadFieldCompression(point, side, initial, target) Then Exit Function
+    target = GeomMin(target, 0.995 * limit)
+    If target <= historic Then Exit Function
+    Dim material As CCoupledFieldMaterialControl
+    Set material = mSolver.CreateFieldMaterialControl(point, side, cplConcreteCompression)
+    If material Is Nothing Then Exit Function
+    material.SetTarget target
+    mBoundedForecastAnchor = index
+
+    Dim child As New CCoupledWallBudget, tangentMask As Long, revision As Long
+    Dim candidate() As Double, actual() As Double, reached As Double, moved As Double, advance As Double, support As Double
+    Dim admitted As Boolean, use As Double, equilibrium As Double
+    revision = mSolver.AcceptedRevision: tangentMask = mSolver.JointSpectralTangentMask
+    child.Initialize LOAD_TURN_SECONDS, mBudget
+    On Error GoTo Failed
+    mBoundedForecastAttempts = mBoundedForecastAttempts + 1
+    mSolver.DiscardStep
+    mSolver.SetWallBudget child
+    mSolver.UseJointSpectralTangent
+    If mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, origin + width, predictedLoad, reached, _
+            initial, width, mAbsolute, mRelative, 48, constraint:=material, refinedControl:=True, _
+            acceptedFieldRadius:=2# * width, acceptedLambda:=factor, affineFieldForecast:=(correction = cfcBoundedTrust), _
+            rectangularFieldCorrection:=True, maximumFieldCalls:=2 * LOAD_TURN_TRUST_CALLS, _
+            trustOnlyCalls:=LOAD_TURN_TRUST_CALLS, forecastCorrection:=correction) Then
+        mSolver.CopyTrial candidate, actual
+        moved = mSolver.SpatialFieldDistance(anchor, candidate)
+        use = mSolver.GoverningMaterialUse(False)
+        equilibrium = mSolver.CandidateEquilibriumUse(mAbsolute, mRelative)
+        If mSolver.SpatialIncrementAdvances(prior, anchor, candidate, advance, support) Then
+            admitted = (moved <= 2# * width And advance >= LOAD_TURN_STEP_SHARE * GeomMax(width, moved) And _
+                use <= 1# And equilibrium <= 1# And reached > factor And reached <= mMaximum)
+        End If
+    End If
+Finished:
+    mSolver.UseJointSpectralTangent tangentMask
+    mSolver.SetWallBudget mBudget
+    If revision <> mSolver.AcceptedRevision Then InvalidInput "Поправка прогноза изменила принятую историю."
+    If Not admitted Or mBudget.IsExpired Then
+        mSolver.DiscardStep
+        Exit Function
+    End If
+    CacheTrialPrefix index + 1, True
+    mPreviousPhaseWidth = 0#: mPhaseStepOnBranch = False: mContinueTensionPhase = False
+    mCompressionAdvanceActive = False: mCompressionSignPlanes = False
+    mPhaseAfterCompression = False: mPostTurnPhaseWidth = 0#
+    mWindowWidth = 0#: mWindowRearmIndex = index + 3
+    mActual = actual
+    mSolver.AcceptStep: mFields.Add candidate: mTrace.Add 1#, reached: mAccepted = mAccepted + 1
+    mPeak = reached: mPeakIndex = mFields.Count: mPeakActual = actual
+    mBoundedForecastStage = correction
+    factor = reached: TryAdvanceNearLoadTurn = True
+    Exit Function
+Failed:
+    Dim number As Long, problem As String, source As String
+    number = Err.Number: problem = Err.Description: source = Err.Source
+    If number = vbObjectError + 1874 And child.IsExpired Then Resume Finished
+    mSolver.UseJointSpectralTangent tangentMask
+    mSolver.SetWallBudget mBudget
+    Err.Raise number, source, problem
 End Function
 
 ' После поворота ждёт спада и восстановления прежнего максимума на той же ветви.
@@ -2064,6 +2177,8 @@ Friend Function Diagnostics() As String
         " Отклонено по шести усилиям без повторной сборки " & CStr(mWindowResultantRejections) & "."
     If mCompressionAdvances > 0 Then Diagnostics = Diagnostics & " Шагов с контролем роста сжатия: " & CStr(mCompressionAdvances) & "."
     If mTurnChecks > 0 Then Diagnostics = Diagnostics & " Обратимая разгрузка. Продолжено по секущей " & CStr(mTurnSolved) & " из " & CStr(mTurnChecks) & "."
+    If mBoundedForecastAttempts > 0 Then Diagnostics = Diagnostics & " Поправки прогноза у максимума: " & _
+        CStr(CLng(mBoundedForecastStage)) & " из " & CStr(mBoundedForecastAttempts) & "."
     If mShortSecantGrowthAttempts > 0 Then Diagnostics = Diagnostics & " Укрупнение короткой секущей: " & _
         CStr(mShortSecantGrowthAccepted) & " из " & CStr(mShortSecantGrowthAttempts) & " проб."
     If mSecantTrials > 0 Then Diagnostics = Diagnostics & " Поправок по секущей решено " & CStr(mSecantSolved) & " из " & CStr(mSecantTrials) & "."
