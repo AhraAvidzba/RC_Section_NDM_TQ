@@ -2712,6 +2712,30 @@
               "adaptive_phase_cold_status": "TimeOut",
               "cold_confirmed": false
             },
+            "wider_fixed_phase_cold": {
+              "report": "Coupled6DASDOpenPathsWiderPhase_2026-12-29.md",
+              "source": "CoupledASDOpenPaths36551120261229.zip/Verification.json",
+              "solver_revision": "365511f",
+              "cold_status": "TimeOut",
+              "cold_fields": 41,
+              "cold_factor": 113.40869228488525,
+              "cold_concrete_use": 0.684650256503114,
+              "control_fields": 62,
+              "control_factor": 109.92642262046061,
+              "control_concrete_use": 0.6386321345902541,
+              "cold_confirmed": false
+            },
+            "wider_fixed_phase_independent_tail": {
+              "report": "Coupled6DASDOpenPathsWiderPhase_2026-12-29.md",
+              "source": "CoupledASDAdaptivePhaseContinuation20261229.zip/NativeSummary.json",
+              "native_replayed_fields": 51,
+              "verified_peak": 116.82187121062367,
+              "verified_last_factor": 113.246107285444,
+              "verified_concrete_use": 0.999999870053078,
+              "relative_material_load_error": 3.8565111127686924,
+              "relative_material_load_tolerance": 0.02,
+              "cold_confirmed": false
+            },
             "cold_confirmed": false
           }
         ],
