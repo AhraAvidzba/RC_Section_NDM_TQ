@@ -4416,6 +4416,23 @@
             "fields": 85,
             "solver_revision": "88895f9",
             "prototype": true
+          },
+          {
+            "source": "CoupledASDAnnulus44RecoveryAssembly20261230.zip/Verification.json",
+            "control": "CoupledASDAnnulus44CurrentAssembly20261230.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ReducedHistory_2026-12-30.md",
+            "reduced_history": "CoupledASDAnnulus44ReducedHistory20261230.zip",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "last_recorded_factor": 145.54245310784395,
+            "last_recorded_material": {
+              "concrete": 0.22065036909138921,
+              "hoop": 0.06141154841549772,
+              "longitudinal": 0.19547915149291525
+            },
+            "fields": 96,
+            "solver_revision": "59d5412",
+            "prototype": true
           }
         ],
         "46": [
