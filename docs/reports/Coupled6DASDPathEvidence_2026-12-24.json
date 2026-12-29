@@ -2831,6 +2831,21 @@
               "mode_reduced_late_maximum_equilibrium_ratio": 0.9526876473955784,
               "cold_confirmed": false
             },
+            "single_step_phase_material_limit": {
+              "report": "Coupled6DASDPointedSingleStepMaterial_2026-12-29.md",
+              "source": "CoupledASDPointedSingleStepMaterial20261229.zip/Verification.json",
+              "common_cold_fields": 40,
+              "independent_followed_fields_total": 49,
+              "independent_follow_seconds": 71.9452878999291,
+              "independent_observed_peak": 114.8590067043857,
+              "native_replayed_material_factor": 106.73099331031736,
+              "native_replayed_concrete_use": 0.999999975251738,
+              "native_local_material_load_lower_ratio": 0.00171617484908482,
+              "native_local_material_load_upper_ratio": 0.000314887287057028,
+              "native_first_follow_factor": 104.08626889116452,
+              "native_first_follow_concrete_use": 0.6636270406300036,
+              "cold_confirmed": false
+            },
             "cold_confirmed": false
           }
         ],
