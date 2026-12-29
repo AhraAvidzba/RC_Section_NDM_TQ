@@ -17,9 +17,10 @@ Option Explicit
 
 Private Const RESULTANT_COUNT As Long = 6
 Private Const DUAL_CHECK_MARGIN As Double = 0.00000002 ' Допуск согласования прямой и двойственной задач CCoupledMinimaxStep.
+Private Const SUPPORT_ROUNDING As Double = 3.552713678800501E-15 ' Запас арифметики при нормировке линейной цели.
 
 ' Возвращает границы поправки к текущему lambda по проверенной сопряжённой строке.
-' При отказе симплекса неподтверждённая узкая граница не выдаётся.
+' Граница учитывает проверяемый вклад остатка сопряжённого уравнения.
 Friend Function TryEvaluate(ByVal floor As Double, ByRef residual() As Double, ByRef weights() As Double, _
         ByRef resultants() As Double, ByRef projection() As Double, ByVal materialWidth As Double, _
         ByRef lower As Double, ByRef upper As Double) As Boolean
@@ -131,7 +132,7 @@ FailedArithmetic:
     If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
 End Function
 
-' Возвращает верхнюю опорную оценку для одного направления lambda с запасом на проверенный двойственный зазор.
+' Ограничивает одну сторону lambda. Для нижней оценки дополнительно нужен допустимый вектор остатков.
 Private Function TrySupport(ByVal direction As Double, ByVal objectiveScale As Double, ByRef weights() As Double, _
         ByRef rowWidth() As Double, ByRef objective() As Double, ByRef widths() As Double, ByRef planes() As Double, _
         ByRef bounds() As Double, ByRef support As Double, Optional ByRef witness As Variant) As Boolean
@@ -141,8 +142,13 @@ Private Function TrySupport(ByVal direction As Double, ByVal objectiveScale As D
     For i = 1 To UBound(rowWidth)
         objective(i, 1) = -direction * weights(i) * rowWidth(i) / objectiveScale
     Next i
-    If Not simplex.TryMinimizeConstrained(objective, origin, widths, planes, bounds, UBound(bounds), correction, predicted) Then Exit Function
-    support = objectiveScale * GeomMax(0#, 1# - predicted + DUAL_CHECK_MARGIN)
-    If Not IsMissing(witness) Then witness = correction
+    If IsMissing(witness) Then
+        If Not simplex.TryBoundedSupportUpper(objective, widths, planes, bounds, support) Then Exit Function
+        support = objectiveScale * (support + SUPPORT_ROUNDING)
+    Else
+        If Not simplex.TryMinimizeConstrained(objective, origin, widths, planes, bounds, UBound(bounds), correction, predicted) Then Exit Function
+        support = objectiveScale * GeomMax(0#, 1# - predicted + DUAL_CHECK_MARGIN)
+        witness = correction
+    End If
     TrySupport = True
 End Function

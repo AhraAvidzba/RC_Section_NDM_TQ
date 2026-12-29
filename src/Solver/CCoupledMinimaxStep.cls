@@ -20,6 +20,7 @@ Private Const SMALL_PIVOT As Double = 1E-8
 Private Const RATIO_ROUNDOFF As Double = 1E-10
 Private Const CHECK_TOL As Double = 0.00000002
 Private Const MAX_PIVOTS As Long = 4000
+Private Const DOUBLE_EPSILON As Double = 2.220446049250313E-16
 
 Private mVariables As Long, mRows As Long
 Private mTable() As Double, mCost() As Double, mScale() As Double
@@ -61,6 +62,52 @@ Friend Function TryMinimizeConstrained(ByRef matrix() As Double, ByRef residual(
         ByRef widths() As Double, ByRef planes() As Double, ByRef bounds() As Double, ByVal planeCount As Long, _
         ByRef correction() As Double, ByRef predictedNorm As Double) As Boolean
     TryMinimizeConstrained = Solve(matrix, residual, widths, planes, bounds, planeCount, correction, predictedNorm)
+End Function
+
+' Ограничивает максимум -matrix(:, 1)' * x по неотрицательным весам плоскостей и конечным ширинам.
+' Вклад дефекта двойственного уравнения вычисляется в исходных координатах ограниченной поправки.
+Friend Function TryBoundedSupportUpper(ByRef matrix() As Double, ByRef widths() As Double, _
+        ByRef planes() As Double, ByRef bounds() As Double, ByRef support As Double) As Boolean
+    support = 0#
+    On Error GoTo ArithmeticFailure
+    Dim planeCount As Long, coordinates As Long, i As Long, j As Long, id As Long
+    coordinates = UBound(widths): planeCount = UBound(bounds)
+    If LBound(matrix, 1) <> 1 Or UBound(matrix, 1) <> coordinates Or LBound(matrix, 2) <> 1 Or _
+            UBound(matrix, 2) <> 1 Or LBound(widths) <> 1 Or LBound(bounds) <> 1 Then Exit Function
+    If LBound(planes, 1) <> 1 Or UBound(planes, 1) <> coordinates Or LBound(planes, 2) <> 1 Or _
+            UBound(planes, 2) <> planeCount Then Exit Function
+    For j = 1 To coordinates
+        If widths(j) < 0# Then Exit Function
+    Next j
+
+    Dim origin(1 To 1) As Double, planeWeights() As Double
+    origin(1) = 1#: mVariables = coordinates + 1: mRows = 2 + planeCount
+    mPivotCount = 0: mStalledPivots = 0: mHasPausedTrial = False
+    If Not Prepare(matrix, origin, widths, 1#, planes, bounds, planeCount) Then Exit Function
+    Call MaximizeGain(0#)
+    ReDim planeWeights(1 To planeCount)
+    For j = 1 To mVariables
+        id = mNonbasic(j) - mVariables - 2
+        If id > 0 Then planeWeights(id) = GeomMax(0#, -mCost(j)) / mPlaneScale(id)
+    Next j
+
+    Dim defect As Double, magnitude As Double, term As Double, rounding As Double, boxSupport As Double
+    rounding = (2# * (coordinates + planeCount) + 8#) * DOUBLE_EPSILON
+    For i = 1 To planeCount: support = support + planeWeights(i) * bounds(i): Next i
+    For j = 1 To coordinates
+        defect = -matrix(j, 1): magnitude = Abs(defect)
+        boxSupport = boxSupport + widths(j) * magnitude
+        For i = 1 To planeCount
+            term = planes(j, i) * planeWeights(i)
+            defect = defect - term: magnitude = magnitude + Abs(term)
+        Next i
+        support = support + widths(j) * (Abs(defect) + rounding * magnitude)
+    Next j
+    support = GeomMin(support, boxSupport) * (1# + rounding)
+    TryBoundedSupportUpper = IsFiniteDouble(support)
+    Exit Function
+ArithmeticFailure:
+    If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
 End Function
 
 ' Предлагает короткую поправку в полосе между параллельными гранями и внутри заданных ширин.

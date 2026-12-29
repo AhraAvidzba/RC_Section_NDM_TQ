@@ -8,7 +8,8 @@ Private Declare PtrSafe Function TestReadPerformanceFrequency Lib "kernel32" Ali
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Читает заданные линейные задачи, проверяет их границы и отдельно измеряет время ядра.
-Public Function TestRunSignedTerminalBound(ByVal inputPath As String, ByVal outputPath As String) As String
+Public Function TestRunSignedTerminalBound(ByVal inputPath As String, ByVal outputPath As String, _
+        Optional ByVal expectNarrowSupport As Boolean = True) As String
     Const REPETITIONS As Long = 150
     Dim inputFile As Integer, outputFile As Integer, count As Long, weak As Long, total As Long
     Dim caseIndex As Long, runIndex As Long, i As Long, k As Long, floor As Double, materialWidth As Double
@@ -63,5 +64,19 @@ Public Function TestRunSignedTerminalBound(ByVal inputPath As String, ByVal outp
     Next caseIndex
     If Seek(inputFile) <> LOF(inputFile) + 1 Then Err.Raise 5, , "Лишние данные после тестовых систем."
     Close #inputFile: Close #outputFile
+    If TestNarrowSignedSupport() <> expectNarrowSupport Then Err.Raise 5, , "Неожиданный итог проверки узкой силовой полосы."
     TestRunSignedTerminalBound = "OK"
+End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет ненулевую ширину, меньшую порога улучшения прямого симплекса.
+Private Function TestNarrowSignedSupport() As Boolean
+    Dim residual(1 To 2) As Double, weights(1 To 2) As Double, resultants(1 To 6) As Double
+    Dim projection(1 To 1, 1 To 6) As Double, lower As Double, upper As Double
+    Dim evaluator As New CCoupledSignedTerminalBound
+    weights(1) = 2#: projection(1, 1) = 1E+13
+    If Not evaluator.TryEvaluate(1#, residual, weights, resultants, projection, 0#, lower, upper) Then Exit Function
+    If lower > -2E-13 Or upper < 2E-13 Or lower < -1E-11 Or upper > 1E-11 Then _
+        Err.Raise 5, , "Неверная граница узкой силовой полосы."
+    TestNarrowSignedSupport = True
 End Function
