@@ -2952,6 +2952,17 @@
                 "smooth_fitting_seconds": [1.4614187999395654, 1.2064611999085173],
                 "cold_confirmed": false
               },
+              "terminal_native_nonlinearity_aware_dual": {
+                "report": "Coupled6DASDPointedRobustDualVBA_2026-12-29.md",
+                "source": "CoupledASDPointedRobustDualVBA20261229.zip/Summary.json",
+                "field": 79,
+                "cold_status": "TimeOut",
+                "bitwise_cold_prefix": 81,
+                "maximum_factor": 91.05926360836806,
+                "relative_bounds_with_recorded_defect_probes": [0.01665497902649653, 0.016137409459140908],
+                "cold_native_tangent_and_fit_seconds": 3.10546875,
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
           }
