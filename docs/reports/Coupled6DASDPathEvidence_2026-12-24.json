@@ -2943,6 +2943,15 @@
                 "maximum_observed_residual_admissible_projected_nonlinearity_field_79": 0.00039684752086941843,
                 "cold_confirmed": false
               },
+              "terminal_nonlinearity_aware_dual_follow_up": {
+                "report": "Coupled6DASDPointedRetargetRobustDual_2026-12-29.md",
+                "source": "CoupledASDPointedRetargetRobustDual20261229.zip/Summary.json",
+                "field": 79,
+                "native_absolute_floor_relative_load_bound": 0.18154208194938323,
+                "smooth_independent_sample_estimates": [0.016678304760106427, 0.01713576185531026],
+                "smooth_fitting_seconds": [1.4614187999395654, 1.2064611999085173],
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
           }
