@@ -2782,6 +2782,17 @@
               "directional_step_seconds": 148.20703125,
               "cold_confirmed": false
             },
+            "productive_phase_width_and_material_progress": {
+              "report": "Coupled6DASDProductivePhase_2026-12-29.md",
+              "source": "CoupledASDProductivePhase20261229.zip/Verification.json",
+              "cold_status": "TimeOut",
+              "cold_fields": 42,
+              "cold_factor": 114.59916387931966,
+              "cold_concrete_use": 0.7078265005114209,
+              "accepted_productive_phase_steps": 1,
+              "independent_followed_fields_total": 46,
+              "cold_confirmed": false
+            },
             "cold_confirmed": false
           }
         ],
