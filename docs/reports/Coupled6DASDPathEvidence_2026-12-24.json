@@ -3061,7 +3061,16 @@
                       "solver_seconds": 233.1015625,
                       "independently_verified_fields": 77,
                       "identical_to_pilot_fields": 77,
-                      "peak_factor": 91.05926360836806
+                      "peak_factor": 91.05926360836806,
+                      "cached_phase_tangent": {
+                        "source": "CoupledASDColdCachedPhase20261229.zip/Verification.json",
+                        "scope": "diagnostic_pure_vba",
+                        "status": "OK",
+                        "solver_seconds": 223.109375,
+                        "independently_verified_fields": 77,
+                        "identical_to_reference_fields": 77,
+                        "reused_phase_tangents": [17, 14]
+                      }
                     },
                     "coupled_load_coordinates_source": "CoupledASDPeakTransitionLoadScale20261229.zip/Verification.json",
                     "isolated_load_coordinates": {
@@ -3070,6 +3079,30 @@
                       "admitted_factors": [91.0592636083681, 91.0669814275884, 91.0606110020901],
                       "admitted_perturbed_centers": 0,
                       "admitted_perturbed_radii": 2
+                    },
+                    "curvature_load_centers": {
+                      "report": "Coupled6DASDPeakCurvatureCenter_2026-12-29.md",
+                      "source": "CoupledASDPeakTransitionCurvatureCenter20261229.zip/Verification.json",
+                      "source_field": 40,
+                      "quadratic_factor": 91.0477670027172,
+                      "endpoint_factor": 91.0613555460749,
+                      "endpoint_cold": {
+                        "source": "CoupledASDColdTangentCenter20261229.zip/Verification.json",
+                        "status": "TimeOut",
+                        "budget_seconds": 240,
+                        "independently_verified_fields": 41,
+                        "identical_to_pilot_prefix_fields": 40,
+                        "peak_factor": 91.06135554607494,
+                        "first_changed_increment_relative_difference": 0.07786884451077832,
+                        "first_outgoing_phase_admitted": false,
+                        "outgoing_width_replay": {
+                          "source": "CoupledASDOutgoingPhaseWidth20261229.zip/Verification.json",
+                          "verified_prefix_fields": 41,
+                          "width_over_previous_increment": [1.25, 0.625, 0.3125],
+                          "admitted": [false, false, false]
+                        },
+                        "cold_confirmed": false
+                      }
                     },
                     "fitted_load_center": {
                       "source": "CoupledASDPeakTransitionFittedLoad20261229.zip/Verification.json",
