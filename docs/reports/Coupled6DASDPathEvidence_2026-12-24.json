@@ -2963,6 +2963,15 @@
                 "cold_native_tangent_and_fit_seconds": 3.10546875,
                 "cold_confirmed": false
               },
+              "terminal_force_restricted_nonlinear_follow_up": {
+                "report": "Coupled6DASDPointedForceRestrictedRemainder_2026-12-29.md",
+                "source": "CoupledASDPointedForceRestrictedRemainder20261229.zip/Summary.json",
+                "field": 79,
+                "verified_relative_load_changes": [-0.0166709205353276, 0.002332709931389406],
+                "radius_fraction_for_interval_estimate": 0.125,
+                "interval_relative_estimates_for_reduced_radius": [0.019343466962368987, 0.015099953522089293],
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
           }
