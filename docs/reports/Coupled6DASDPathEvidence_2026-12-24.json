@@ -3151,6 +3151,17 @@
                         "exact_endpoint_factor": 45.3783176770883,
                         "exact_endpoint_vba_compression_use": 0.999999999999923,
                         "exact_endpoint_vba_equilibrium_use": 0.770465193776277,
+                        "native_same_history_witness": {
+                          "source": "CoupledASDPeakCrossNativeWitness20261229.zip/Verification.json",
+                          "history_fields": 76,
+                          "accepted_trials": 3,
+                          "factor": 45.4135111432598,
+                          "compression_use": 0.999999999899998,
+                          "equilibrium_use": 0.979442570049079,
+                          "field_distance": 8.49428491231102e-11,
+                          "relative_load_change": 0.0,
+                          "independent_equilibrium_verified": true
+                        },
                         "wide_interval_within_tolerance": false,
                         "cold_confirmed": false
                       },
@@ -3189,6 +3200,18 @@
                             "mixed_spectral_current_center_remaining_relative_interval_magnitudes": [0.0241493715145414, 0.0436639861489864],
                             "within_tolerance_for_estimated_remaining_window": false
                           }
+                        },
+                        "measured_witness_replay": {
+                          "source": "CoupledASDColdFittedMaterialWitness20261229.zip/Verification.json",
+                          "source_field": 71,
+                          "fixed_history_fields": 70,
+                          "revised_factor": 78.4325152946378,
+                          "revised_concrete_use": 0.999999998151055,
+                          "relative_load_change": 0.00011347378449776795,
+                          "revised_field_distance": 6.47711670102768e-8,
+                          "measured_interval_radius": 1.32365831352302e-7,
+                          "relative_interval_magnitudes": [0.00453191669947783, 0.00261913745828158],
+                          "within_tolerance": true
                         },
                         "cold_confirmed": false
                       }
