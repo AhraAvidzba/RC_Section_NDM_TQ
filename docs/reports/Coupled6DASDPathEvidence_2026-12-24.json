@@ -2736,6 +2736,30 @@
               "relative_material_load_tolerance": 0.02,
               "cold_confirmed": false
             },
+            "wider_fixed_phase_local_material_interval": {
+              "report": "Coupled6DASDAdaptiveMaterialTube_2026-12-29.md",
+              "source": "CoupledASDAdaptiveMaterialTube20261229.zip/Verification.json",
+              "independent_tails": [
+                {
+                  "native_replayed_fields": 51,
+                  "peak_factor": 116.82187121062367,
+                  "material_factor": 113.246107285444,
+                  "concrete_use": 0.99999999987298,
+                  "relative_material_load_interval": [-0.000804942208768855, 0.00121322992485762]
+                },
+                {
+                  "native_replayed_fields": 68,
+                  "peak_factor": 115.49982071542352,
+                  "material_factor": 115.499820715424,
+                  "concrete_use": 0.999998649394594,
+                  "relative_material_load_interval": [-0.00139629394380869, 0.00299270031776055]
+                }
+              ],
+              "cold_status": "TimeOut",
+              "cold_fields": 41,
+              "cold_factor": 113.40869228488525,
+              "cold_confirmed": false
+            },
             "cold_confirmed": false
           }
         ],
