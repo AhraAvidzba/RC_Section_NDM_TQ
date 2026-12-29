@@ -3044,6 +3044,64 @@
                   "with_short_material_priority": {"status": "TimeOut", "verified_fields": 73, "compression_use": 0.9955275856224731},
                   "all_fields_identical_with_earlier_pilot": true,
                   "independently_verified_peak": 91.05926360836806,
+                  "bounded_optimizers_from_recorded_turn_2026_12_29": {
+                    "report": "Coupled6DASDPeakTransitionMetric_2026-12-29.md",
+                    "source": "CoupledASDPeakTransitionCompact20261229.zip/Verification.json",
+                    "scope": "diagnostic_replay",
+                    "verified_prefix_fields": 40,
+                    "verified_turn_factors": [90.5906844083681, 91.0592636083681],
+                    "first_trigger_distance_over_step": 0.4027696782982343,
+                    "reference_optimizer_successes": 2,
+                    "alternative_optimizer_successes": 0,
+                    "alternative_optimizer_attempts": 6,
+                    "cold_scaled_interior": {
+                      "source": "CoupledASDColdScaledInterior20261229.zip/Verification.json",
+                      "scope": "diagnostic_pure_vba",
+                      "status": "OK",
+                      "solver_seconds": 233.1015625,
+                      "independently_verified_fields": 77,
+                      "identical_to_pilot_fields": 77,
+                      "peak_factor": 91.05926360836806
+                    },
+                    "coupled_load_coordinates_source": "CoupledASDPeakTransitionLoadScale20261229.zip/Verification.json",
+                    "isolated_load_coordinates": {
+                      "source": "CoupledASDPeakTransitionLoadCoordinates20261229.zip/Verification.json",
+                      "source_field": 40,
+                      "admitted_factors": [91.0592636083681, 91.0669814275884, 91.0606110020901],
+                      "admitted_perturbed_centers": 0,
+                      "admitted_perturbed_radii": 2
+                    },
+                    "fitted_load_center": {
+                      "source": "CoupledASDPeakTransitionFittedLoad20261229.zip/Verification.json",
+                      "scope": "diagnostic_replay",
+                      "source_field": 40,
+                      "predicted_factor": 90.9992831916585,
+                      "verified_factor": 90.9620511759343,
+                      "solver_seconds": 1.5234375,
+                      "cold": {
+                        "source": "CoupledASDColdFittedPeakTurn20261229.zip/Verification.json",
+                        "status": "TimeOut",
+                        "budget_seconds": 240,
+                        "independently_verified_fields": 78,
+                        "identical_to_pilot_prefix_fields": 40,
+                        "peak_factor": 90.96205117593435,
+                        "reached_factor": 78.41868928011641,
+                        "reached_concrete_use": 0.9999999855742564,
+                        "bridge_attempt_seconds": 155.140625,
+                        "later_bridge_replay_source": "CoupledASDCompressionFittedTurn65_20261229.zip/Verification.json",
+                        "later_bridge_replay_field": 65,
+                        "later_bridge_admitted": false,
+                        "direct_terminal_interval_replay": {
+                          "source": "CoupledASDCompressionFittedTurnDirect20261229.zip/Verification.json",
+                          "field": 72,
+                          "compression_use": 0.999999076124411,
+                          "relative_interval_magnitudes": [0.0810315520665441, 0.267637682747579],
+                          "within_tolerance": false
+                        },
+                        "cold_confirmed": false
+                      }
+                    }
+                  },
                   "cold_confirmed": false
                 },
                 "projection_order_and_direct_preparation_2026_12_29": {
