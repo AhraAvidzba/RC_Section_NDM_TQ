@@ -127,6 +127,7 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
                 End If
             End If
         End If
+        If TryConfirmFixedIncomingDrop(branch, fields, top, estimate, load) Then Exit Do
         If Not branch.AdvanceDropWitness Then Exit Function
     Loop
     If mBudget.IsExpired Then Exit Function
@@ -143,6 +144,30 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
     Next i
     mPeak = top: mActual = actual: mError = estimate: mByDrop = Not material
     Confirm = True
+End Function
+
+' Сохраняет правое усилие и принятую историю. Уточнение выполняется только у наблюдателя.
+' Проба имеет смысл, когда даже при нулевой ошибке правого поля можно отделить требуемый спад от пика.
+Private Function TryConfirmFixedIncomingDrop(ByVal branch As CCoupledFieldContinuation, _
+        ByVal fields As Collection, ByVal top As Double, ByVal peakError As Double, ByVal factor As Double) As Boolean
+    If mBudget.IsExpired Or Not mPolicy.HasRequiredPeakDrop(top, peakError, factor, 0#) Then Exit Function
+    Dim index As Long, estimate As Double, currentActual() As Double
+    index = fields.Count
+    If Not ReadAcceptedPoint(branch, fields, index, factor, estimate, currentActual, useIncomingPhase:=True) Then Exit Function
+    If Not mPolicy.HasRequiredPeakDrop(top, peakError, factor, estimate) Then
+        Dim prior() As Double, origin() As Double, width As Double, absolute As Double, relative As Double
+        prior = fields(index - 1): origin = fields(index)
+        width = mObserver.SpatialFieldDistance(prior, origin)
+        branch.ReadEquilibriumTolerances absolute, relative
+        If Not mObserver.TryRefineRecordedPhaseSupport(origin, factor, width, absolute, relative, estimate) Then Exit Function
+        If Not mPolicy.HasRequiredPeakDrop(top, peakError, factor, estimate) Then Exit Function
+        mDetails = "Правое плечо уточнено на входящей фазе при lambda " & CStr(factor) & _
+            ". Неопределённость сравнения " & CStr(estimate) & "."
+    Else
+        mDetails = "Правое плечо проверено на входящей фазе при lambda " & CStr(factor) & _
+            ". Неопределённость сравнения " & CStr(estimate) & "."
+    End If
+    TryConfirmFixedIncomingDrop = True
 End Function
 
 ' Ищет нижнюю опору на принятом подходе к максимуму. Исходное поле пика остаётся результатом.

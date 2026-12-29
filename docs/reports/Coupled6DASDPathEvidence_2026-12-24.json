@@ -3133,7 +3133,47 @@
                       "observed_drop_fraction": 0.3121490129815052,
                       "tail_factor": 62.6352043501933,
                       "peak_uncertainty": 9.6312080271703,
-                      "tail_uncertainty": 37.0219312421021
+                      "tail_uncertainty": 37.0219312421021,
+                      "recorded_drop_reassessment": {
+                        "source": "CoupledASDRecordedDropReassessment20261229.zip/Verification.json",
+                        "independently_verified_fields": 46,
+                        "absolute_floor": 0.872979965303617,
+                        "prior_signed_upper": 27.8182717236792,
+                        "incoming_fixed_load_uncertainty": 14.1093393436496,
+                        "incoming_fixed_load_seconds": 5.640625,
+                        "allowed_tail_upper": 77.3566528021379,
+                        "scope": "diagnostic_replay"
+                      },
+                      "cold_fixed_incoming_witness": {
+                        "source": "CoupledASDColdFixedIncomingDrop20261229.zip/Verification.json",
+                        "status": "OK",
+                        "scope": "diagnostic_pure_vba",
+                        "solver_seconds": 108.77734375,
+                        "budget_seconds": 120,
+                        "independently_verified_fields": 46,
+                        "identical_to_full_prefix_fields": 46,
+                        "independently_verified_fixed_load_witness": true,
+                        "corrected_tail_uncertainty": 14.1093394539699
+                      },
+                      "cold_working_drop_verifier": {
+                        "source": "CoupledASDColdWorkingDropVerifier20261229.zip/Verification.json",
+                        "scope": "working_verifier_with_pilot_continuation",
+                        "status": "OK",
+                        "solver_seconds": 118.62109375,
+                        "budget_seconds": 120,
+                        "independently_verified_fields": 46,
+                        "identical_to_pilot_fields": 46,
+                        "used_fixed_incoming_witness": true
+                      },
+                      "stock_fast_drop_regression": {
+                        "source": "CoupledASDStockColdDropVerifier20261229.zip/Verification.json",
+                        "status": "OK",
+                        "solver_seconds": 95.85546875,
+                        "independently_verified_fields": 41,
+                        "identical_to_prior_stock_fields": 41,
+                        "peak_factor": 88.2901752266562,
+                        "used_fixed_incoming_witness": false
+                      }
                     },
                     "standard_campaign_confirmed": false
                   },
