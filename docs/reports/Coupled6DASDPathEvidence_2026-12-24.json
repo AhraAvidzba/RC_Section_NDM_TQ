@@ -3705,6 +3705,22 @@
   },
   "Annulus": {
     "full": {
+      "history": {
+        "38": [
+          {
+            "source": "CoupledASDAnnulus38FirstTurnOrder20261229.zip/Verification.json",
+            "status": "TimeOut",
+            "reason": "После двух штатных отказов откладывание короткой поправки до проверки сохранённых прогнозов вернуло исторический переход 39 → 40. Первые 45 полей совпали с исторической ветвью побайтно. OpenSees повторил 52 поля. Поиск исчерпал 240 с при достигнутом максимуме λ = 40.084171. Перестановка осталась в диагностической сборке.",
+            "fields": 52,
+            "last_recorded_factor": 27.84890669280925,
+            "last_recorded_material": {
+              "concrete": 0.09159068281943467,
+              "hoop": 0.02093261073830672,
+              "longitudinal": 0.027625030494012458
+            }
+          }
+        ]
+      },
       "confirmed": {
         "63": "CircleOpening20261219.zip/AnnulusAll6Verified/full-63-1/InputToResults.json",
         "38": "CoupledAnnulus38RequestedCompressionCold20261224.zip/Cold/NativeRun.json",
