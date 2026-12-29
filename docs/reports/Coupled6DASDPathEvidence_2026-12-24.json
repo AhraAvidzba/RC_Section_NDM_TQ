@@ -2972,6 +2972,24 @@
                 "interval_relative_estimates_for_reduced_radius": [0.019343466962368987, 0.015099953522089293],
                 "cold_confirmed": false
               },
+              "terminal_short_increment_follow_up": {
+                "report": "Coupled6DASDPointedShortTerminalIncrement_2026-12-29.md",
+                "source": "CoupledASDPointedShortTerminalIncrement20261229.zip/Verification.json",
+                "cold_status": "TimeOut",
+                "verified_cold_fields": 107,
+                "common_cold_prefix_fields": 78,
+                "peak_factor": 91.05926360836806,
+                "terminal_field": 80,
+                "terminal_time_seconds": 176.640625,
+                "terminal_compression_use": 0.999998999998775,
+                "terminal_factor": 48.93926031297637,
+                "interval_relative_estimates": [0.013786050713572981, 0.011996120229992331],
+                "interval_scope": "actual short step, committed anchor, local material band",
+                "compact_interval_source": "CoupledASDPointedShortTerminalFastBound20261229.zip",
+                "compact_interval_radius_fraction": 0.1,
+                "compact_interval_with_vba_weights": [0.019178916304532438, 0.015221735826987378],
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
           }
