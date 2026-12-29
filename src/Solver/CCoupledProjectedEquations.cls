@@ -17,6 +17,7 @@ Implements ICoupledEquationAcceptance
 Private mOwner As CCoupledNewtonSolver, mSource As ICoupledEquationSystem
 Private mRight() As Double, mLeft() As Double, mForces() As Double, mOrigin() As Double
 Private mProjector() As Double
+Private mWeakInput() As Long, mWeakInputCount() As Long ' Ненулевые слагаемые каждой слабой строки в исходном порядке.
 Private mRightFirst() As Long, mRightLast() As Long ' Границы ненулевой части каждой колонки правой проекции.
 Private mReaction As CCoupledNullSpace, mPhysical As Long, mGauges As Long, mFree As Long, mSize As Long
 Private mColumns As Long, mForceTolerance As Double, mControlTolerance As Double
@@ -66,12 +67,21 @@ Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Do
     mReaction.CopyNullBasis mLeft
     ReDim mProjector(1 To physical, 1 To physical)
     For i = 1 To physical
-        For j = 1 To physical
+        For j = i To physical ' Элементы симметричной пары имеют одинаковый порядок скалярного произведения.
             value = 0#
             For k = 1 To mFree: value = value + mLeft(k, i) * mLeft(k, j): Next k
-            mProjector(i, j) = value
+            mProjector(i, j) = value: mProjector(j, i) = value
         Next j
     Next i
+    ReDim mWeakInput(1 To physical, 1 To physical), mWeakInputCount(1 To physical)
+    For j = 1 To physical
+        For i = 1 To physical
+            If mProjector(j, i) <> 0# Then
+                mWeakInputCount(j) = mWeakInputCount(j) + 1
+                mWeakInput(mWeakInputCount(j), j) = i
+            End If
+        Next i
+    Next j
     Dim rightSpace As New CCoupledNullSpace
     If Not rightSpace.Prepare(constraints, physical, gauges) Then Exit Function
     rightSpace.SolveTranspose rhs, correction
@@ -162,7 +172,7 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As B
         If Not mSource.TryEvaluate(full, False, raw, tangent) Then Exit Function
     End If
     rows = mPhysical + 7: ReDim residual(1 To rows)
-    Dim i As Long, j As Long, row As Long, degree As Long, weight As Double, value As Double
+    Dim i As Long, j As Long, row As Long, weight As Double
     For row = 1 To mPhysical
         For i = 1 To mPhysical: residual(row) = residual(row) + mProjector(row, i) * raw(i) / mForceTolerance: Next i
     Next row
@@ -173,24 +183,10 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As B
     If withMatrix Then
         Dim reduced() As Double
         ReDim reduced(1 To mColumns, 1 To mSize), matrix(1 To mColumns, 1 To rows)
-        For i = 1 To mSize
-            For j = 1 To mColumns
-                value = 0#
-                For degree = mRightFirst(j) To mRightLast(j)
-                    value = value + tangent(degree, i) * mRight(degree, j)
-                Next degree
-                reduced(j, i) = value
-            Next j
-        Next i
-        ' Внутренний индекс непрерывен в VBA. Слагаемые каждой ячейки всё равно идут по возрастанию i.
-        For row = 1 To mPhysical
-            For i = 1 To mPhysical
-                weight = mProjector(row, i)
-                If weight <> 0# Then
-                    For j = 1 To mColumns: matrix(j, row) = matrix(j, row) + weight * reduced(j, i) / mForceTolerance: Next j
-                End If
-            Next i
-        Next row
+        ' Связи уже исключены правым базисом. Для вывода нужны физические строки и строка управления.
+        For i = 1 To mPhysical: ProjectRightRow tangent, i, reduced: Next i
+        ProjectRightRow tangent, mSize, reduced
+        ProjectWeakMatrix reduced, matrix
         For row = 1 To 6
             For i = 1 To mPhysical
                 weight = mForces(i, row)
@@ -213,6 +209,29 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As B
     End If
     TryEvaluate = True
 End Function
+
+' Считает одну нужную строку правой проекции с прежним порядком слагаемых.
+Private Sub ProjectRightRow(ByRef tangent() As Double, ByVal row As Long, ByRef reduced() As Double)
+    Dim j As Long, degree As Long, value As Double
+    For j = 1 To mColumns
+        value = 0#
+        For degree = mRightFirst(j) To mRightLast(j)
+            value = value + tangent(degree, row) * mRight(degree, j)
+        Next degree
+        reduced(j, row) = value
+    Next j
+End Sub
+
+' Считает физические слабые строки по подготовленным ненулевым весам без перестановки слагаемых.
+Private Sub ProjectWeakMatrix(ByRef reduced() As Double, ByRef matrix() As Double)
+    Dim row As Long, position As Long, i As Long, j As Long, weight As Double
+    For row = 1 To mPhysical
+        For position = 1 To mWeakInputCount(row)
+            i = mWeakInput(position, row): weight = mProjector(row, i)
+            For j = 1 To mColumns: matrix(j, row) = matrix(j, row) + weight * reduced(j, i) / mForceTolerance: Next j
+        Next position
+    Next row
+End Sub
 
 ' Сверяет слабые строки после ортогонального исключения реакций.
 ' Когда максимум строк превышает допуск, проверяет допустимые реакции в исходной норме равновесия.

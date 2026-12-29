@@ -10285,13 +10285,9 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     End If
 
     equations.LimitAcceptanceRadius fieldRadius
-    Dim square As New CCoupledReducedEquations, left() As Double, normalized() As Double, squareResult() As Double
+    Dim square As CCoupledReducedEquations, left() As Double, normalized() As Double, squareResult() As Double
     Dim squareSystem As ICoupledEquationSystem, hybrid As New CCoupledHybridSolver, minimized() As Double, solved As Boolean
-    equations.CopyLeft left
-    mReducedFieldDetails = "подготовка независимых уравнений"
-    square.Initialize system, left, forceTolerance, controlTolerance, secantCoordinates, mWallBudget
-    Set squareSystem = square
-    Dim acceptance As ICoupledEquationAcceptance: Set acceptance = square
+    Dim acceptance As ICoupledEquationAcceptance
     Dim hybridDetails As String, seedName As String
     Dim remainingCalls As Long, remainingSteps As Long, field() As Double, factor As Double, controlError As Double
     remainingCalls = 5 * passes: remainingSteps = 5 * passes
@@ -10300,10 +10296,21 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     Dim scalar As ICoupledScalarConstraint, secantNormal() As Double, affineNormal() As Double
     Dim controlRow() As Double, secantValue As Double, affineValue As Double, preferAffine As Boolean
     Dim useAffine As Boolean, readable As Boolean
-    Set scalar = square
-    square.Pack secantCoordinates, secantNormal: square.Pack seedCoordinates, affineNormal
-    readable = scalar.TryEvaluate(secantNormal, True, secantValue, controlRow)
-    If readable Then readable = scalar.TryEvaluate(affineNormal, True, affineValue, controlRow)
+    mReducedFieldDetails = "подготовка независимых уравнений"
+    If rectangular Then
+        ' Оба прогноза уже заданы в прямоугольных координатах. Для выбора нужна только мера фазы.
+        readable = system.TryReadFieldConstraint(secantCoordinates, False, secantValue, controlRow)
+        If readable Then readable = system.TryReadFieldConstraint(seedCoordinates, False, affineValue, controlRow)
+        secantValue = secantValue * controlTolerance: affineValue = affineValue * controlTolerance
+    Else
+        Set square = New CCoupledReducedEquations
+        equations.CopyLeft left
+        square.Initialize system, left, forceTolerance, controlTolerance, secantCoordinates, mWallBudget
+        Set squareSystem = square: Set acceptance = square: Set scalar = square
+        square.Pack secantCoordinates, secantNormal: square.Pack seedCoordinates, affineNormal
+        readable = scalar.TryEvaluate(secantNormal, True, secantValue, controlRow)
+        If readable Then readable = scalar.TryEvaluate(affineNormal, True, affineValue, controlRow)
+    End If
     If readable Then preferAffine = (Abs(secantValue) > controlTolerance And Abs(affineValue) < Abs(secantValue))
     useAffine = (preferAffine Xor affineForecast)
     If useAffine Then

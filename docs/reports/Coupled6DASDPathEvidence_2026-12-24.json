@@ -3046,6 +3046,21 @@
                   "independently_verified_peak": 91.05926360836806,
                   "cold_confirmed": false
                 },
+                "projection_order_and_direct_preparation_2026_12_29": {
+                  "report": "Coupled6DASDProjectionPrecision_2026-12-29.md",
+                  "source": "CoupledASDProjectionPrecision20261229.zip/Verification.json",
+                  "full_candidate_status": "TimeOut",
+                  "full_solver_budget_seconds": 240,
+                  "full_candidate_verified_fields": 78,
+                  "full_candidate_peak": 91.05926360836806,
+                  "full_candidate_last_compression_use": 0.9996865262868954,
+                  "full_candidate_fields_identical_with_earlier_pilot": 78,
+                  "stock_fast_status": "OK",
+                  "stock_fast_seconds": 106.57421875,
+                  "stock_fast_unchanged_fields": 41,
+                  "replay_at_78_interval_within_limit": false,
+                  "cold_confirmed": false
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false
