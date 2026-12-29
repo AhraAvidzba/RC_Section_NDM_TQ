@@ -2689,7 +2689,16 @@
             "verified_cold_fields": 40,
             "cold_compression_use": 0.6927592384847643,
             "verified_local_fields_after_cold": 18,
-            "local_compression_use": 0.6974386126641368
+            "local_compression_use": 0.6974386126641368,
+            "tangent_phase": {
+              "source": "CoupledASDPointedTangentPhase20261230.zip/Refinement/Verification.json",
+              "report": "Coupled6DASDPointedTangentPhase_2026-12-30.md",
+              "field": 41,
+              "factor": 113.31215646577995,
+              "compression_use": 0.7175791290432585,
+              "weak_equilibrium_use": 0.9542346091802723,
+              "confirmed_material_limit": false
+            }
           }
         ],
         "54": [
