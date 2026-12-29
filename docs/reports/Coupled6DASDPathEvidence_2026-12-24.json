@@ -2924,6 +2924,16 @@
                 "local_bounds_including_previous_material_remainder": [0.019843080847589158, 0.018859836441750027],
                 "cold_confirmed": false
               },
+              "terminal_exact_vba_retarget": {
+                "report": "Coupled6DASDPointedExactRetargetVBA_2026-12-29.md",
+                "source": "CoupledASDPointedExactRetargetVBA20261229.zip/Summary.json",
+                "cold_status": "TimeOut",
+                "bitwise_cold_prefix": 81,
+                "candidate_fields": [73, 79],
+                "candidate_concrete_use": 0.999999,
+                "candidate_relative_linear_load_bounds": [0.3611157224164651, 0.019730246219772807],
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
           }
