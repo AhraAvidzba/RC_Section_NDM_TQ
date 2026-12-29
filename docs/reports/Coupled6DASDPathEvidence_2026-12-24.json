@@ -3096,7 +3096,14 @@
                           "field": 72,
                           "compression_use": 0.999999076124411,
                           "relative_interval_magnitudes": [0.0810315520665441, 0.267637682747579],
-                          "within_tolerance": false
+                          "within_tolerance": false,
+                          "interval_components": {
+                            "source": "CoupledASDCompressionIntervalComponents20261229.zip/Verification.json",
+                            "baseline_upper_local_nonlinearity_fraction": 0.9871571704835559,
+                            "mixed_spectral_relative_interval_magnitudes": [0.0713836755197719, 0.214937420600529],
+                            "mixed_spectral_current_center_remaining_relative_interval_magnitudes": [0.0241493715145414, 0.0436639861489864],
+                            "within_tolerance_for_estimated_remaining_window": false
+                          }
                         },
                         "cold_confirmed": false
                       }
