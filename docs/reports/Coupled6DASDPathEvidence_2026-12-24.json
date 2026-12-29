@@ -3120,6 +3120,23 @@
                       "bounded_phase_linearization_source": "CoupledASDPeakPhaseRadius20261229.zip/Verification.json",
                       "cold_confirmed": false
                     },
+                    "outgoing_phase_trials": {
+                      "report": "Coupled6DASDPeakOutgoingAlternatives_2026-12-29.md",
+                      "source": "CoupledASDPeakOutgoingAlternatives20261229.zip/Verification.json",
+                      "scope": "recorded_histories",
+                      "direct_and_staged_alternatives_tried": 48,
+                      "alternatives_admitted_without_transferred_seed": 0,
+                      "transferred_seed": "CoupledASDPeakCrossSeed20261229.zip/Verification.json",
+                      "admitted_factors_at_field_42": [90.48734178632881, 90.45631252935569],
+                      "recorded_field_transfer": "CoupledASDPeakCrossContinuation20261229.zip/Verification.json",
+                      "transferred_with_local_tolerance_reassessment": "CoupledASDPeakCrossReassessment20261229.zip/Verification.json",
+                      "independently_verified_fields": [68, 73],
+                      "last_compression_use": [0.9324176508888236, 0.9895319292360313],
+                      "material_exit_test": "CoupledASDPeakCrossMaterialExit20261229.zip/Verification.json",
+                      "material_exit_reactions": "CoupledASDPeakCrossMaterialReactions20261229.zip/Verification.json",
+                      "best_rejected_weak_use": 1.2740176585089726,
+                      "cold_confirmed": false
+                    },
                     "fitted_load_center": {
                       "source": "CoupledASDPeakTransitionFittedLoad20261229.zip/Verification.json",
                       "scope": "diagnostic_replay",
