@@ -22,6 +22,13 @@ Public Enum ECoupledJointCorrector
     cjcUnprojectedMinimax = 5
 End Enum
 
+' Варианты локальной поправки прогноза при приближении к максимуму нагрузки.
+Public Enum ECoupledForecastCorrection
+    cfcNone = 0
+    cfcBoundedTrust = 1
+    cfcBoundedMinimax = 2
+End Enum
+
 ' Уточняет стандартный текст арматурного события для фактически определившего бетонного ограничения.
 ' Для стали сохраняет переданный текст, включая диагностические форматы.
 Public Function CoupledPhysicalLimitText(ByVal text As String, ByVal kind As ECoupledPhysicalLimitKind) As String
