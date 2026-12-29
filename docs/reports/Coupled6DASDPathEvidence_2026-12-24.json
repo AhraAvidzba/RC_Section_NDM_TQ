@@ -2988,6 +2988,19 @@
                 "compact_interval_source": "CoupledASDPointedShortTerminalFastBound20261229.zip",
                 "compact_interval_radius_fraction": 0.1,
                 "compact_interval_with_vba_weights": [0.019178916304532438, 0.015221735826987378],
+                "reproduced_tenth_radius_cold": {
+                  "source": "CoupledASDPointedShortTerminalTenth20261229.zip/Verification.json",
+                  "cold_status": "TimeOut",
+                  "verified_cold_fields": 105,
+                  "common_with_eighth_radius": 79,
+                  "terminal_field": 80,
+                  "terminal_time_seconds": 185.79296875,
+                  "terminal_compression_use": 0.9999989999989918,
+                  "terminal_factor": 48.939300482733074,
+                  "interval_relative_estimates": [0.011150441611306721, 0.009826538723963735],
+                  "compact_interval_with_load_dependent_tolerance": [0.0191599417521692, 0.015236379948568959],
+                  "cold_confirmed": false
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false
