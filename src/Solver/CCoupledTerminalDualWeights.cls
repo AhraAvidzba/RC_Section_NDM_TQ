@@ -17,7 +17,7 @@ Option Explicit
 Private mRows As Long, mFields As Long, mFree As Long
 Private mOrigin() As Double, mChart() As Double
 Private mDesign() As Double, mBase() As Double, mShift() As Double, mGram() As Double
-Private mPosition() As Double
+Private mPosition() As Double, mInitialPosition() As Double
 
 ' Устраняет свободные реакции и нормирует физические колонки ортогональным QR.
 ' Матрица поля уже умножена на радиус, центр включает перенос центра шара.
@@ -69,8 +69,19 @@ Friend Function Initialize(ByRef field() As Double, ByRef linear() As Double, By
             For k = j To mFree: mGram(k, j) = mGram(k, j) + value * mDesign(k, i): Next k
         Next j
     Next i
+    mInitialPosition = mPosition
     Initialize = True
 End Function
+
+' Меняет знак линейной цели, сохраняя базис ядра, его нормировку и центр области.
+' Сопряжённые веса каждой стороны оптимизируются заново из исходной точки этой стороны.
+Friend Sub UseOppositeDirection()
+    Dim i As Long
+    For i = 1 To mRows: mOrigin(i) = -mOrigin(i): Next i
+    For i = 1 To mRows + mFields: mBase(i) = -mBase(i): Next i
+    For i = 1 To mFree: mInitialPosition(i) = -mInitialPosition(i): Next i
+    mPosition = mInitialPosition
+End Sub
 
 ' Минимизирует гладкую функцию. Проверяемая оценка строится из найденных весов без сглаживания.
 Friend Sub Fit(Optional ByVal maximumSeconds As Double = 60#)

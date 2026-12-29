@@ -11614,13 +11614,16 @@ Friend Function TryCompressionTerminalInterval(ByVal material As CCoupledFieldMa
         For j = 1 To free: center(row) = center(row) - tangent(j, row) * x(j): Next j
     Next row
     Dim kinematics() As Double, weights() As Double, remaining As Double
-    Dim bound As Double, candidate As CCoupledTerminalDualWeights
+    Dim bound As Double, candidate As New CCoupledTerminalDualWeights
     mSection.CopySpatialStrainCoefficients SPATIAL_HALF_STEP, kinematics
     For side = -1 To 1 Step 2
         If WallTimeExpired Then Exit Function
+        If side < 0 Then
+            If Not candidate.Initialize(tangent, linear, widths, center, side) Then Exit Function
+        Else
+            candidate.UseOppositeDirection
+        End If
         remaining = mWallBudget.SecondsRemainingAt(Timer)
-        Set candidate = New CCoupledTerminalDualWeights
-        If Not candidate.Initialize(tangent, linear, widths, center, side) Then Exit Function
         candidate.Fit GeomMin(8#, remaining)
         candidate.CopyWeights weights
         If WallTimeExpired Then Exit Function

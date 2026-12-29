@@ -3078,6 +3078,34 @@
                   "cold_control_attempted_interval": false,
                   "cold_confirmed": false
                 },
+                "earlier_compression_76_and_77_2026_12_29": {
+                  "report": "Coupled6DASDCompression77Timing_2026-12-29.md",
+                  "replay_at_77": {
+                    "source": "CoupledASDCompressionFrom77Radii20261229.zip/Verification.json",
+                    "radius_divisor": 40,
+                    "independently_verified_fields": 78,
+                    "relative_interval_magnitudes": [0.0189317117757232, 0.0134267696199108]
+                  },
+                  "replay_at_76": {
+                    "source": "CoupledASDCompressionFrom76Radii20261229.zip/Verification.json",
+                    "radius_divisor": 80,
+                    "independently_verified_fields": 77,
+                    "terminal_factor": 49.121083389722884,
+                    "terminal_use": 0.9999989999987581,
+                    "relative_interval_magnitudes": [0.0192574737819531, 0.0135261007644739]
+                  },
+                  "cold_timing_source": "CoupledASDColdCompression77Timing20261229.zip/Verification.json",
+                  "cold_bridge_accepted_seconds": 239.140625,
+                  "cold_ordered_source": "CoupledASDCompressionEarlyOrdered20261229.zip/Verification.json",
+                  "cold_ordered_status": "TimeOut",
+                  "cold_ordered_verified_fields": 76,
+                  "cold_tension_reserve_source": "CoupledASDCompressionEarlyTensionReserve20261229.zip/Verification.json",
+                  "cold_tension_reserve_status": "TimeOut",
+                  "cold_tension_reserve_verified_fields": 77,
+                  "cold_tension_reserve_bridge_accepted_seconds": 235.16015625,
+                  "paired_weight_source": "CoupledASDCompressionPairedDual20261229.zip/Verification.json",
+                  "cold_confirmed": false
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false
