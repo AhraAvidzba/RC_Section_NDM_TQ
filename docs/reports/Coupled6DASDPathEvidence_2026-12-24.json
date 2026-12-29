@@ -3061,6 +3061,23 @@
                   "replay_at_78_interval_within_limit": false,
                   "cold_confirmed": false
                 },
+                "earlier_compression_radius_replay_2026_12_29": {
+                  "report": "Coupled6DASDEarlyCompressionRadius_2026-12-29.md",
+                  "source": "CoupledASDCompressionEarlyRadii20261229.zip/Verification.json",
+                  "last_recorded_field": 78,
+                  "physical_radius_divisor": 28,
+                  "replay_relative_interval": [0.0186754970101634, 0.0142378815235733],
+                  "replayed_terminal_factor": 48.9622678573183,
+                  "replayed_terminal_use": 0.9999989999987717,
+                  "independently_verified_fields": 79,
+                  "cold_control_source": "CoupledASDColdEarlyCompressionProof20261229.zip/Verification.json",
+                  "cold_control_status": "TimeOut",
+                  "cold_control_fields": 77,
+                  "cold_control_last_compression_use": 0.9993720005044755,
+                  "cold_control_entry_use": 0.9996,
+                  "cold_control_attempted_interval": false,
+                  "cold_confirmed": false
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false
