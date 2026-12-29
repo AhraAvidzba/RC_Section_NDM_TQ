@@ -2301,7 +2301,8 @@
         "10": "CoupledASDPointed10SteelPlateau20261224.zip/Cold/Pointed10/NativeRun.json",
         "59": "CoupledStandardAdjointEnd20261218.zip/PointedWeightedColdB20261218/Cases/full-59-1/InputToResults.json",
         "55": "CoupledStandardBandCorrection20261218.zip/ASDBandSource20261218/Cases/full-55-1/InputToResults.json",
-        "45": "CoupledStandardBandCorrection20261218.zip/PointedBandControl20261218/full-45-1/InputToResults.json"
+        "45": "CoupledStandardBandCorrection20261218.zip/PointedBandControl20261218/full-45-1/InputToResults.json",
+        "63": "CoupledASDOutgoingPhasePromotion20261229.zip/Verification.json"
       },
       "open": {
         "16": [
@@ -2776,7 +2777,9 @@
             "status": "TimeOut",
             "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.568919."
           }
-        ],
+        ]
+      },
+      "history": {
         "63": [
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
