@@ -2699,6 +2699,18 @@
               "weak_equilibrium_use": 0.9542346091802723,
               "confirmed_material_limit": false
             }
+          },
+          {
+            "source": "CoupledASDPointed53WorkingPhaseIdle20261230.zip/Excel/Cold/NativeRun.json",
+            "report": "Coupled6DASDPointed53WorkingPhase_2026-12-30.md",
+            "status": "TimeOut",
+            "cold_factor": 112.71350119082794,
+            "cold_confirmed": false,
+            "first_attempt_seconds": 129.4296875,
+            "verified_retry_fields": 50,
+            "retry_maximum": 111.44952785517116,
+            "retry_last_factor": 2.6916485096465763,
+            "retry_last_compression_use": 0.6693927685426471
           }
         ],
         "54": [
