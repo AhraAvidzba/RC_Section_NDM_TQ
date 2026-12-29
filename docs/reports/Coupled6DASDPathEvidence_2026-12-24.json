@@ -3104,6 +3104,39 @@
                   "cold_tension_reserve_verified_fields": 77,
                   "cold_tension_reserve_bridge_accepted_seconds": 235.16015625,
                   "paired_weight_source": "CoupledASDCompressionPairedDual20261229.zip/Verification.json",
+                  "cold_closer_bridge_pilot": {
+                    "source": "CoupledASDCompressionEarlyCloser20261229.zip/Verification.json",
+                    "scope": "diagnostic_pure_vba",
+                    "status": "OK",
+                    "solver_seconds": 222.44921875,
+                    "budget_seconds": 240,
+                    "independently_verified_fields": 77,
+                    "identical_prefix_fields": 75,
+                    "peak_factor": 91.05926360836806,
+                    "compression_terminal_factor": 49.121083467989116,
+                    "compression_terminal_use": 0.9999989999987579,
+                    "relative_interval_magnitudes": [0.0192574737988184, 0.0135261008146977],
+                    "fast_control": {
+                      "source": "CoupledASDCompressionEarlyCloserFast20261229.zip/Verification.json",
+                      "status": "TimeOut",
+                      "budget_seconds": 120,
+                      "independently_verified_fields": 44,
+                      "identical_to_full_prefix_fields": 43,
+                      "observed_drop_fraction": 0.028505600921035185
+                    },
+                    "fast_with_common_tension_phase": {
+                      "source": "CoupledASDCompressionEarlyCloserCommonTension20261229.zip/Verification.json",
+                      "status": "TimeOut",
+                      "budget_seconds": 120,
+                      "independently_verified_fields": 46,
+                      "identical_to_full_prefix_fields": 46,
+                      "observed_drop_fraction": 0.3121490129815052,
+                      "tail_factor": 62.6352043501933,
+                      "peak_uncertainty": 9.6312080271703,
+                      "tail_uncertainty": 37.0219312421021
+                    },
+                    "standard_campaign_confirmed": false
+                  },
                   "cold_confirmed": false
                 },
                 "cold_confirmed": false
