@@ -2806,6 +2806,19 @@
               "warm_continuation_after_wider_step": false,
               "cold_confirmed": false
             },
+            "committed_response_phase_transition": {
+              "report": "Coupled6DASDCommittedResponseHomotopy_2026-12-29.md",
+              "source": "CoupledASDCommittedResponseHomotopy20261229.zip/Verification.json",
+              "same_field_high_factor": 117.16740979430446,
+              "same_field_high_accepted_weak_ratio": 0.9496785842562164,
+              "same_field_high_repeated_weak_ratio": 3.5146182529042114,
+              "same_field_high_two_material_substeps_residual_ratio": 7.17352826443163,
+              "common_transition_factor": 113.58317564977717,
+              "common_transition_concrete_use": 0.6840711659171254,
+              "high_transition_completed": false,
+              "all6_control_repeated_residual_over_tolerance_fields": 13,
+              "cold_confirmed": false
+            },
             "cold_confirmed": false
           }
         ],
