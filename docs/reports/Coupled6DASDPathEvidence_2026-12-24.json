@@ -3001,6 +3001,22 @@
                   "compact_interval_with_load_dependent_tolerance": [0.0191599417521692, 0.015236379948568959],
                   "cold_confirmed": false
                 },
+                "native_interval_in_cold_test_2026_12_29": {
+                  "report": "Coupled6DASDTerminalNativeInterval_2026-12-29.md",
+                  "source": "CoupledASDTerminalNativeIntervalCold20261229.zip/Verification.json",
+                  "test_workbook_cold_status": "OK",
+                  "test_workbook_solver_seconds": 190.083984375,
+                  "native_terminal_interval_seconds": 6.681640625,
+                  "independently_verified_cold_fields": 80,
+                  "peak_field": 41,
+                  "published_peak": 91.05926360836806,
+                  "published_peak_uncertainty": 9.631208,
+                  "terminal_field": 80,
+                  "terminal_factor": 48.939300482733074,
+                  "terminal_relative_interval_in_vba": [0.0191599417723888, 0.0152363805249676],
+                  "workbook_build_scope": "diagnostic",
+                  "included_in_standard_campaign_count": false
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false
