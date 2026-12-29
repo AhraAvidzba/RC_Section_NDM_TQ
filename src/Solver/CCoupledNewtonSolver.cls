@@ -90,6 +90,7 @@ Private Type TForceTangent
     Residual() As Double
     Resultants() As Double
     Matrix() As Double
+    SpectralMask As Long
 End Type
 Private mForceCache(1 To 48) As TForceTangent
 Private mForceResidualCache(1 To 48) As TForceTangent ' Кэш невязок хранится отдельно, чтобы не вытеснять касательные.
@@ -4389,8 +4390,8 @@ Failed:
     Err.Raise number, origin, reason
 End Function
 
-' При смене фазового условия силовая сборка может совпадать. Ключ включает принятую ревизию, все координаты и внешние усилия.
-Private Function TryForceEquations(ByRef field() As Double, ByVal withMatrix As Boolean) As Boolean
+' При смене фазового условия силовая сборка может совпадать. Для касательной учитывается способ дифференцирования на каждой станции.
+Private Function TryForceEquations(ByRef field() As Double, ByVal withMatrix As Boolean, ByVal spectralMask As Long) As Boolean
     If mForceRevision <> mAcceptedRevision Then
         mForceRevision = mAcceptedRevision: mForceCount = 0: mForceNext = 0
         mForceResidualCount = 0: mForceResidualNext = 0
@@ -4398,7 +4399,7 @@ Private Function TryForceEquations(ByRef field() As Double, ByVal withMatrix As 
     If withMatrix Then mTestForceReads = mTestForceReads + 1
     Dim slot As Long
     For slot = 1 To mForceCount
-        If RestoreForceEquations(mForceCache(slot), field, withMatrix) Then
+        If RestoreForceEquations(mForceCache(slot), field, withMatrix, spectralMask) Then
             If withMatrix Then mTestForceHits = mTestForceHits + 1
             TryForceEquations = True
             Exit Function
@@ -4406,12 +4407,14 @@ Private Function TryForceEquations(ByRef field() As Double, ByVal withMatrix As 
     Next slot
     If withMatrix Then Exit Function
     For slot = 1 To mForceResidualCount
-        If RestoreForceEquations(mForceResidualCache(slot), field, False) Then TryForceEquations = True: Exit Function
+        If RestoreForceEquations(mForceResidualCache(slot), field, False, spectralMask) Then TryForceEquations = True: Exit Function
     Next slot
 End Function
 
 ' Сверяет координаты без округления и возвращает только запрошенную часть силовой сборки.
-Private Function RestoreForceEquations(ByRef saved As TForceTangent, ByRef field() As Double, ByVal withMatrix As Boolean) As Boolean
+Private Function RestoreForceEquations(ByRef saved As TForceTangent, ByRef field() As Double, _
+        ByVal withMatrix As Boolean, ByVal spectralMask As Long) As Boolean
+    If withMatrix And saved.SpectralMask <> spectralMask Then Exit Function
     Dim degree As Long
     For degree = 1 To mDegreeCount
         If saved.Field(degree) <> field(degree) Or saved.External(degree) <> mExternal(degree) Then Exit Function
@@ -4423,23 +4426,24 @@ Private Function RestoreForceEquations(ByRef saved As TForceTangent, ByRef field
 End Function
 
 ' Сохраняет читающую сборку до преобразования касательной и нормирования столбцов.
-Private Sub SaveForceEquations(ByRef field() As Double, ByVal withMatrix As Boolean)
+Private Sub SaveForceEquations(ByRef field() As Double, ByVal withMatrix As Boolean, ByVal spectralMask As Long)
     If withMatrix Then
         mForceNext = 1 + (mForceNext Mod UBound(mForceCache))
-        StoreForceEquations mForceCache(mForceNext), field, True
+        StoreForceEquations mForceCache(mForceNext), field, True, spectralMask
         If mForceCount < mForceNext Then mForceCount = mForceNext
     Else
         mForceResidualNext = 1 + (mForceResidualNext Mod UBound(mForceResidualCache))
-        StoreForceEquations mForceResidualCache(mForceResidualNext), field, False
+        StoreForceEquations mForceResidualCache(mForceResidualNext), field, False, spectralMask
         If mForceResidualCount < mForceResidualNext Then mForceResidualCount = mForceResidualNext
     End If
 End Sub
 
 ' Копирует входы и силовой отклик. Материальная история остаётся в решателе и никогда не восстанавливается из кэша сил.
-Private Sub StoreForceEquations(ByRef saved As TForceTangent, ByRef field() As Double, ByVal withMatrix As Boolean)
+Private Sub StoreForceEquations(ByRef saved As TForceTangent, ByRef field() As Double, _
+        ByVal withMatrix As Boolean, ByVal spectralMask As Long)
     saved.Field = field: saved.External = mExternal
     saved.Residual = mResidual: saved.Resultants = mTrialResultants
-    If withMatrix Then saved.Matrix = mMatrix
+    If withMatrix Then saved.Matrix = mMatrix: saved.SpectralMask = spectralMask
 End Sub
 
 ' Собирает невязку, шесть усилий и запрошенную касательную при неизменной принятой истории.
@@ -4450,12 +4454,13 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
     If forceEquationsOnly And recordTrial Then Err.Raise 5, "CCoupledNewtonSolver", "Силовая читающая проекция не может записывать неполную материальную историю."
     RequireWallTime
     mEvaluations = mEvaluations + 1
-    Dim readForceCache As Boolean
+    Dim readForceCache As Boolean, spectralMask As Long
     readForceCache = mCacheMaterialTrial And mUseSpatialHistory And forceEquationsOnly And Not recordTrial And _
                      Not centeredProbe And Not useGradientTangent And Not mJointGradientBlend And _
                      (Not withMatrix Or (consistentBranch And refinedBranch))
     If readForceCache Then
-        If TryForceEquations(field, withMatrix) Then EvaluateCore = True: Exit Function
+        If withMatrix Then spectralMask = JointSpectralTangentMask
+        If TryForceEquations(field, withMatrix, spectralMask) Then EvaluateCore = True: Exit Function
     End If
     mSection.StartEquations field, mExternal, mResidual, mMatrix, withMatrix
     Dim flatAssembly As Boolean
@@ -4517,7 +4522,7 @@ NextEquationPoint:
     If flatAssembly Then mSection.FinishSpatialFlatAssembly mMatrix
     RequireWallTime
     mMaterialPoint = 0
-    If readForceCache Then SaveForceEquations field, withMatrix
+    If readForceCache Then SaveForceEquations field, withMatrix, spectralMask
     EvaluateCore = True
 End Function
 

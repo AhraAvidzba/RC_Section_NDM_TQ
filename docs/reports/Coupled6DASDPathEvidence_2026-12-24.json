@@ -2760,6 +2760,16 @@
               "cold_factor": 113.40869228488525,
               "cold_confirmed": false
             },
+            "same_phase_nonlinear_correction_comparison": {
+              "report": "Coupled6DASDSpectralTangentCache_2026-12-29.md",
+              "source": "CoupledASDSpectralTangentCache20261229.zip/Independent/Pointed49PhaseTrustComparison20261229.zip",
+              "accepted_prefix_fields": 40,
+              "verified_native_factor": 104.086268891165,
+              "verified_native_concrete_use": 0.663627040629999,
+              "verified_independent_factor": 112.78986975288251,
+              "verified_independent_concrete_use": 0.697123494502163,
+              "cold_confirmed": false
+            },
             "cold_confirmed": false
           }
         ],
