@@ -2678,6 +2678,18 @@
             "status": "TimeOut",
             "cold_factor": 112.713501190805,
             "cold_confirmed": false
+          },
+          {
+            "source": "CoupledASDPointed53WorkingPhase20261230.zip/Excel/Cold/NativeRun.json",
+            "report": "Coupled6DASDPointed53WorkingPhase_2026-12-30.md",
+            "continuation": "CoupledASDPointed53LocalPhases20261230.zip",
+            "status": "TimeOut",
+            "cold_factor": 112.71350119082794,
+            "cold_confirmed": false,
+            "verified_cold_fields": 40,
+            "cold_compression_use": 0.6927592384847643,
+            "verified_local_fields_after_cold": 18,
+            "local_compression_use": 0.6974386126641368
           }
         ],
         "54": [
