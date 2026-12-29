@@ -2902,6 +2902,17 @@
                 "minimum_linear_floor_and_material_remainder": 0.053459398567250134,
                 "cold_confirmed": false
               },
+              "terminal_geometry_bound": {
+                "report": "Coupled6DASDPointedColdGeometryBound_2026-12-29.md",
+                "source": "CoupledPointedAll6ColdGeometryBound20261229.zip/Terminal/NativeDualAudit.zip",
+                "replayed_states": [74, 79],
+                "verified_factors": [49.6060876830328, 48.854906971355],
+                "verified_concrete_use": 0.999999,
+                "native_equilibrium_ratios": [0.426755024794728, 0.468525988181185],
+                "native_relative_uncertainty": [3.7672611155147933, 1.3975611692251606],
+                "local_linear_bounds_using_full_equilibrium_band": [0.015328376503566233, 0.017977820295973935],
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
           }
