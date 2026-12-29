@@ -2819,6 +2819,18 @@
               "all6_control_repeated_residual_over_tolerance_fields": 13,
               "cold_confirmed": false
             },
+            "prospective_balance_correction": {
+              "report": "Coupled6DASDProspectiveBalance_2026-12-29.md",
+              "source": "CoupledASDProspectiveBalance20261229.zip/NativeVerification.json",
+              "common_cold_fields": 40,
+              "mode_reduced_followed_fields_total": 50,
+              "reference_follow_factor": 75.01951308896301,
+              "mode_reduced_first_follow_factor": 111.21509851633256,
+              "mode_reduced_last_factor": 87.77077968586784,
+              "mode_reduced_last_concrete_use": 0.6936119897003545,
+              "mode_reduced_late_maximum_equilibrium_ratio": 0.9526876473955784,
+              "cold_confirmed": false
+            },
             "cold_confirmed": false
           }
         ],
