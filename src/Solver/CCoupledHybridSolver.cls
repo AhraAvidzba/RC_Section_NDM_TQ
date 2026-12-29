@@ -529,7 +529,8 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
         ByVal maxEvaluations As Long, ByVal maxSteps As Long, ByVal residualTolerance As Double, _
         ByRef solution() As Double, Optional ByVal relativeDifferenceStep As Double = 0.000001, _
         Optional ByVal initialRadius As Double = 1#, Optional ByVal acceptance As ICoupledEquationAcceptance = Nothing, _
-        Optional ByVal restartOnRejectedAcceptance As Boolean = False, Optional ByVal residualCount As Long = 0) As Boolean
+        Optional ByVal restartOnRejectedAcceptance As Boolean = False, Optional ByVal residualCount As Long = 0, _
+        Optional ByVal useInputMetric As Boolean = False) As Boolean
     On Error GoTo ArithmeticFailure
     mFunctionCalls = 0: mJacobianCalls = 0: mSteps = 0: mAccepted = 0: mRestarts = 0: mStopCode = 0
     mArithmeticDiagnostic = vbNullString: mTrustAccepted = False
@@ -572,7 +573,11 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
         End If
         mStopCode = TrustStopCode(acceptance, residualTolerance, restartOnRejectedAcceptance): If mStopCode <> 0 Then Exit Do
         If Not ValidDimensions(residual, matrix, count, rowCount) Then mStopCode = -1: Exit Do
-        ScaleJacobianColumns matrix, diagonal, work, count, scalingReady, algebra, rowCount
+        If useInputMetric Then
+            For i = 1 To count: diagonal(i) = 1#: Next i
+        Else
+            ScaleJacobianColumns matrix, diagonal, work, count, scalingReady, algebra, rowCount
+        End If
         If Not radiusReady Then
             radius = ScaledCoordinateNorm(x, diagonal, work, count, algebra)
             If radius = 0# Then radius = initialRadius
@@ -633,7 +638,15 @@ Friend Function TrySolveLeastSquaresTrust(ByVal equations As ICoupledEquationSys
         If mStopCode <> 0 Then Exit Do
     Loop
 Finished:
-    If mHasBest Then solution = mBest: TrySolveLeastSquaresTrust = TrustConverged(acceptance, residualTolerance)
+    If mHasBest Then
+        ' В физических координатах последняя принятая проба служит стартом следующей поправки.
+        If useInputMetric And Not mTrustAccepted Then
+            solution = x
+        Else
+            solution = mBest
+        End If
+        TrySolveLeastSquaresTrust = TrustConverged(acceptance, residualTolerance)
+    End If
     Exit Function
 ArithmeticFailure:
     Dim number As Long, source As String, description As String

@@ -40,6 +40,9 @@ Private Const WINDOW_RETRY_LATEST_SHARE As Double = 0.45 ' Оставляем в
 Private Const LOAD_TURN_STEP_SHARE As Double = 0.5 ' Проба начинается не дальше половины последнего принятого шага.
 Private Const LOAD_TURN_TRUST_CALLS As Long = 72
 Private Const LOAD_TURN_SECONDS As Double = 10#
+Private Const OUTGOING_PHASE_SHARE As Double = 1.25 ' Ширина первой фазы относительно последнего принятого шага.
+Private Const OUTGOING_PHASE_SECONDS As Double = 24#
+Private Const COMPRESSION_ENDPOINT_SECONDS As Double = 10#
 
 Private Enum EWindowCorrection
     wcOrdinary = 1
@@ -86,6 +89,7 @@ Private mCompressionIncoming() As Double, mCompressionForecast() As Double
 Private mCompressionIncomingLoad As Double, mCompressionForecastLoad As Double, mCompressionReferenceRadius As Double
 Private mCompressionPoint As Long, mCompressionSide As Long
 Private mCompressionIntervalDetails As String
+Private mCompressionEndpointRevision As Long, mCompressionEndpointAttempts As Long
 Private Const COMPRESSION_TERMINAL_RADIUS_DIVISOR As Double = 10#
 Private mEndMeasure As Double, mEndPhysicalLimit As Double
 Private mLastFailure As String, mReady As Boolean, mFollowed As Boolean
@@ -100,6 +104,7 @@ Private mRisingForceAttempts As Long, mRisingForceAccepted As Long
 Private mTurnChecks As Long, mTurnSolved As Long
 Private mBoundedForecastStage As ECoupledForecastCorrection, mBoundedForecastAnchor As Long
 Private mBoundedForecastAttempts As Long
+Private mBoundedOutgoingTried As Boolean
 Private mOriginalForecastAttempts As Long, mOriginalForecastAccepted As Long
 Private mRefinementRebases As Long
 Private mPredictionHistoryFallbacks As Long ' Совпавшее последнее поле не удаляется из истории; направление прогноза берётся из уже проверенного окна.
@@ -292,6 +297,7 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
     If mPeak > 0# Then recoverReactions = (mPeak - factor > mPolicy.PeakTolerance(mPeak))
     mSolver.RecoverPostPeakReactions = recoverReactions
     If TryAdvanceNearLoadTurn(factor) Then AdvanceContinuation = True: Exit Function
+    If TryAdvanceAfterBoundedForecast(factor) Then AdvanceContinuation = True: Exit Function
     If mBudget.IsExpired Then Exit Function
     If mUsePhaseWindow And mDesignBranch Is Nothing Then
         If mWindowWidth <= 0# Then
@@ -356,7 +362,8 @@ Private Function TryAdvanceNearLoadTurn(ByRef factor As Double) As Boolean
     Dim correction As ECoupledForecastCorrection: correction = NearLoadTurnCorrection(factor, index)
     If correction = cfcNone Then Exit Function
     Dim point As Long, side As Long, historic As Double, limit As Double
-    If Not mSolver.TrySelectASDCompressionControl(point, side, historic, limit) Then Exit Function
+    ' Материальная координата уместна только после выхода определяющего сжатия из упругой ветви.
+    If Not mSolver.TrySelectASDCompressionControl(point, side, historic, limit, requireNonlinearCompression:=True) Then Exit Function
     Dim prior() As Double, anchor() As Double, initial() As Double, motion() As Double, i As Long
     Dim fraction As Double, previousLoad As Double, share As Double, predictedLoad As Double
     prior = mFields(index - 1): anchor = mFields(index): motion = anchor: initial = anchor
@@ -429,6 +436,59 @@ Failed:
     mSolver.UseJointSpectralTangent tangentMask
     mSolver.SetWallBudget mBudget
     Err.Raise number, source, problem
+End Function
+
+' Пробует первую фазу после уточнённого прогноза. Успех возвращает управление обычному продолжению поля.
+Private Function TryAdvanceAfterBoundedForecast(ByRef factor As Double) As Boolean
+    If mBoundedForecastStage <> cfcBoundedMinimax Or mBoundedOutgoingTried Or mBudget.IsExpired Then Exit Function
+    Dim index As Long: index = mFields.Count
+    If index <> mBoundedForecastAnchor + 1 Then Exit Function
+    Dim prior() As Double, anchor() As Double, seed() As Double, movement() As Double, normal() As Double
+    Dim earlier As Double, fraction As Double, origin As Double, spacing As Double
+    Dim width As Double, target As Double, predicted As Double, reached As Double, i As Long
+    mTrace.ReadPoint index - 1, fraction, earlier
+    If fraction <> 1# Then Exit Function
+    prior = mFields(index - 1): anchor = mFields(index): seed = anchor: movement = anchor
+    For i = 1 To UBound(anchor)
+        movement(i) = anchor(i) - prior(i)
+        seed(i) = anchor(i) + OUTGOING_PHASE_SHARE * movement(i)
+    Next i
+    If Not mSolver.SelectSpatialDirectionControl(prior, anchor, movement, normal, origin, spacing) Then Exit Function
+    width = OUTGOING_PHASE_SHARE * spacing: target = origin + width
+    predicted = factor + OUTGOING_PHASE_SHARE * (factor - earlier)
+    mBoundedOutgoingTried = True
+
+    Dim child As New CCoupledWallBudget, revision As Long, mask As Long
+    Dim solved As Boolean, distance As Double, forward As Double
+    revision = mSolver.AcceptedRevision: mask = mSolver.JointSpectralTangentMask
+    child.Initialize OUTGOING_PHASE_SECONDS, mBudget
+    On Error GoTo Failed
+    mSolver.DiscardStep
+    mSolver.SetWallBudget child
+    mSolver.UseJointSpectralTangent
+    solved = mSolver.TryFixedPhaseCorrection(mOffset, mDirection, normal, target, factor, width, _
+        seed, predicted, reached, mAbsolute, mRelative, 48, 76, quadraticPhaseShare:=OUTGOING_PHASE_SHARE)
+FinishTrial:
+    mSolver.UseJointSpectralTangent mask
+    mSolver.SetWallBudget mBudget
+    If mSolver.AcceptedRevision <> revision Then InvalidInput "Фазовая поправка изменила историю до приёмки."
+    If solved And Not mBudget.IsExpired Then
+        TryAdvanceAfterBoundedForecast = AcceptWindowTrial(prior, anchor, normal, origin, target, width, spacing, factor, _
+            seed, reached, wcOrdinary, revision, distance, forward)
+    End If
+    If TryAdvanceAfterBoundedForecast Then
+        factor = reached
+    Else
+        mSolver.DiscardStep
+    End If
+    Exit Function
+Failed:
+    Dim number As Long, source As String, description As String
+    number = Err.Number: source = Err.Source: description = Err.Description
+    If number = vbObjectError + 1874 And child.IsExpired Then Resume FinishTrial
+    mSolver.UseJointSpectralTangent mask
+    mSolver.SetWallBudget mBudget
+    Err.Raise number, source, description
 End Function
 
 ' После поворота ждёт спада и восстановления прежнего максимума на той же ветви.
@@ -925,8 +985,19 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             End If
         End If
     End If
-    Dim risingCut As Long
-    For sweep = fsTangent To fsRemainingMaterial
+    ' На нисходящей ветви в полосе материального предела сначала проверяем две близкие цели сжатия.
+    ' При отказе сохраняется прежний перебор фаз, длин и материальных целей.
+    Dim risingCut As Long, schedule As Long, materialFirst As Boolean
+    If Not material Is Nothing Then
+        materialFirst = (mDesignIndex > 0 And previousFraction = 1# And factor < mPeak And _
+            priorUse >= bandFloor And material.Kind = cplConcreteCompression)
+    End If
+    For schedule = fsTangent - Abs(CLng(materialFirst)) To fsRemainingMaterial
+        If schedule < fsTangent Then
+            sweep = fsRemainingMaterial
+        Else
+            sweep = schedule
+        End If
         Select Case sweep
             Case fsTangent: predictor = 0 ' Обычные длины в касательной плоскости.
             Case fsShortRisingCompression
@@ -1013,6 +1084,7 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
                 Case fsRemainingTangent: firstAttempt = lastTangentCut + 1
             End Select
         End If
+        If schedule < fsTangent Then lastAttempt = 1
         preferredCount = 0: heldReady = False
         firstWidth = STEP_GROWTH * nominal
         ' После недавнего отказа начинаем с ближайшего деления к принятой ширине с запасом на рост.
@@ -1091,6 +1163,12 @@ Private Function AdvanceField(ByRef factor As Double) As Boolean
             If attempt = -1 And Not tryShortFirst And Not tryDecliningSecant Then GoTo NextCut
             If attempt = -2 And Not startPhaseStep Then GoTo NextCut
             cut = attempt: stage = fcsUsual: earlyAffine = False: solvedTensionPhase = False
+            If schedule < fsTangent And hadMaterialControl And attempt >= 0 And attempt <= 1 Then
+                ' При повторном росте нагрузки у предела начинаем с меньшего из двух приращений.
+                If factor > previousLoad And factor < mPeak And material.Kind = cplConcreteCompression Then
+                    If materialUse >= 0.5 * (1# + bandFloor) Then cut = 1 - attempt
+                End If
+            End If
             shortSecantSolved = False: grewShortSecant = False
             ' После сокращения принятого шага первой проверяется меньшая из двух соседних материальных целей.
             If sweep = fsNearbyMaterial And lastLength > 0# And STEP_GROWTH * lastLength <= nominal Then
@@ -1441,6 +1519,14 @@ InspectSolvedTrial:
                             End If
                         End If
                     End If
+                    If Not endVerified And kind = cplConcreteCompression And found < mPeak And _
+                            priorUse < use And use < 1# And 1# - use <= 2# * (1# - CompressionIntervalTarget()) Then
+                        Dim localized As CCoupledFieldMaterialControl
+                        If TryConfirmCompressionEndpoint(anchor, field, factor, found, priorUse, use, _
+                                phase, desiredCoordinate, point, side, localized) Then
+                            Set material = localized: endVerified = True: uncertaintyReady = True
+                        End If
+                    End If
                     If Not endVerified And (mPolicy.IsMaterialStrainLocalized(use) Or use = 1#) Then
                         Dim newMaterial As Boolean, candidateMaterial As CCoupledFieldMaterialControl
                         newMaterial = (material Is Nothing)
@@ -1557,7 +1643,7 @@ NextCut:
             End If
         Next orderedAttempt
 NextSweep:
-    Next sweep
+    Next schedule
 CompressionReserve:
     If mBudget.IsExpired Then Exit Function
     If retryRetainedCompression Then
@@ -3268,6 +3354,92 @@ Private Function TryAdvanceLocalizedCompression(ByRef factor As Double) As Boole
             CStr(-100# * lower) & "…+" & CStr(100# * upper) & " %."
     End If
     TryAdvanceLocalizedCompression = True
+End Function
+
+' Уточняет конец на одной неизменённой истории и ограничивает изменение нагрузки в измеренной окрестности.
+' При отказе возвращает исходное допустимое поле. Подтверждение и принятие остаются у продолжения.
+Private Function TryConfirmCompressionEndpoint(ByRef anchor() As Double, ByRef field() As Double, _
+        ByVal priorFactor As Double, ByRef found As Double, ByVal priorUse As Double, ByRef use As Double, _
+        ByRef incomingPhase() As Double, ByVal incomingCoordinate As Double, ByVal point As Long, ByVal station As Long, _
+        ByRef material As CCoupledFieldMaterialControl) As Boolean
+    If mFields.Count < 2 Or mBudget.SecondsRemainingAt(Timer) < COMPRESSION_ENDPOINT_SECONDS Then Exit Function
+    Dim revision As Long: revision = mSolver.AcceptedRevision
+    If mCompressionEndpointAttempts > 0 And mCompressionEndpointRevision = revision Then Exit Function
+    Dim chord As Double, secantRadius As Double, remainingRadius As Double, distance As Double
+    Dim phase() As Double, coordinate As Double, motion() As Double, past() As Double, i As Long
+    past = mFields(mFields.Count - 1): motion = field
+    For i = 1 To UBound(field): motion(i) = field(i) - anchor(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(anchor, field, motion, phase, coordinate, chord) Then Exit Function
+    chord = mSolver.SpatialFieldDistance(anchor, field)
+    secantRadius = chord * (1# - use) / (use - priorUse)
+    If secantRadius <= 0# Then Exit Function
+    mCompressionEndpointRevision = revision: mCompressionEndpointAttempts = mCompressionEndpointAttempts + 1
+
+    Dim child As New CCoupledWallBudget, trialRadius As Double
+    Dim prediction() As Double, revised() As Double, best() As Double, actual() As Double
+    Dim revisedFactor As Double, bestFactor As Double, revisedUse As Double, bestUse As Double
+    Dim stationNow As Long, pointNow As Long, kindNow As ECoupledPhysicalLimitKind
+    Dim share As Variant, target As Double, seed As Variant, forward As Double, extent As Double
+    Dim lower As Double, upper As Double, uncertainty As Double
+    child.Initialize COMPRESSION_ENDPOINT_SECONDS, mBudget
+    best = field: bestFactor = found: bestUse = use
+    mSolver.SetWallBudget child
+    On Error GoTo FailedEndpoint
+    For Each share In Array(0.1, 0.01, 0.001)
+        If child.IsExpired Then GoTo RestoreEndpoint
+        mSolver.DiscardStep
+        seed = best: prediction = best
+        Set material = mSolver.CreateFieldMaterialControl(point, station, cplConcreteCompression, seed)
+        If material Is Nothing Then GoTo RestoreEndpoint
+        target = 1# - CDbl(share) * (1# - use)
+        material.SetTarget target * material.LimitValue
+        If Not mSolver.TryGuidedEquilibrium(mOffset, mDirection, phase, coordinate, bestFactor, revisedFactor, prediction, _
+                chord, mAbsolute, mRelative, 48, constraint:=material, refinedControl:=True, _
+                acceptedFieldRadius:=2# * chord, acceptedLambda:=priorFactor, rectangularFieldCorrection:=True, _
+                trustOnlyCalls:=72, exactMaterialPhase:=True) Then GoTo RestoreEndpoint
+        mSolver.CopyTrial revised, actual
+        revisedUse = mSolver.GoverningMaterialUse(False, pointNow, kindNow, criticalStation:=stationNow)
+        distance = mSolver.SpatialFieldDistance(field, revised)
+        If kindNow <> cplConcreteCompression Or pointNow <> point Or stationNow <> station Or _
+                revisedUse <= bestUse Or revisedUse > 1# Or Abs(revisedUse - target) > 0.2 * (1# - target) Or _
+                revisedFactor <= 0# Or revisedFactor >= mPeak Or distance <= 0# Or distance > secantRadius Then GoTo RestoreEndpoint
+        If mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) > 1# Then GoTo RestoreEndpoint
+        If Not mSolver.SpatialIncrementAdvances(past, anchor, revised, forward, extent) Then GoTo RestoreEndpoint
+        best = revised: bestUse = revisedUse: bestFactor = revisedFactor
+    Next share
+    ' Радиус охватывает исходную и уточнённую пробы, а также оставшееся приращение по секущей.
+    remainingRadius = distance + secantRadius * (1# - bestUse) / (1# - use)
+    trialRadius = GeomMin(secantRadius, 2# * remainingRadius)
+    For i = 1 To UBound(best): motion(i) = best(i) - anchor(i): Next i
+    If Not mSolver.SelectSpatialDirectionControl(anchor, best, motion, phase, coordinate, chord) Then GoTo RestoreEndpoint
+    If Not mSolver.TryRestoreControlledTrial(mOffset, mDirection, phase, coordinate, bestFactor, best, mAbsolute, mRelative) Then GoTo RestoreEndpoint
+    If Not mSolver.TryCompressionTerminalInterval(material, best, bestFactor, trialRadius, _
+        mAbsolute, mRelative, mMaximum, lower, upper) Then GoTo RestoreEndpoint
+    uncertainty = bestFactor * GeomMax(lower, upper)
+    If uncertainty > mPolicy.MaterialTolerance(bestFactor, bestFactor) Or child.IsExpired Then GoTo RestoreEndpoint
+    mSolver.CopyTrial field, mActual
+    found = bestFactor: use = bestUse: mRemainder = 0#: mUncertainty = uncertainty
+    mCompressionIntervalDetails = " Интервал изменения lambda у предельного сжатия " & _
+        CStr(-100# * lower) & "…+" & CStr(100# * upper) & " %."
+    TryConfirmCompressionEndpoint = True
+    GoTo FinishEndpoint
+RestoreEndpoint:
+    mSolver.DiscardStep
+    mSolver.SetWallBudget mBudget
+    If Not mBudget.IsExpired Then
+        If Not mSolver.TryRestoreControlledTrial(mOffset, mDirection, incomingPhase, incomingCoordinate, found, field, mAbsolute, mRelative) Then _
+            RestoreCompressionTrial field, found
+    End If
+FinishEndpoint:
+    mSolver.SetWallBudget mBudget
+    If mSolver.AcceptedRevision <> revision Then InvalidInput "Локальная поправка сжатия изменила принятую историю."
+    Exit Function
+FailedEndpoint:
+    If Err.Number = vbObjectError + 1874 And child.IsExpired Then Resume RestoreEndpoint
+    Dim number As Long, source As String, description As String
+    number = Err.Number: source = Err.Source: description = Err.Description
+    mSolver.SetWallBudget mBudget
+    Err.Raise number, source, description
 End Function
 
 ' Оставляет положительный численный зазор до физического предела неизменной диаграммы.

@@ -218,6 +218,20 @@ Friend Function IsReversibleASDPoint(ByVal point As Long) As Boolean
     IsReversibleASDPoint = True
 End Function
 
+' Проверяет, вышла ли принятая координата сжатия из линейного участка своей ветви ASD.
+Friend Function HasAcceptedNonlinearASDCompression(ByVal point As Long) As Boolean
+    If mASDFlow Is Nothing Then Exit Function
+    If Not mASDFlow.UsesNativeSingleUpdate Then Exit Function
+    If point < 1 Or point > mPointCount Then InvalidInput "Точка сжатия ASD находится вне подготовленного материала."
+    Dim elastic As Double
+    With mHistory(point, mCommitted)
+        elastic = mASDFlow.modulus * .compression
+        If elastic <= 0# Then Exit Function
+        HasAcceptedNonlinearASDCompression = (Abs(.ASDNominalC - elastic) > PLASTIC_ROUNDOFF * elastic Or _
+            Abs(.ASDEffectiveC - elastic) > PLASTIC_ROUNDOFF * elastic)
+    End With
+End Function
+
 ' Вычисляет полные эквивалентные деформации кандидата ASD от принятой истории.
 ' Не меняет принятый или пробный буфер, касательную и исходный массив деформаций.
 ' Меры относятся к тому же обновлению, что и напряжения; порог разрушения здесь не задаётся.
