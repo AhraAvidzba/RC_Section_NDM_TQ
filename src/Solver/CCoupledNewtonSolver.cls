@@ -10459,6 +10459,23 @@ Friend Function TryReadFieldConstraint(ByRef normalized() As Double, ByVal withG
     TryReadFieldConstraint = True
 End Function
 
+' Читает аффинную фазу по деформациям, исключая реакции связей и координату нагрузки.
+Friend Function TryReadLinearPhase(ByRef normalized() As Double, ByRef value As Double, ByRef gradient() As Double) As Boolean
+    If Not TypeOf mFieldConstraint Is CCoupledFieldPhaseControl Then Exit Function
+    If mFixedForceEquations Or mSpatialArcRadius <> 0# Or mArcLoadProjection <> 0# Or Not mScalarControl Is Nothing Then Exit Function
+    If EquationContext = 0 Then Exit Function
+    Dim field() As Double, factor As Double, physical() As Double, degree As Long
+    ReadEquationField normalized, field, factor
+    value = ControlResidual(field)
+    mFieldConstraint.CopyGradient field, physical
+    ReDim gradient(1 To mDegreeCount + 1)
+    For degree = 1 To mGaugeStart - 1
+        gradient(degree) = physical(degree) * mReferenceModulus
+        gradient(degree) = gradient(degree) * mHybridScales(degree)
+    Next degree
+    TryReadLinearPhase = True
+End Function
+
 ' Разрешает сохранить уже вычисленное поле одной короткой поправки, не принимая материал.
 Friend Sub BeginFieldSeed(ByVal constraint As ICoupledFieldConstraint)
     DiscardFieldSeed

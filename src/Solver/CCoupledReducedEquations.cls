@@ -50,14 +50,13 @@ Friend Function InitializeFixedPhase(ByVal source As CCoupledProjectedEquations,
         ByVal budget As CCoupledWallBudget, ByRef reduced() As Double, ByRef residualCount As Long) As Boolean
     Set mSource = source: Set mBudget = budget
     mFixedResidualCount = 0: mCount = UBound(initial): mFree = mCount - 1
-    Dim residual() As Double, jacobian() As Double, normal() As Double, square As Double, i As Long
+    Dim phaseResidual As Double, phaseGradient() As Double, normal() As Double, square As Double, i As Long
     If mFree < 2 Then Exit Function
-    If Not mSource.TryEvaluate(initial, True, residual, jacobian) Then Exit Function
-    residualCount = UBound(residual) - 1
-    If jacobian(mCount, residualCount + 1) <> 0# Then Exit Function
+    If Not mSource.TryReadLinearPhase(initial, phaseResidual, phaseGradient, residualCount) Then Exit Function
+    If phaseGradient(mCount) <> 0# Then Exit Function
     ReDim normal(1 To 1, 1 To mFree)
     For i = 1 To mFree
-        normal(1, i) = jacobian(i, residualCount + 1)
+        normal(1, i) = phaseGradient(i)
         square = square + normal(1, i) ^ 2
     Next i
     If square <= 0# Then Exit Function
@@ -66,7 +65,7 @@ Friend Function InitializeFixedPhase(ByVal source As CCoupledProjectedEquations,
     space.CopyNullBasis mFixedPlaneBasis
     mFixedPlaneOrigin = initial
     For i = 1 To mFree
-        mFixedPlaneOrigin(i) = initial(i) - normal(1, i) * residual(residualCount + 1) / square
+        mFixedPlaneOrigin(i) = initial(i) - normal(1, i) * phaseResidual / square
     Next i
     ReDim reduced(1 To mFree)
     mFixedResidualCount = residualCount: InitializeFixedPhase = True

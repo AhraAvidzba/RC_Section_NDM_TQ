@@ -300,6 +300,27 @@ Friend Function TryReadFieldConstraint(ByRef coordinates() As Double, ByVal with
     TryReadFieldConstraint = True
 End Function
 
+' Строит строку линейной фазы с тем же порядком проецирования, что и полная касательная.
+Friend Function TryReadLinearPhase(ByRef coordinates() As Double, ByRef value As Double, _
+        ByRef gradient() As Double, ByRef mechanicalRows As Long) As Boolean
+    If mOwner.WallTimeExpired Then Exit Function
+    Dim full() As Double, row() As Double, raw As Double, j As Long, degree As Long, projected As Double
+    If Not TryMap(coordinates, full) Then Exit Function
+    If Not mOwner.TryReadLinearPhase(full, raw, row) Then Exit Function
+    ReDim gradient(1 To mColumns)
+    For j = 1 To mColumns
+        projected = 0#
+        For degree = mRightFirst(j) To mRightLast(j)
+            projected = projected + row(degree) * mRight(degree, j)
+        Next degree
+        gradient(j) = projected
+        gradient(j) = gradient(j) / mControlTolerance
+    Next j
+    value = raw / mControlTolerance
+    mechanicalRows = mPhysical + 6
+    TryReadLinearPhase = True
+End Function
+
 ' Подбирает реакции по наибольшей слабой невязке при неизменных деформациях и усилиях.
 Private Function TryFitReactionTolerance(ByRef weak() As Double, ByVal tolerance As Double, ByRef extra() As Double) As Boolean
     Dim i As Long, j As Long, maximum As Double

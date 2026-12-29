@@ -3104,6 +3104,22 @@
                         "cold_confirmed": false
                       }
                     },
+                    "linear_phase_row": {
+                      "report": "Coupled6DASDLinearPhaseRow_2026-12-29.md",
+                      "source": "CoupledASDLinearPhaseRow20261229.zip/Verification.json",
+                      "matched_rows_stock": 9,
+                      "stock_reference_row_seconds": 1.9765625,
+                      "stock_direct_row_seconds": 0.0078125,
+                      "stock_status": "TimeOut",
+                      "stock_verified_fields": 59,
+                      "stock_identical_prefix_fields": 58,
+                      "pilot_status": "OK",
+                      "pilot_solver_seconds": 213.828125,
+                      "pilot_identical_fields": 77,
+                      "post_commit_conditioning_source": "CoupledASDPeakPhaseConditioning20261229.zip/Verification.json",
+                      "bounded_phase_linearization_source": "CoupledASDPeakPhaseRadius20261229.zip/Verification.json",
+                      "cold_confirmed": false
+                    },
                     "fitted_load_center": {
                       "source": "CoupledASDPeakTransitionFittedLoad20261229.zip/Verification.json",
                       "scope": "diagnostic_replay",
