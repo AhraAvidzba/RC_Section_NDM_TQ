@@ -27,7 +27,7 @@ Private mForcePoints As CCoupledForcePointSnapshot
 Friend Sub Capture(ByVal section As CSectionModel, ByVal operators As CCoupledElasticState, _
         ByVal history As Collection, ByVal observer As CCoupledConcreteResponse, _
         ByVal concrete As CCoupledConcreteResponse, ByVal reinforcement As CCoupledReinforcedResponse, _
-        ByRef warning As String)
+        ByRef warning As String, Optional ByVal budget As CCoupledWallBudget = Nothing)
     If mCount > 0 Then Err.Raise 5, "CCoupledFieldSnapshot", "Поля принятого снимка уже заполнены."
     If history Is Nothing Then Err.Raise 5, "CCoupledFieldSnapshot", "Для вывода отсутствует принятая история."
     If history.Count = 0 Then Err.Raise 5, "CCoupledFieldSnapshot", "Для вывода отсутствуют принятые поля траектории."
@@ -38,12 +38,19 @@ Friend Sub Capture(ByVal section As CSectionModel, ByVal operators As CCoupledEl
     Dim useQuadrature() As Boolean, x As Double, y As Double, pointX() As Double, pointY() As Double
     ReDim useQuadrature(1 To section.ConcreteCount)
     lastStep = history.Count
+    If lastStep > 1 Then operators.PrepareConcreteOutputKinematics section, budget
     For stepIndex = 1 To lastStep
         field = history.Item(stepIndex)
         For i = 1 To section.ConcreteCount
+            If i Mod 64 = 1 Then
+                If Not budget Is Nothing Then budget.RequireAvailable
+            End If
             If Not useQuadrature(i) Or stepIndex = lastStep Then
-                x = section.ConcreteX(i): y = section.ConcreteY(i)
-                operators.KinematicsAt x, y, field, strain, warping
+                If lastStep > 1 Then
+                    operators.ConcreteOutputKinematics i, field, strain, warping
+                Else
+                    operators.KinematicsAt section.ConcreteX(i), section.ConcreteY(i), field, strain, warping
+                End If
                 If Not useQuadrature(i) Then
                     If Not observer.EvaluateOutputPoint(i, strain, stress) Then
                         useQuadrature(i) = True: affected = affected + 1
@@ -51,7 +58,10 @@ Friend Sub Capture(ByVal section As CSectionModel, ByVal operators As CCoupledEl
                     End If
                 End If
                 If stepIndex = lastStep Then
-                    If useQuadrature(i) Then concrete.CopyAcceptedStress NearestConcretePoint(operators, x, y, pointX, pointY), stress
+                    If useQuadrature(i) Then
+                        x = section.ConcreteX(i): y = section.ConcreteY(i)
+                        concrete.CopyAcceptedStress NearestConcretePoint(operators, x, y, pointX, pointY), stress
+                    End If
                     SavePoint i, strain, stress(3), stress(5), stress(6), warping
                 End If
             End If
@@ -59,10 +69,14 @@ Friend Sub Capture(ByVal section As CSectionModel, ByVal operators As CCoupledEl
         observer.AcceptOutputPoints
     Next stepIndex
     For i = 1 To section.RebarCount
+        If i Mod 64 = 1 Then
+            If Not budget Is Nothing Then budget.RequireAvailable
+        End If
         operators.KinematicsAt section.RebarX(i), section.RebarY(i), field, strain, warping
         SavePoint section.ConcreteCount + i, strain, reinforcement.AcceptedSteelStress(operators.PointForRebar(i)), _
             0#, 0#, warping ' Модель продольного стержня работает только на осевое напряжение.
     Next i
+    If Not budget Is Nothing Then budget.RequireAvailable
     If affected > 0 Then warning = "Для " & CStr(affected) & " бетонных элементов (первый: " & firstElement & _
         " в rngNDMSectionGeometry) напряжения приближённо представлены значениями ближайших точек интегрирования."
     mCount = section.ConcreteCount + section.RebarCount

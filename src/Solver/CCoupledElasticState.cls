@@ -25,6 +25,19 @@ Private Const GAUGES As Long = 4
 Private Const WARP_GAUGE_OFFSET As Long = 3
 Private Const LOCAL_DOF As Long = PLANE_DOF + 3 * SHAPE_COUNT
 
+Private Type TOutputKinematicPoint
+    x As Double
+    y As Double
+    count As Long
+    degree(1 To SHAPE_COUNT) As Long
+    value(1 To SHAPE_COUNT) As Double
+    slopeX(1 To SHAPE_COUNT) As Double
+    slopeY(1 To SHAPE_COUNT) As Double
+End Type
+Private mOutputKinematics() As TOutputKinematicPoint
+Private mOutputSection As CSectionModel
+Private mOutputSectionRevision As Long
+
 Private Type TSteelPointMatrix
     ready As Boolean
     tangent(1 To 6, 1 To 6) As Double
@@ -89,6 +102,7 @@ Public Sub PrepareModel(ByVal section As CSectionModel, ByVal modulus As Double,
         Optional ByVal contourPlan As CCoupledContourQuadrature = Nothing, Optional ByVal userForcePointTarget As Long = 0, _
         Optional ByVal budget As CCoupledWallBudget = Nothing)
     mConfigurationRevision = mConfigurationRevision + 1
+    Set mOutputSection = Nothing: Erase mOutputKinematics
     Set mMeta = New CResultMeta: Set mPreparationMeta = Nothing
     mIntegrationProbe = False: mReferenceModulus = modulus
     mArea = 0#: Set mContourPlan = Nothing: Set mForcePointSnapshot = Nothing
@@ -663,27 +677,72 @@ End Function
 ' Использует те же функции и нормирование, что операторы материальных точек.
 Friend Sub KinematicsAt(ByVal x As Double, ByVal y As Double, ByRef field() As Double, _
         ByRef strain() As Double, ByRef warping As Double)
+    Dim point As TOutputKinematicPoint
+    PrepareKinematicPoint x, y, point
+    ApplyKinematicPoint point, field, strain, warping
+End Sub
+
+' Сохраняет геометрию центров ячеек при неизменных сечении и базисе.
+Friend Sub PrepareConcreteOutputKinematics(ByVal section As CSectionModel, ByVal budget As CCoupledWallBudget)
+    If mOutputSection Is section Then
+        If mOutputSectionRevision = section.revision Then Exit Sub
+    End If
+    Set mOutputSection = Nothing
+    ReDim mOutputKinematics(1 To section.ConcreteCount)
+    Dim i As Long
+    For i = 1 To section.ConcreteCount
+        If i Mod 64 = 1 Then
+            If Not budget Is Nothing Then budget.RequireAvailable
+        End If
+        PrepareKinematicPoint section.ConcreteX(i), section.ConcreteY(i), mOutputKinematics(i)
+    Next i
+    mOutputSectionRevision = section.revision
+    Set mOutputSection = section
+End Sub
+
+' Считывает кинематику центра ячейки из подготовленного оператора.
+Friend Sub ConcreteOutputKinematics(ByVal index As Long, ByRef field() As Double, _
+        ByRef strain() As Double, ByRef warping As Double)
+    ApplyKinematicPoint mOutputKinematics(index), field, strain, warping
+End Sub
+
+' Вычисляет форму и производные без участия материала или траектории.
+Private Sub PrepareKinematicPoint(ByVal x As Double, ByVal y As Double, ByRef point As TOutputKinematicPoint)
     Dim indices(1 To SHAPE_COUNT) As Long, values(1 To SHAPE_COUNT) As Double
     Dim dx(1 To SHAPE_COUNT) As Double, dy(1 To SHAPE_COUNT) As Double
-    x = x - mQuadrature.frame.originX: y = y - mQuadrature.frame.originY
-    mQuadrature.EvaluateShape x, y, indices, values, dx, dy
-    strain(1) = 0#: strain(2) = 0#: strain(4) = 0#: warping = 0#
-    strain(3) = field(1) + (field(2) * y + field(3) * x) / mLength
-    strain(5) = -field(4) * y / mLength: strain(6) = field(4) * x / mLength
-    Dim k As Long, active As Long, u As Double, v As Double, w As Double, gx As Double, gy As Double
+    Dim k As Long, active As Long, count As Long
+    point.x = x - mQuadrature.frame.originX: point.y = y - mQuadrature.frame.originY
+    mQuadrature.EvaluateShape point.x, point.y, indices, values, dx, dy
     For k = 1 To SHAPE_COUNT
         active = mSupport(indices(k))
         If active > 0 Then
-            active = PLANE_DOF + 3 * active
-            u = field(active - 2): v = field(active - 1): w = field(active)
-            gx = dx(k) * mLength: gy = dy(k) * mLength
-            strain(1) = strain(1) + gx * u
-            strain(2) = strain(2) + gy * v
-            strain(4) = strain(4) + gy * u + gx * v
-            strain(5) = strain(5) + gx * w
-            strain(6) = strain(6) + gy * w
-            warping = warping + values(k) * w
+            count = count + 1
+            point.degree(count) = PLANE_DOF + 3 * active
+            point.value(count) = values(k)
+            point.slopeX(count) = dx(k) * mLength
+            point.slopeY(count) = dy(k) * mLength
         End If
+    Next k
+    point.count = count
+End Sub
+
+' Применяет общий оператор с исходным порядком сложения деформаций.
+Private Sub ApplyKinematicPoint(ByRef point As TOutputKinematicPoint, ByRef field() As Double, _
+        ByRef strain() As Double, ByRef warping As Double)
+    strain(1) = 0#: strain(2) = 0#: strain(4) = 0#: warping = 0#
+    strain(3) = field(1) + (field(2) * point.y + field(3) * point.x) / mLength
+    strain(5) = -field(4) * point.y / mLength: strain(6) = field(4) * point.x / mLength
+    Dim k As Long, active As Long, u As Double, v As Double, w As Double, gx As Double, gy As Double
+    For k = 1 To point.count
+        active = point.degree(k)
+        u = field(active - 2): v = field(active - 1): w = field(active)
+        gx = point.slopeX(k): gy = point.slopeY(k)
+        strain(1) = strain(1) + gx * u
+        strain(2) = strain(2) + gy * v
+        strain(4) = strain(4) + gy * u + gx * v
+        strain(5) = strain(5) + gx * w
+        strain(6) = strain(6) + gy * w
+        warping = warping + point.value(k) * w
     Next k
     warping = warping * mLength ' Коэффициенты внутренних перемещений нормированы по габариту.
 End Sub

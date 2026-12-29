@@ -1391,7 +1391,9 @@ Private Function CaptureAcceptedState(ByVal solver As CCoupledNewtonSolver, ByVa
         Optional ByVal transverseMeta As CResultMeta = Nothing) As CSectionStateResult
     Dim observer As New CCoupledConcreteResponse, fields As New CCoupledFieldSnapshot
     InitializeConcrete observer, mSection.concreteCount, fc, ft
-    fields.Capture mSection, mOperators, history, observer, concrete, reinforcement, warning
+    Dim budget As CCoupledWallBudget: Set budget = mCapacityBudget
+    If budget Is Nothing Then Set budget = mCombinationBudget
+    fields.Capture mSection, mOperators, history, observer, concrete, reinforcement, warning, budget
     Dim fieldMeta As CResultMeta: Set fieldMeta = meta.clone
     If Len(warning) > 0 Then AppendStateWarning fieldMeta, warning
     Dim eps0 As Double, kx As Double, ky As Double, Twist As Double, state As New CSectionStateResult, field() As Double
