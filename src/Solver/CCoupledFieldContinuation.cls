@@ -42,6 +42,10 @@ Private Const LOAD_TURN_TRUST_CALLS As Long = 72
 Private Const LOAD_TURN_SECONDS As Double = 10#
 Private Const OUTGOING_PHASE_SHARE As Double = 1.25 ' Ширина первой фазы относительно последнего принятого шага.
 Private Const OUTGOING_PHASE_SECONDS As Double = 24#
+Private Const WIDENED_PHASE_SECONDS As Double = 16#
+Private Const DISTRIBUTED_PHASE_SECONDS As Double = 30#
+Private Const DISTRIBUTED_TRIAL_SECONDS As Double = 12.5
+Private Const DISTRIBUTED_PHASE_MATERIAL_BAND As Double = 0.8 ' При развитом сжатии первой пробуется секущая.
 Private Const COMPRESSION_ENDPOINT_SECONDS As Double = 10#
 
 Private Enum EWindowCorrection
@@ -105,6 +109,8 @@ Private mTurnChecks As Long, mTurnSolved As Long
 Private mBoundedForecastStage As ECoupledForecastCorrection, mBoundedForecastAnchor As Long
 Private mBoundedForecastAttempts As Long
 Private mBoundedOutgoingTried As Boolean
+Private mWidenedPhaseTried As Boolean, mWidenedPhaseAccepted As Boolean, mDistributedPhaseActive As Boolean
+Private mDistributedPhaseAttempts As Long, mDistributedPhaseAccepted As Long
 Private mOriginalForecastAttempts As Long, mOriginalForecastAccepted As Long
 Private mRefinementRebases As Long
 Private mPredictionHistoryFallbacks As Long ' Совпавшее последнее поле не удаляется из истории; направление прогноза берётся из уже проверенного окна.
@@ -296,6 +302,8 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
     Dim recoverReactions As Boolean
     If mPeak > 0# Then recoverReactions = (mPeak - factor > mPolicy.PeakTolerance(mPeak))
     mSolver.RecoverPostPeakReactions = recoverReactions
+    If TryAdvanceWidenedPhase(factor) Then AdvanceContinuation = True: Exit Function
+    If TryAdvanceDistributedPhase(factor) Then AdvanceContinuation = True: Exit Function
     If TryAdvanceNearLoadTurn(factor) Then AdvanceContinuation = True: Exit Function
     If TryAdvanceAfterBoundedForecast(factor) Then AdvanceContinuation = True: Exit Function
     If mBudget.IsExpired Then Exit Function
@@ -329,6 +337,165 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
         End If
     End If
     AdvanceContinuation = AdvanceField(factor)
+End Function
+
+' Проверяет расширение фазы, если поле стало двигаться медленнее при сохранении наклона нагрузки.
+Private Function TryAdvanceWidenedPhase(ByRef factor As Double) As Boolean
+    If mPolicy.StopAfterFirstPeak Then Exit Function
+    Dim index As Long: index = mFields.Count
+    If mWidenedPhaseTried Or mDesignIndex <= 0 Or index <= mDesignIndex + 2 Or mBudget.IsExpired Then Exit Function
+    If factor <> mPeak Or mBudget.SecondsRemainingAt(Timer) <= WIDENED_PHASE_SECONDS Then Exit Function
+    Dim older() As Double, prior() As Double, anchor() As Double, change() As Double, phase() As Double, seed() As Double
+    Dim fraction As Double, earlier As Double, preceding As Double, initialWidth As Double, priorWidth As Double
+    Dim initialSlope As Double, priorSlope As Double, origin As Double, spacing As Double, width As Double, i As Long
+    mTrace.ReadPoint index - 2, fraction, earlier
+    If fraction <> 1# Then Exit Function
+    mTrace.ReadPoint index - 1, fraction, preceding
+    If fraction <> 1# Or earlier >= preceding Or preceding >= factor Then Exit Function
+    older = mFields(index - 2): prior = mFields(index - 1): anchor = mFields(index)
+    initialWidth = mSolver.SpatialFieldDistance(prior, anchor): priorWidth = mSolver.SpatialFieldDistance(older, prior)
+    If initialWidth <= 0# Or priorWidth <= 0# Or initialWidth > priorWidth / Sqr(STEP_GROWTH) Then Exit Function
+    initialSlope = (factor - preceding) / initialWidth: priorSlope = (preceding - earlier) / priorWidth
+    If initialSlope < 0.8 * priorSlope Then Exit Function
+    Dim point As Long, station As Long, measure As Double, limit As Double
+    If Not mSolver.TrySelectASDCompressionControl(point, station, measure, limit, requireNonlinearCompression:=True) Then Exit Function
+    If Not mSolver.AcceptedFieldNeedsBalance(mOffset, mDirection, factor, anchor, mAbsolute, mRelative) Then Exit Function
+    change = anchor: seed = anchor
+    For i = 1 To UBound(anchor)
+        change(i) = anchor(i) - prior(i)
+        seed(i) = anchor(i) + STEP_GROWTH * change(i)
+    Next i
+    If Not mSolver.SelectSpatialDirectionControl(prior, anchor, change, phase, origin, spacing) Then Exit Function
+    width = STEP_GROWTH * spacing
+    Dim guess As Double, reached As Double, child As New CCoupledWallBudget, revision As Long, mask As Long
+    Dim solved As Boolean, admitted As Boolean, moved As Double, forward As Double, use As Double
+    guess = factor + STEP_GROWTH * (factor - preceding)
+    revision = mSolver.AcceptedRevision: mask = mSolver.JointSpectralTangentMask
+    child.Initialize WIDENED_PHASE_SECONDS, mBudget
+    mWidenedPhaseTried = True
+    On Error GoTo FailedWide
+    mSolver.DiscardStep: mSolver.SetWallBudget child: mSolver.UseJointSpectralTangent
+    solved = mSolver.TryFixedPhaseCorrection(mOffset, mDirection, phase, origin + width, factor, width, _
+        seed, guess, reached, mAbsolute, mRelative, 48, 76, quadraticPhaseShare:=STEP_GROWTH)
+FinishWide:
+    mSolver.UseJointSpectralTangent mask: mSolver.SetWallBudget mBudget
+    If revision <> mSolver.AcceptedRevision Then InvalidInput "Расширенная фаза изменила историю до приёмки."
+    If solved And reached > factor And reached <= mMaximum And Not mBudget.IsExpired Then
+        use = mSolver.GoverningMaterialUse(False)
+        admitted = AcceptWindowTrial(prior, anchor, phase, origin, origin + width, width, spacing, factor, _
+            seed, reached, wcOrdinary, revision, moved, forward)
+    End If
+    If admitted Then
+        mDistributedPhaseActive = True
+        mWidenedPhaseAccepted = True
+        factor = reached: TryAdvanceWidenedPhase = True
+    Else
+        mSolver.DiscardStep
+    End If
+    Exit Function
+FailedWide:
+    If Err.Number = vbObjectError + 1874 And child.IsExpired Then Resume FinishWide
+    Dim number As Long, source As String, description As String
+    number = Err.Number: source = Err.Source: description = Err.Description
+    mSolver.UseJointSpectralTangent mask: mSolver.SetWallBudget mBudget
+    Err.Raise number, source, description
+End Function
+
+' Продолжает широкую фазу с приоритетом предыдущей материальной координаты.
+Private Function TryAdvanceDistributedPhase(ByRef factor As Double) As Boolean
+    If Not mDistributedPhaseActive Or mPolicy.StopAfterFirstPeak Or mBudget.IsExpired Then Exit Function
+    If mBudget.SecondsRemainingAt(Timer) <= 4# Then Exit Function
+    Dim index As Long, previous() As Double, anchor() As Double, phase() As Double, direction() As Double
+    Dim prior As Double, earlier As Double, fraction As Double, rise As Double, priorRise As Double, spacing As Double
+    Dim i As Long, origin As Double, priorUse As Double
+    index = mFields.Count: previous = mFields(index - 1): anchor = mFields(index)
+    mTrace.ReadPoint index - 1, fraction, prior
+    If fraction <> 1# Then Exit Function
+    mTrace.ReadPoint index - 2, fraction, earlier
+    If fraction <> 1# Then Exit Function
+    rise = factor - prior: priorRise = prior - earlier
+    spacing = mSolver.SpatialFieldDistance(previous, anchor)
+    If spacing <= 0# Then Exit Function
+    priorUse = mSolver.GoverningMaterialUse(True)
+    Dim state As Variant, mode As Long, share As Double, work As New CCoupledWallBudget, child As CCoupledWallBudget
+    Dim field() As Double, reached As Double, width As Double, moved As Double, forward As Double, used As Double
+    Dim revision As Long, mask As Long, found As Boolean, admitted As Boolean, chartReady As Boolean
+    Dim size As Long, actualWidth As Double
+    revision = mSolver.AcceptedRevision: mask = mSolver.JointSpectralTangentMask: work.Initialize DISTRIBUTED_PHASE_SECONDS, mBudget
+    Dim sequence As Variant
+    On Error GoTo Failed
+    If factor = mPeak And rise > 0# And priorRise > 0# Then
+        sequence = Array(Array(1, 2#), Array(0, 1#), Array(1, 0.5))
+    ElseIf rise > 0# And priorRise > 0# Then
+        sequence = Array(Array(1, 2#), Array(0, 1#), Array(1, 0.5), Array(0, 0.5))
+    ElseIf priorUse >= DISTRIBUTED_PHASE_MATERIAL_BAND Then
+        sequence = Array(Array(0, 1#), Array(1, 0.5), Array(0, 0.25), Array(1, 1#))
+    Else
+        sequence = Array(Array(1, 0.5), Array(0, 0.5), Array(1, 1#), Array(0, 1#))
+    End If
+    For Each state In sequence
+        If work.SecondsRemainingAt(Timer) <= 0.5 Then Exit For
+        mode = CLng(state(0)): share = CDbl(state(1)): width = share * spacing
+        If mode = 0 Then
+            direction = anchor
+            For i = 1 To UBound(anchor): direction(i) = (anchor(i) - previous(i)) / spacing: Next i
+            chartReady = mSolver.SelectSpatialDirectionControl(previous, anchor, direction, phase, origin, actualWidth)
+        Else
+            chartReady = mSolver.TryDistributedTensionDirection(previous, anchor, direction, phase, origin, actualWidth)
+        End If
+        If chartReady Then
+            field = anchor: size = mSolver.PhysicalDegreeCount
+            For i = 1 To size: field(i) = anchor(i) + width * direction(i): Next i
+            For i = size + 1 To UBound(field): field(i) = 0#: Next i ' Реакции линейны и определяются при поправке.
+            reached = GeomMax(factor * 0.1, factor + share * rise)
+            Set child = New CCoupledWallBudget: child.Initialize DISTRIBUTED_TRIAL_SECONDS, work
+            mDistributedPhaseAttempts = mDistributedPhaseAttempts + 1
+            mSolver.DiscardStep: mSolver.SetWallBudget child: mSolver.UseJointSpectralTangent
+            found = TryDistributedPhaseTrial(previous, anchor, phase, width, field, reached, child)
+            mSolver.SetWallBudget work: mSolver.UseJointSpectralTangent mask
+            If mSolver.AcceptedRevision <> revision Then InvalidInput "Фазовая проба изменила историю до приёмки."
+            used = 0#
+            If found And reached > 0# And reached <= mMaximum And Not work.IsExpired Then
+                used = mSolver.GoverningMaterialUse(False)
+                moved = mSolver.SpatialFieldDistance(anchor, field)
+                admitted = (used <= 1# And moved > 0# And moved <= 2# * width)
+                If admitted Then admitted = mSolver.SpatialIncrementAdvances(previous, anchor, field, forward, actualWidth)
+                If admitted Then admitted = forward >= 0.5 * moved And mSolver.CandidateEquilibriumUse(mAbsolute, mRelative) <= 1#
+            End If
+            If admitted Then Exit For
+        End If
+    Next state
+    mSolver.SetWallBudget mBudget: mSolver.UseJointSpectralTangent mask
+    If admitted And Not mBudget.IsExpired Then
+        admitted = AcceptWindowTrial(previous, anchor, phase, origin, origin + width, width, spacing, factor, _
+            field, reached, wcOrdinary, revision, moved, forward)
+        If admitted Then
+            mDistributedPhaseAccepted = mDistributedPhaseAccepted + 1
+            factor = reached: TryAdvanceDistributedPhase = True: Exit Function
+        End If
+    End If
+    mDistributedPhaseActive = False: mSolver.DiscardStep
+    Exit Function
+Failed:
+    Dim number As Long, problem As String, source As String
+    number = Err.Number: problem = Err.Description: source = Err.Source
+    mSolver.SetWallBudget mBudget: mSolver.UseJointSpectralTangent mask
+    Err.Raise number, source, problem
+End Function
+
+' Отказ отдельной пробы возвращает управление общему ограниченному поиску.
+Private Function TryDistributedPhaseTrial(ByRef previous() As Double, ByRef anchor() As Double, ByRef phase() As Double, _
+        ByVal width As Double, ByRef field() As Double, ByRef factor As Double, ByVal budget As CCoupledWallBudget) As Boolean
+    On Error GoTo FailedTrial
+    TryDistributedPhaseTrial = mSolver.TryDistributedPhaseCorrection(mOffset, mDirection, previous, anchor, phase, width, _
+        field, factor, mAbsolute, mRelative)
+    Exit Function
+FailedTrial:
+    If Err.Number = vbObjectError + 1874 And Err.Source = "CCoupledWallBudget" And budget.IsExpired Then
+        mSolver.DiscardStep
+    Else
+        Err.Raise Err.Number, Err.Source, Err.Description
+    End If
 End Function
 
 ' По двум секущим выбирает короткую материальную пробу на восходящем участке.
@@ -2259,6 +2426,10 @@ Friend Function Diagnostics() As String
     If mTryOrdinary Then Diagnostics = Diagnostics & " Обычная поправка: " & CStr(mOrdinaryAccepted) & "/" & CStr(mOrdinaryAttempts) & "."
     If mWindowFirstIndex > 0 Then Diagnostics = Diagnostics & " Оконная фаза после поля " & CStr(mWindowFirstIndex) & _
         ": принято " & CStr(mWindowAccepted) & ", возвратов к обычному шагу " & CStr(mWindowReturns) & "."
+    If mWidenedPhaseTried Then Diagnostics = Diagnostics & " Расширенная фаза: принято " & _
+        CStr(Abs(CLng(mWidenedPhaseAccepted))) & " из 1."
+    If mDistributedPhaseAttempts > 0 Then Diagnostics = Diagnostics & " Распределённая фаза: принято " & _
+        CStr(mDistributedPhaseAccepted) & " из " & CStr(mDistributedPhaseAttempts) & " проб."
     If mWindowResultantRejections > 0 Then Diagnostics = Diagnostics & _
         " Отклонено по шести усилиям без повторной сборки " & CStr(mWindowResultantRejections) & "."
     If mCompressionAdvances > 0 Then Diagnostics = Diagnostics & " Шагов с контролем роста сжатия: " & CStr(mCompressionAdvances) & "."

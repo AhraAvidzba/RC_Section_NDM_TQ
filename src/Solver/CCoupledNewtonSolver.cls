@@ -6386,7 +6386,7 @@ End Property
 
 
 
-' Считает время операции с переходом через полночь; значение используется только в диагностике.
+' Считает время отдельной операции с учётом перехода через полночь.
 Private Function PerformanceElapsedSeconds(ByVal started As Double) As Double
     PerformanceElapsedSeconds = CDbl(Timer) - started
     If PerformanceElapsedSeconds < 0# Then PerformanceElapsedSeconds = PerformanceElapsedSeconds + 86400#
@@ -6783,6 +6783,249 @@ Friend Function AcceptedFieldNeedsBalance(ByRef offset() As Double, ByRef direct
         AcceptedFieldNeedsBalance = (EquilibriumNorm(load, field, includeControl:=False) > EquilibriumTolerance(absolute, relative))
     End If
     DiscardStep
+End Function
+
+' Проецирует распределённый рост координаты ASD в кинематически допустимую тензорную метрику.
+Friend Function TryDistributedTensionDirection(ByRef previous() As Double, ByRef anchor() As Double, _
+        ByRef movement() As Double, ByRef phase() As Double, _
+        ByRef origin As Double, ByRef last As Double) As Boolean
+    If Not mUseSpatialHistory Or WallTimeExpired Then Exit Function
+    Dim physical As Long: physical = mGaugeStart - 1
+    Dim forward() As Double, sample() As Double, gradient() As Double, projected() As Double
+    Dim i As Long, j As Long, coefficient As Double, cross As Double, length As Double, unused As Double
+    ReDim forward(1 To mDegreeCount), gradient(1 To mDegreeCount), movement(1 To mDegreeCount)
+    last = SpatialFieldDistance(previous, anchor)
+    If last <= 0# Then Exit Function
+    sample = anchor
+    For i = 1 To physical
+        forward(i) = (anchor(i) - previous(i)) / last
+        sample(i) = anchor(i) + 0.35 * (anchor(i) - previous(i))
+    Next i
+    If Not ReadDistributedTensionGradient(sample, gradient) Then Exit Function
+    If Not PrepareDistributedFieldProjection(anchor, projected) Then Exit Function
+    For j = 1 To UBound(projected, 2) - 1
+        coefficient = 0#
+        For i = 1 To physical: coefficient = coefficient + projected(i, j) * gradient(i): Next i
+        For i = 1 To physical: movement(i) = movement(i) + coefficient * projected(i, j): Next i
+    Next j
+    For i = 1 To physical: cross = cross + gradient(i) * forward(i): Next i
+    For i = 1 To physical: movement(i) = movement(i) - cross * forward(i): Next i
+    length = ArcPhysicalSquare(movement, phase)
+    If length <= 0# Then Exit Function
+    length = Sqr(length)
+    If length * last < 1E-14 Then Exit Function
+    For i = 1 To physical: movement(i) = 0.7071067811865475 * (forward(i) + movement(i) / length): Next i
+    TryDistributedTensionDirection = SelectSpatialDirectionControl(previous, anchor, movement, phase, origin, unused)
+End Function
+
+' Суммирует производные из активных участков в пробном поле; принятая история не изменяется.
+Private Function ReadDistributedTensionGradient(ByRef field() As Double, _
+        ByRef gradient() As Double) As Boolean
+    Dim side As Long, point As Long, component As Long, limits As Long
+    Dim response As CCoupledReinforcedResponse, concrete As CCoupledConcreteResponse
+    Dim x As Double, y As Double, area As Double, current As Double, lower As Double, upper As Double
+    Dim past As Double, unusedCompression As Double, gain As Double, weight As Double
+    Dim strain(1 To 6) As Double, derivative(1 To 6) As Double
+    Dim active As Boolean
+    For side = -1 To 1
+        Set response = ReinforcedResponseAtStation(side)
+        If response Is Nothing Then Exit Function
+        Set concrete = response.OutputConcrete
+        If concrete Is Nothing Then Exit Function
+        If Not concrete.SupportsASDCompressionDrive Then Exit Function
+        For point = 1 To mSection.ConcretePointCount
+            mSection.point point, x, y, area
+            If area > 0# Then
+                If Not concrete.TryReadAcceptedASDStrains(point, past, unusedCompression) Then Exit Function
+                YieldStrain point, side, field, strain
+                If Not concrete.TryReadASDBackboneCoordinate(point, strain, False, current, derivative, _
+                    lower, upper, limits, needGradient:=False, readLimits:=False) Then Exit Function
+                gain = current - past
+                If gain > 0# Then
+                    If Not concrete.TryReadASDBackboneCoordinate(point, strain, False, current, derivative, _
+                        lower, upper, limits, needGradient:=True, readLimits:=False) Then Exit Function
+                    weight = area * gain
+                    For component = 1 To 6: derivative(component) = weight * derivative(component): Next component
+                    mSection.AddStationStrainGradient point, side * SPATIAL_HALF_STEP, derivative, gradient
+                    active = True
+                End If
+            End If
+        Next point
+    Next side
+    ReadDistributedTensionGradient = active
+End Function
+
+' Подготавливает кинематическое ядро. Масштабная версия задаёт координаты поправки по коэффициентам деформаций.
+Private Function PrepareDistributedFieldProjection(ByRef anchor() As Double, ByRef projection() As Double, _
+        Optional ByVal strainScaled As Boolean = False) As Boolean
+    Dim physical As Long: physical = mGaugeStart - 1
+    Dim matrix() As Double, residual() As Double, zero() As Double, scales() As Double
+    Dim i As Long, j As Long, basis As New CCoupledMinimaxBasis
+    ReDim zero(1 To mDegreeCount), scales(1 To mDegreeCount)
+    If strainScaled Then
+        If Not PrepareHybridScales Then Exit Function
+        scales = mHybridScales
+    Else
+        For i = 1 To physical: scales(i) = 1#: Next i
+    End If
+    mSection.StartEquations anchor, zero, residual, matrix, True
+    PrepareSpatialArcMetric
+    If Not basis.Prepare(physical, GAUGE_COUNT, matrix, mSpatialArcMetric, scales, scaleGaugeColumns:=strainScaled) Then Exit Function
+    basis.CopyFieldLoadProjection 1#, projection
+    If strainScaled Then
+        For j = 1 To UBound(projection, 2) - 1
+            For i = 1 To physical: projection(i, j) = projection(i, j) * scales(i): Next i
+        Next j
+    End If
+    PrepareDistributedFieldProjection = True
+End Function
+
+' Корректирует поле в точной фазе и оставляет реакции связей в исходной минимаксной задаче.
+Friend Function TryDistributedPhaseCorrection(ByRef offset() As Double, ByRef direction() As Double, _
+        ByRef previous() As Double, ByRef anchor() As Double, ByRef phase() As Double, ByVal width As Double, _
+        ByRef field() As Double, ByRef factor As Double, ByVal absolute As Double, ByVal relative As Double) As Boolean
+    If Not mUseSpatialHistory Or width <= 0# Or WallTimeExpired Then Exit Function
+    Dim physical As Long, n As Long, free As Long, size As Long, i As Long, j As Long, k As Long, stepIndex As Long
+    physical = mGaugeStart - 1: n = mDegreeCount
+    Dim chart() As Double, resultant() As Double, seedMotion() As Double, incoming() As Double
+    If Not PrepareDistributedPhasePlane(anchor, phase, width, chart, free) Then Exit Function
+    size = UBound(chart, 2): seedMotion = anchor
+    For i = 1 To n: seedMotion(i) = anchor(i) - previous(i): Next i
+    Dim coordinate As Double, length As Double
+    If Not SelectSpatialDirectionControl(previous, anchor, seedMotion, incoming, coordinate, length) Then Exit Function
+    mSection.CopyResultantResidualProjection resultant
+    Dim residual() As Double, matrix() As Double, widths() As Double, planes() As Double, bounds(1 To 2) As Double
+    Dim load(1 To 6) As Double, trial() As Double, correction() As Double, measure() As Double, dual() As Double
+    Dim initial As Double, observed As Double, tolerance As Double, slope As Double, delta As Double, score As Double
+    Dim used As Double, advanced As Double, radius As Double, trialFactor As Double, amount As Double, value As Double, rate As Double
+    Dim best As Boolean, trust As Double, trialTime As Double, optimizer As CCoupledMinimaxStep
+    ReDim widths(1 To size), planes(1 To size, 1 To 2), measure(1 To n), matrix(1 To size, 1 To physical + 6)
+    ConfigureControlledLoad offset, direction
+    mControlActive = False: mSpatialArcRadius = 0#: mArcLoadProjection = 0#: Set mFieldConstraint = Nothing
+    trust = 0.2: trialTime = Timer
+    For stepIndex = 1 To 48
+        If WallTimeExpired Or PerformanceElapsedSeconds(trialTime) > 12# Or trust < 0.000001 Then Exit For
+        If Not ReadDistributedPhaseResidual(field, factor, absolute, relative, resultant, True, residual, tolerance, initial) Then Exit For
+        If initial <= 0.995 Then Exit For
+        delta = 0.00001 * GeomMax(1#, Abs(factor))
+        SetControlledLoad factor + delta, load: slope = EquilibriumTolerance(absolute, relative)
+        SetControlledLoad factor - delta, load: slope = (slope - EquilibriumTolerance(absolute, relative)) / (2# * delta)
+        SetControlledLoad factor, load
+        For i = 1 To physical: measure(i) = field(i) - anchor(i): Next i
+        radius = Sqr(ArcPhysicalSquare(measure, dual, True))
+        If radius <= 0# Then Exit For
+        advanced = 0#
+        For i = 1 To physical: advanced = advanced + incoming(i) * measure(i): Next i
+        bounds(1) = GeomMax(0#, 2# * width - radius): bounds(2) = GeomMax(0#, advanced - 0.5 * radius)
+        For j = 1 To size
+            widths(j) = -1#: planes(j, 1) = 0#: planes(j, 2) = 0#
+            If j <= free Then
+                widths(j) = trust
+                For i = 1 To physical
+                    rate = dual(i) * chart(i, j) / radius
+                    planes(j, 1) = planes(j, 1) + rate
+                    planes(j, 2) = planes(j, 2) + 0.5 * rate - incoming(i) * chart(i, j)
+                Next i
+            End If
+            For i = 1 To physical
+                If j <= free Then
+                    value = 0#
+                    For k = 1 To physical: value = value + mMatrix(k, i) * chart(k, j): Next k
+                ElseIf j < size Then
+                    value = mMatrix(physical + j - free, i)
+                Else
+                    value = -mDirectionEquations(i) - residual(i) * slope
+                End If
+                matrix(j, i) = value / tolerance
+            Next i
+            For k = 1 To 6
+                value = 0#
+                For i = 1 To physical
+                    value = value + resultant(i, k) * matrix(j, i)
+                Next i
+                matrix(j, physical + k) = value
+            Next k
+        Next j
+        Set optimizer = New CCoupledMinimaxStep
+        best = False
+        If optimizer.TryMinimizeConstrained(matrix, residual, widths, planes, bounds, 2, correction, score) Then
+            Dim cut As Long
+            amount = 1#
+            For cut = 0 To 6
+                If WallTimeExpired Or PerformanceElapsedSeconds(trialTime) > 12# Then Exit For
+                trial = field
+                For i = 1 To physical
+                    value = 0#
+                    For j = 1 To free: value = value + chart(i, j) * correction(j): Next j
+                    trial(i) = trial(i) + amount * value
+                Next i
+                For i = physical + 1 To n: trial(i) = trial(i) + amount * correction(free + i - physical): Next i
+                trialFactor = factor + amount * correction(size)
+                used = SpatialFieldDistance(anchor, trial)
+                If trialFactor > 0# And used <= 2# * width Then
+                    If SpatialIncrementAdvances(previous, anchor, trial, advanced, length) And advanced >= 0.5 * used Then
+                        If ReadDistributedPhaseResidual(trial, trialFactor, absolute, relative, resultant, False, residual, tolerance, observed) Then
+                            If observed < initial - 0.00000001 Then
+                                field = trial: factor = trialFactor: best = True
+                                If amount >= 0.5 Then trust = GeomMin(0.4, 1.35 * trust)
+                                Exit For
+                            End If
+                        End If
+                    End If
+                End If
+                amount = 0.5 * amount
+            Next cut
+        End If
+        If Not best Then trust = 0.35 * trust
+    Next stepIndex
+    If WallTimeExpired Then Exit Function
+    SetControlledLoad factor, load
+    TryDistributedPhaseCorrection = TryCheckForceField(load, field, absolute, relative)
+End Function
+
+' Одним отражением исключает фазовую координату из ортонормированных допустимых приращений поля.
+Private Function PrepareDistributedPhasePlane(ByRef anchor() As Double, ByRef phase() As Double, _
+        ByVal width As Double, ByRef chart() As Double, ByRef free As Long) As Boolean
+    Dim right() As Double, reflector() As Double, vector() As Double, magnitude As Double, denominator As Double
+    Dim physical As Long, basisSize As Long, i As Long, j As Long
+    If Not PrepareDistributedFieldProjection(anchor, right, strainScaled:=True) Then Exit Function
+    physical = mGaugeStart - 1: basisSize = UBound(right, 2) - 1: free = basisSize - 1
+    ReDim reflector(1 To basisSize), vector(1 To physical), chart(1 To physical, 1 To free + GAUGE_COUNT + 1)
+    For j = 1 To basisSize
+        For i = 1 To physical: reflector(j) = reflector(j) + phase(i) * right(i, j): Next i
+        magnitude = magnitude + reflector(j) * reflector(j)
+    Next j
+    If magnitude <= 0# Then Exit Function
+    magnitude = Sqr(magnitude)
+    If reflector(1) < 0# Then magnitude = -magnitude
+    reflector(1) = reflector(1) + magnitude
+    denominator = magnitude * reflector(1)
+    For j = 1 To basisSize
+        For i = 1 To physical: vector(i) = vector(i) + reflector(j) * right(i, j): Next i
+    Next j
+    For j = 1 To free
+        For i = 1 To physical: chart(i, j) = width * (right(i, j + 1) - reflector(j + 1) * vector(i) / denominator): Next i
+    Next j
+    PrepareDistributedPhasePlane = True
+End Function
+
+' Собирает те же силовые строки и норму на фактической пробной нагрузке без записи истории.
+Private Function ReadDistributedPhaseResidual(ByRef field() As Double, ByVal factor As Double, _
+        ByVal absolute As Double, ByVal relative As Double, ByRef resultant() As Double, ByVal tangent As Boolean, _
+        ByRef residual() As Double, ByRef tolerance As Double, ByRef maximum As Double) As Boolean
+    Dim load(1 To 6) As Double, physical As Long, i As Long, j As Long
+    SetControlledLoad factor, load
+    If Not Evaluate(field, tangent, recordTrial:=False, consistentBranch:=True, refinedBranch:=True, forceEquationsOnly:=True) Then Exit Function
+    tolerance = EquilibriumTolerance(absolute, relative)
+    physical = mGaugeStart - 1
+    ReDim residual(1 To physical + 6)
+    maximum = 0#
+    For i = 1 To physical: residual(i) = mResidual(i) / tolerance: Next i
+    For j = 1 To 6
+        For i = 1 To physical: residual(physical + j) = residual(physical + j) + resultant(i, j) * residual(i): Next i
+    Next j
+    For i = 1 To UBound(residual): maximum = GeomMax(maximum, Abs(residual(i))): Next i
+    ReadDistributedPhaseResidual = True
 End Function
 
 ' Исправляет прогноз на точной линейной фазе и подбирает реакции связей по максимальной невязке.

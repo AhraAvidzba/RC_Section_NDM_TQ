@@ -2295,7 +2295,7 @@
         "41": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "43": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
-        "49": "CoupledASDPointedGeometryPhase20261229.zip/Excel/Cold/NativeRun.json",
+        "49": "CoupledASDWorkingDistributedPhase20261230.zip/Excel/AxialShear/NativeRun.json",
         "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "57": "CoupledASDDepartureAblation20261224.zip/Pointed57Normalized/Pointed57RequestedCompressionNormalized20261224/pointed57/NativeRun.json",
@@ -2913,6 +2913,13 @@
               "cold_confirmed": false
             },
             "cold_confirmed": false
+          },
+          {
+            "source": "CoupledASDPointedGeometryPhase20261229.zip/Excel/Cold/NativeRun.json",
+            "report": "Coupled6DASDPointedGeometryPhase_2026-12-29.md",
+            "status": "OK",
+            "cold_confirmed": true,
+            "cold_repeat_matches_fields": true
           }
         ],
         "63": [

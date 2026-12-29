@@ -15,14 +15,17 @@ Private mBasis() As Double, mPhysical As Long, mFree As Long
 
 ' Выделяет ядро кинематических связей отражениями Хаусхолдера и ортонормирует его в тензорной метрике сечения.
 Friend Function Prepare(ByVal physical As Long, ByVal gauges As Long, ByRef jacobian() As Double, _
-        ByRef metric() As Double, ByRef scales() As Double) As Boolean
+        ByRef metric() As Double, ByRef scales() As Double, Optional ByVal scaleGaugeColumns As Boolean = False) As Boolean
     Dim reflector() As Double, beta() As Double, normal() As Double
     Dim i As Long, j As Long, k As Long, col As Long, pass As Long, dot As Double, norm As Double, initial As Double
     mPhysical = physical: mFree = physical - gauges
     If mFree < 1 Then Exit Function
     ReDim reflector(1 To physical, 1 To gauges), beta(1 To gauges)
     For k = 1 To gauges
-        For i = 1 To physical: reflector(i, k) = jacobian(i, physical + k): Next i
+        For i = 1 To physical
+            reflector(i, k) = jacobian(i, physical + k)
+            If scaleGaugeColumns Then reflector(i, k) = reflector(i, k) * scales(i) ' Ядро связей строится в координатах D, как и метрика.
+        Next i
     Next k
     For k = 1 To gauges
         norm = 0#
