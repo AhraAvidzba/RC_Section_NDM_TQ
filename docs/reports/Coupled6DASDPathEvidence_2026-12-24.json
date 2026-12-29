@@ -3135,6 +3135,25 @@
                       "material_exit_test": "CoupledASDPeakCrossMaterialExit20261229.zip/Verification.json",
                       "material_exit_reactions": "CoupledASDPeakCrossMaterialReactions20261229.zip/Verification.json",
                       "best_rejected_weak_use": 1.2740176585089726,
+                      "material_endpoint_from_transferred_history": {
+                        "report": "Coupled6DASDPeakCrossMaterialEndpoint_2026-12-29.md",
+                        "source": "CoupledASDPeakCrossNativeEndpoint20261229.zip/Verification.json",
+                        "exact_phase_field_74": "CoupledASDPeakCrossExactMaterial20261229.zip/Verification.json",
+                        "native_follow_steps": 3,
+                        "independently_verified_fields": 77,
+                        "peak_factor_on_replayed_history": 90.96205117593435,
+                        "native_terminal_factor": 45.4135111432598,
+                        "native_terminal_compression_use": 0.999999,
+                        "local_radius": 7.33969070700192e-8,
+                        "local_relative_interval": [0.00245858140056372, 0.00246462706701343],
+                        "exact_endpoint_source": "CoupledASDPeakCrossMaterialLastIncrement20261229.zip/Verification.json",
+                        "exact_endpoint_distance": 6.967250155338688e-8,
+                        "exact_endpoint_factor": 45.3783176770883,
+                        "exact_endpoint_vba_compression_use": 0.999999999999923,
+                        "exact_endpoint_vba_equilibrium_use": 0.770465193776277,
+                        "wide_interval_within_tolerance": false,
+                        "cold_confirmed": false
+                      },
                       "cold_confirmed": false
                     },
                     "fitted_load_center": {
