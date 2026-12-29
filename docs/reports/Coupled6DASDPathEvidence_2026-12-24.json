@@ -2295,6 +2295,7 @@
         "41": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "43": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "47": "Coupled6DASDStandardCampaign_2026-12-18.json",
+        "49": "CoupledASDPointedGeometryPhase20261229.zip/Excel/Cold/NativeRun.json",
         "51": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "61": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "57": "CoupledASDDepartureAblation20261224.zip/Pointed57Normalized/Pointed57RequestedCompressionNormalized20261224/pointed57/NativeRun.json",
@@ -2651,6 +2652,71 @@
             "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 77.425753. Исходная строка сочетания: Config!H71:V71."
           }
         ],
+        "50": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.207904."
+          }
+        ],
+        "52": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 73.812484."
+          }
+        ],
+        "53": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 112.713501."
+          },
+          {
+            "source": "CoupledPointedAxialShearCold20261228.zip/PointedAxialShearCold20261228/full-53-1/InputToResults.json",
+            "report": "Coupled6DASDPointedAxialShearCold_2026-12-28.md",
+            "status": "TimeOut",
+            "cold_factor": 112.713501190805,
+            "cold_confirmed": false
+          }
+        ],
+        "54": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "NumFail",
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          }
+        ],
+        "56": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 62.462218."
+          }
+        ],
+        "58": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.940974."
+          }
+        ],
+        "60": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 83.224302."
+          }
+        ],
+        "62": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.568919."
+          }
+        ]
+      },
+      "history": {
         "49": [
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
@@ -2849,71 +2915,6 @@
             "cold_confirmed": false
           }
         ],
-        "50": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 16.207904."
-          }
-        ],
-        "52": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 73.812484."
-          }
-        ],
-        "53": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 112.713501."
-          },
-          {
-            "source": "CoupledPointedAxialShearCold20261228.zip/PointedAxialShearCold20261228/full-53-1/InputToResults.json",
-            "report": "Coupled6DASDPointedAxialShearCold_2026-12-28.md",
-            "status": "TimeOut",
-            "cold_factor": 112.713501190805,
-            "cold_confirmed": false
-          }
-        ],
-        "54": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "NumFail",
-            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
-          }
-        ],
-        "56": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 62.462218."
-          }
-        ],
-        "58": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.940974."
-          }
-        ],
-        "60": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 83.224302."
-          }
-        ],
-        "62": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.568919."
-          }
-        ]
-      },
-      "history": {
         "63": [
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
