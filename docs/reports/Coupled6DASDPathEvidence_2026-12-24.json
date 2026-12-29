@@ -2934,6 +2934,15 @@
                 "candidate_relative_linear_load_bounds": [0.3611157224164651, 0.019730246219772807],
                 "cold_confirmed": false
               },
+              "terminal_nonlinear_range_follow_up": {
+                "report": "Coupled6DASDPointedRetargetNonlinearRange_2026-12-29.md",
+                "source": "CoupledASDPointedRetargetNonlinearRange20261229.zip/Summary.json",
+                "candidate_fields": [73, 79],
+                "verified_nonlinear_relative_load_changes": [[-0.030223058015029402, 0.029075889314306495], [-0.015078737748487253, 0.0023327099313894067]],
+                "conic_linear_relative_load_bounds_field_79": [0.016171506818767965, 0.015727852073966545],
+                "maximum_observed_residual_admissible_projected_nonlinearity_field_79": 0.00039684752086941843,
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
           }
