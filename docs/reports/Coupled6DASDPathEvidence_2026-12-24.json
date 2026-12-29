@@ -2770,6 +2770,18 @@
               "verified_independent_concrete_use": 0.697123494502163,
               "cold_confirmed": false
             },
+            "directional_correction_and_step_contraction": {
+              "report": "Coupled6DASDPhaseRemainder_2026-12-29.md",
+              "source": "CoupledASDPhaseRemainder20261229.zip/Verification.json",
+              "cold_status": "TimeOut",
+              "cold_fields": 371,
+              "cold_factor": 113.40869228488525,
+              "cold_concrete_use": 0.6636270406300036,
+              "accepted_directional_steps": 293,
+              "directional_steps_at_same_printed_factor": 238,
+              "directional_step_seconds": 148.20703125,
+              "cold_confirmed": false
+            },
             "cold_confirmed": false
           }
         ],
