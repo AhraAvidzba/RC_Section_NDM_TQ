@@ -20,6 +20,7 @@ Private mContext As Long, mRevision As Long, mReady As Boolean
 Private mLastPoint() As Double, mLastReady As Boolean, mMechanicalNorm As Double
 Private mLastMechanicalResidual() As Double
 Private mPureLoadCoordinate As Boolean
+Private mPreparedLoadSlope() As Double, mPreparedLoadSlopeReady As Boolean
 
 ' Подготавливает фазовый диапазон в том же базисе, что и проектированные уравнения.
 Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByVal equations As CCoupledProjectedEquations, _
@@ -31,7 +32,7 @@ Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByVal equations As 
         Err.Raise 5, "CCoupledPhaseWindow", "Границы фазового окна и допуск сил должны быть конечными."
     If minimum <= 0# Or maximum < minimum Or forceTolerance <= 0# Then _
         Err.Raise 5, "CCoupledPhaseWindow", "Неверные границы фазового окна или допуск сил."
-    mReady = False: mLastReady = False: mForwardSquare = 0#
+    mReady = False: mLastReady = False: mForwardSquare = 0#: mPreparedLoadSlopeReady = False
     Set mOwner = owner: Set mEquations = equations
     mMinimum = minimum: mMaximum = maximum: mForceTolerance = forceTolerance
     mContext = mOwner.EquationContext: mRevision = mOwner.AcceptedRevision
@@ -58,6 +59,26 @@ Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByVal equations As 
     mReady = True
     Prepare = Contains(mSeed)
     mReady = Prepare
+End Function
+
+' Сохраняет аффинную производную механических строк после нормирования множителя нагрузки.
+Friend Sub RememberWindowLoadSlope(ByRef jacobian() As Double)
+    If Not mReady Or Not mPureLoadCoordinate Then Exit Sub
+    If UBound(jacobian, 1) <> mCoordinateCount Then _
+        Err.Raise 5, "CCoupledPhaseWindow", "Размер касательной не совпадает с координатами фазового окна."
+    Dim rows As Long, row As Long
+    rows = UBound(jacobian, 2) - 1 ' Строка фазового условия не входит в механический минимакс.
+    ReDim mPreparedLoadSlope(1 To rows)
+    For row = 1 To rows: mPreparedLoadSlope(row) = jacobian(mCoordinateCount, row): Next row
+    mPreparedLoadSlopeReady = True
+End Sub
+
+' Возвращает подготовленный столбец только в том же контексте принятой истории и масштаба нагрузки.
+Friend Function TryCopyWindowLoadSlope(ByRef slope() As Double) As Boolean
+    If Not mPreparedLoadSlopeReady Then Exit Function
+    If Not mOwner.MatchesEquationContext(mContext, mRevision) Then Exit Function
+    slope = mPreparedLoadSlope
+    TryCopyWindowLoadSlope = True
 End Function
 
 ' Проверяет фактическое движение и окно на том же контексте принятой истории.

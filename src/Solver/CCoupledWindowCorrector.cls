@@ -71,10 +71,14 @@ Friend Function TrySolve(ByVal window As CCoupledPhaseWindow, ByRef seed() As Do
     Dim residual() As Double, matrix() As Double, slope() As Double, initial() As Double
     Dim i As Long, rows As Long
     mCoordinateCount = UBound(seed): mLoadOrigin = seed(mCoordinateCount)
-    If mCoordinateCount < 2 Or Not mWindow.TryEvaluate(seed, True, residual, matrix) Then Exit Function
-    rows = UBound(residual)
-    ReDim slope(1 To rows), initial(1 To mCoordinateCount - 1)
-    For i = 1 To rows: slope(i) = matrix(mCoordinateCount, i): Next i
+    If mCoordinateCount < 2 Then Exit Function
+    If Not mWindow.TryCopyWindowLoadSlope(slope) Then
+        If Not mWindow.TryEvaluate(seed, True, residual, matrix) Then Exit Function
+        ReDim slope(1 To UBound(residual))
+        For i = 1 To UBound(slope): slope(i) = matrix(mCoordinateCount, i): Next i
+    End If
+    rows = UBound(slope)
+    ReDim initial(1 To mCoordinateCount - 1)
     If Not mLoadProjection.Prepare(slope, mCoordinateCount - 1) Then Exit Function
     ' Компактная система нужна, только когда устраняемые пары увеличивают размер таблицы.
     mUseAffineLoad = (mSpan > 1# And 4 * mLoadProjection.ResidualCount > 5 * rows)

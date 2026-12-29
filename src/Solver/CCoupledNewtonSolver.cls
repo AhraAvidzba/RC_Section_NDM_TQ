@@ -10360,6 +10360,7 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
             If Not window.Prepare(Me, equations, normalized, right, strainStep, windowUpper, forceTolerance) Then GoTo RestoreContext
             seedName = seedName & " после геометрического отсева: " & rejectedWindowSeed
         End If
+        window.RememberWindowLoadSlope matrix
         solved = windowCorrector.TrySolve(window, normalized, remainingCalls, squareResult)
         mHybridEvaluations = mHybridEvaluations + windowCorrector.Evaluations
         hybridDetails = "; " & seedName & "; оконный корректор, проб " & CStr(windowCorrector.Evaluations)
