@@ -3033,6 +3033,19 @@
                   "fast_working_seconds": 104.806640625,
                   "cold_confirmed": false
                 },
+                "cold_turn_component_comparison_2026_12_29": {
+                  "report": "Coupled6DASDColdCompressionTurn_2026-12-29.md",
+                  "source": "CoupledASDColdCompressionTurn20261229.zip/Verification.json",
+                  "baseline_commit": "993fb87",
+                  "scope": "diagnostic",
+                  "full_solver_budget_seconds": 240,
+                  "two_turn_corrections": {"status": "TimeOut", "verified_fields": 41},
+                  "with_phase_followup": {"status": "TimeOut", "verified_fields": 72, "compression_use": 0.9910551712929241},
+                  "with_short_material_priority": {"status": "TimeOut", "verified_fields": 73, "compression_use": 0.9955275856224731},
+                  "all_fields_identical_with_earlier_pilot": true,
+                  "independently_verified_peak": 91.05926360836806,
+                  "cold_confirmed": false
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false
