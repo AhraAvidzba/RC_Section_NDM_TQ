@@ -2913,6 +2913,17 @@
                 "local_linear_bounds_using_full_equilibrium_band": [0.015328376503566233, 0.017977820295973935],
                 "cold_confirmed": false
               },
+              "terminal_geometry_vba_shadow": {
+                "report": "Coupled6DASDGeometricDualVBA_2026-12-29.md",
+                "source": "CoupledASDGeometricDualVBA20261229.zip/Summary.json",
+                "cold_status": "TimeOut",
+                "bitwise_cold_prefix": 81,
+                "cold_observations": 10,
+                "shadow_seconds": 6.02734375,
+                "fields_with_local_bound_under_two_percent": [79, 81],
+                "local_bounds_including_previous_material_remainder": [0.019843080847589158, 0.018859836441750027],
+                "cold_confirmed": false
+              },
               "cold_confirmed": false
             }
           }
