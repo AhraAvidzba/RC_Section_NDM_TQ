@@ -3225,6 +3225,20 @@
                           "terminal_relative_interval_magnitudes": [0.00453190384712494, 0.00261913208389123],
                           "scope": "experimental_cold_fitted_predictor"
                         },
+                        "bounded_forecast_integration": {
+                          "report": "Coupled6DASDBoundedForecastIntegration_2026-12-29.md",
+                          "source": "CoupledASDBoundedForecastIntegration20261229.zip/Verification.json",
+                          "isolated_source_revision": "1b9d93e",
+                          "working_fast_control_seconds": 100.85546875,
+                          "forecast_alone_fast_status": "TimeOut",
+                          "one_outgoing_phase_fast_seconds": 49.90234375,
+                          "one_outgoing_phase_fast_verified_fields": 43,
+                          "one_outgoing_phase_full_seconds": 190.51171875,
+                          "one_outgoing_phase_full_verified_fields": 71,
+                          "common_experimental_peak": 90.96205117593435,
+                          "remaining_experimental_components": ["outgoing_quadratic_phase", "localized_compression_endpoint"],
+                          "scope": "experimental_integration"
+                        },
                         "cold_confirmed": false
                       }
                     }
