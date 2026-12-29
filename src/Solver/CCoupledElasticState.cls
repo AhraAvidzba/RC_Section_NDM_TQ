@@ -1595,3 +1595,23 @@ Private Sub AddSpatialFlatTangent(ByVal point As Long, ByRef centerTangent() As 
         Next b
     Next a
 End Sub
+
+' Возвращает точный вклад шести напряжений выбранной станции в слабые уравнения и физические усилия.
+Friend Sub CopyTerminalStressTransfer(ByVal point As Long, ByVal station As Long, ByVal halfStep As Double, _
+        ByVal tolerance As Double, ByRef transfer() As Double)
+    Dim unitStress(1 To 6) As Double, unitGradient(1 To 6) As Double, residual() As Double, loads() As Double
+    Dim i As Long, row As Long, normalization As Double
+    ReDim transfer(1 To 6, 1 To mGaugeBase + 6)
+    For i = 1 To 6
+        ReDim residual(1 To mDof), loads(1 To 6)
+        If station = 0 Then unitStress(i) = 1# Else unitGradient(i) = mWeight(point) * station / (2# * halfStep)
+        AccumulatePointEquilibrium point, unitStress, unitGradient, residual, loads
+        unitStress(i) = 0#: unitGradient(i) = 0#
+        For row = 1 To mGaugeBase: transfer(i, row) = residual(row) / tolerance: Next row
+        For row = 1 To 6
+            normalization = mArea * tolerance
+            If row >= 2 And row <= 4 Then normalization = normalization * mLength
+            transfer(i, mGaugeBase + row) = loads(row) / normalization
+        Next row
+    Next i
+End Sub

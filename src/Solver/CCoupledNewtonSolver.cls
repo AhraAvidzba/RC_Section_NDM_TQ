@@ -6657,7 +6657,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         Optional ByVal rectangularFieldCorrection As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False, _
         Optional ByVal balanceLinearPhase As Boolean = False, _
         Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing, Optional ByVal trustOnlyCalls As Long = 0, _
-        Optional ByVal exactLinearPhase As Boolean = False) As Boolean
+        Optional ByVal exactLinearPhase As Boolean = False, Optional ByVal exactMaterialPhase As Boolean = False) As Boolean
     If mHybridActive Then Err.Raise 5, , "Внутренняя проба уже активна."
     If rectangularFieldCorrection Then
         If fullSectionCorrection Or checkSeed Or constraint Is Nothing Or acceptedFieldRadius <= 0# Or acceptedLambda <= 0# Then _
@@ -6674,6 +6674,10 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
     If exactLinearPhase Then
         If trustOnlyCalls <= 0 Or Not TypeOf constraint Is CCoupledFieldPhaseControl Then _
             Err.Raise 5, "CCoupledNewtonSolver", "Для точного исключения фазы нужна ограниченная доверительная проба на линейной плоскости."
+    End If
+    If exactMaterialPhase Then
+        If exactLinearPhase Or trustOnlyCalls <= 0 Or Not TypeOf constraint Is CCoupledFieldMaterialControl Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Для фиксированной материальной фазы нужна ограниченная доверительная проба."
     End If
     If loadProjection <> 0# Then
         If Not fullSectionCorrection Or useStrainMetric Or Not constraint Is Nothing Then _
@@ -6711,7 +6715,7 @@ Friend Function TryGuidedEquilibrium(ByRef base() As Double, ByRef direction() A
         If Not checkSeed And Not mFieldConstraint Is Nothing And acceptedFieldRadius > 0# And acceptedLambda > 0# Then
             If Not TryReducedFieldCorrection(increment, maxIterations, solution, acceptedFieldRadius, acceptedLambda, _
                     affineFieldForecast, maximumFieldCalls, rectangularFieldCorrection, requireNondecreasingLoad, _
-                    windowCorrector, trustOnlyCalls, exactLinearPhase) Then GoTo Finished
+                    windowCorrector, trustOnlyCalls, exactLinearPhase, exactMaterialPhase) Then GoTo Finished
         Else
             If Not TryBoundedCompressionStep(increment, maxIterations, solution, 0, fieldRadius:=acceptedFieldRadius, _
                     centerRadiusAtAccepted:=(acceptedFieldRadius > 0#), checkSeed:=checkSeed, _
@@ -10174,7 +10178,7 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
         Optional ByVal affineForecast As Boolean = False, Optional ByVal maximumCalls As Long = 0, _
         Optional ByVal rectangular As Boolean = False, Optional ByVal requireNondecreasingLoad As Boolean = False, _
         Optional ByVal windowCorrector As CCoupledWindowCorrector = Nothing, Optional ByVal trustOnlyCalls As Long = 0, _
-        Optional ByVal exactLinearPhase As Boolean = False) As Boolean
+        Optional ByVal exactLinearPhase As Boolean = False, Optional ByVal exactMaterialPhase As Boolean = False) As Boolean
     If mFieldConstraint Is Nothing Or strainStep <= 0# Or fieldRadius <= 0# Then Exit Function
     mReducedFieldDetails = "подготовка исходной системы"
     Dim savedSeed() As Double, savedScales() As Double, changed As Boolean, succeeded As Boolean
@@ -10188,7 +10192,7 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     prediction = savedSeed: ReDim Preserve prediction(1 To mDegreeCount)
     gap = Abs(mFieldConstraint.Residual(mAccepted)) * mReferenceModulus
     If gap <= 0# Then
-        If Not exactLinearPhase Then Exit Function
+        If Not exactLinearPhase And Not exactMaterialPhase Then Exit Function
         gap = strainStep * mReferenceModulus ' Для фазы через опору масштаб строки определяется положительной шириной пробы.
     End If
     controlTolerance = GeomMin(mHybridAbsoluteTolerance, 0.05 * gap)
@@ -10345,7 +10349,17 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
         If trustOnlyCalls > 0 Then
             trustCalls = GeomMin(trustCalls, trustOnlyCalls): trustSteps = GeomMin(trustSteps, trustOnlyCalls)
         End If
-        If exactLinearPhase Then
+        If exactMaterialPhase Then
+            Dim materialEquations As New CCoupledCompressionPhaseSystem, materialSeed() As Double, materialResult() As Double
+            Dim materialRows As Long
+            If Not materialEquations.Initialize(system, normalized, mWallBudget, materialSeed, materialRows) Then GoTo RestoreContext
+            Set squareSystem = materialEquations: Set acceptance = materialEquations
+            solved = hybrid.TrySolveLeastSquaresTrust(squareSystem, materialSeed, trustCalls, trustSteps, 0.5, _
+                materialResult, relativeDifferenceStep:=0#, acceptance:=acceptance, residualCount:=materialRows)
+            If hybrid.HasBestPoint Then
+                If Not materialEquations.TryUnpack(materialResult, squareResult) Then GoTo RestoreContext
+            End If
+        ElseIf exactLinearPhase Then
             Dim exact As New CCoupledReducedEquations, exactSeed() As Double, exactResult() As Double, mechanical As Long
             If Not exact.InitializeFixedPhase(system, normalized, mWallBudget, exactSeed, mechanical) Then GoTo RestoreContext
             Set squareSystem = exact: Set acceptance = exact
@@ -11559,3 +11573,464 @@ End Property
 Friend Property Get RecoverPostPeakReactions() As Boolean
     RecoverPostPeakReactions = mRecoverPostPeakReactions
 End Property
+
+' Собирает непрерывную оценку у предела сжатия на текущей принятой истории.
+Friend Function TryCompressionTerminalInterval(ByVal material As CCoupledFieldMaterialControl, ByRef anchor() As Double, _
+        ByVal anchorFactor As Double, ByVal radius As Double, ByVal absolute As Double, ByVal relative As Double, _
+        ByVal maximum As Double, ByRef lower As Double, ByRef upper As Double) As Boolean
+    If mWallBudget Is Nothing Or Not mCandidateReady Or Not mUseSpatialHistory Or mJointGradientBlend Or WallTimeExpired Then Exit Function
+    If material.Kind <> cplConcreteCompression Or radius <= 0# Or mTrialLambda <= 0# Then Exit Function
+    On Error GoTo Unavailable
+    Dim tangent() As Double, linear() As Double, residual() As Double, widths() As Double, center() As Double
+    Dim tolerance As Double, physical() As Double, sectionRows() As Double, scales() As Double
+    Dim fieldBasis As New CCoupledMinimaxBasis, weak As Long, i As Long, j As Long, row As Long, degree As Long
+    Dim materialValue As Double, field() As Double, factor As Double, revision As Long
+    factor = mTrialLambda: field = mCandidate: revision = AcceptedRevision
+    If Not material.TryValueAt(field, materialValue) Then Exit Function
+    If materialValue > material.LimitValue Then Exit Function
+    If Not TryPrepareCompressionIntervalRows(material, anchorFactor, radius, absolute, relative, tolerance, _
+            tangent, linear, residual, widths, center) Then Exit Function
+    weak = mGaugeStart - 1: degree = UBound(field)
+    Dim rows As Long, last As Long, free As Long, side As Long, x() As Double
+    rows = UBound(residual): last = degree + 1: free = UBound(tangent, 1)
+    ReDim scales(1 To weak)
+    For i = 1 To weak: scales(i) = 1#: Next i
+    BuildControlledMatrix sectionRows, last, field
+    If Not fieldBasis.Prepare(weak, GAUGE_COUNT, sectionRows, mSpatialArcMetric, scales) Then Exit Function
+    fieldBasis.CopyFieldLoadProjection radius, physical
+    ReadCompressionIntervalCoordinates field, anchor, physical, radius, x
+    Dim upperPhase As Double
+    upperPhase = (material.LimitValue - materialValue) * mReferenceModulus / tolerance
+    For row = 1 To rows - 1: widths(row) = 1#: Next row
+    widths(rows) = 0.5 * upperPhase: center(rows) = widths(rows)
+    For row = 1 To rows
+        For j = 1 To free: center(row) = center(row) - tangent(j, row) * x(j): Next j
+    Next row
+    Dim kinematics() As Double, weights() As Double, remaining As Double
+    Dim bound As Double, candidate As CCoupledTerminalDualWeights
+    mSection.CopySpatialStrainCoefficients SPATIAL_HALF_STEP, kinematics
+    For side = -1 To 1 Step 2
+        If WallTimeExpired Then Exit Function
+        remaining = mWallBudget.SecondsRemainingAt(Timer)
+        Set candidate = New CCoupledTerminalDualWeights
+        If Not candidate.Initialize(tangent, linear, widths, center, side) Then Exit Function
+        candidate.Fit GeomMin(8#, remaining)
+        candidate.CopyWeights weights
+        If WallTimeExpired Then Exit Function
+        If Not TryCompressionIntervalPrice(material, anchor, field, radius, physical, kinematics, weights, residual, _
+                linear, side, tolerance, absolute, relative, maximum, factor, upperPhase, bound) Then Exit Function
+        If side < 0 Then lower = bound Else upper = bound
+    Next side
+    If AcceptedRevision <> revision Then Err.Raise 5, "CCoupledNewtonSolver", "Проверка интервала изменила историю."
+    TryCompressionTerminalInterval = Not WallTimeExpired
+    Exit Function
+Unavailable:
+    If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
+End Function
+
+' Пересобирает взвешенную строку по точным переносам напряжений и ограничивает нелинейный остаток.
+Private Function TryCompressionIntervalPrice(ByVal material As CCoupledFieldMaterialControl, ByRef anchor() As Double, _
+        ByRef field() As Double, ByVal radius As Double, ByRef physical() As Double, ByRef kinematics() As Double, _
+        ByRef weights() As Double, ByRef residual() As Double, ByRef linear() As Double, ByVal polarity As Long, _
+        ByVal tolerance As Double, ByVal absolute As Double, ByVal relative As Double, ByVal maximum As Double, _
+        ByVal factor As Double, ByVal upperPhase As Double, ByRef bound As Double) As Boolean
+    Dim weak As Long, free As Long, rows As Long, row As Long, column As Long, j As Long, i As Long
+    weak = mGaugeStart - 1: free = UBound(physical, 2) - 1: rows = UBound(weights)
+    Dim station As Long, point As Long, position As Double, centroidX As Double, centroidY As Double, weight As Double
+    Dim response As CCoupledReinforcedResponse, concrete As CCoupledConcreteResponse, reader As ICoupledPointResponse
+    Dim candidate(1 To 6) As Double, center(1 To 6) As Double, tangent(1 To 6, 1 To 6) As Double, stress(1 To 6) As Double
+    Dim covariance(1 To 6, 1 To 6) As Double, materialGradient(1 To 6) As Double
+    Dim transfer() As Double, mapped() As Double, stressWeight(1 To 6) As Double, concreteWeight(1 To 6) As Double
+    Dim slope(1 To 6) As Double, globalRow() As Double, weakEnvelope() As Double
+    Dim phaseWeight As Double, phaseCoefficient As Double, phaseValue As Double, reference As Double, part As Double
+    Dim sumPrice As Double, weightedResidual As Double, magnitude As Double
+    Dim price As Double, envelope As Double, steelEnvelope As Double, shift As Double, support As Double, value As Double, maximumStress As Double
+    Dim beta(1 To 6) As Long, positive(1 To 6) As Long, index As Long, first As Long, last As Long
+    beta(1) = 1: beta(2) = 2: beta(3) = 4: beta(4) = 3: beta(5) = 6: beta(6) = 8
+    positive(1) = 1: positive(2) = 2: positive(3) = 5: positive(4) = 3: positive(5) = 7: positive(6) = 9
+    ReDim mapped(1 To free, 1 To 6), globalRow(1 To free), weakEnvelope(1 To weak)
+    phaseCoefficient = weights(rows) * mReferenceModulus * material.LimitValue / tolerance
+    For station = -1 To 1
+        Set response = ReinforcedResponseAtStation(station)
+        If response Is Nothing Then Exit Function
+        Set reader = response: Set concrete = response.OutputConcrete
+        If concrete Is Nothing Then Exit Function
+        position = station * SPATIAL_HALF_STEP
+        For point = 1 To mPointCount
+            If point Mod 32 = 0 And WallTimeExpired Then Exit Function
+            mSection.Point point, centroidX, centroidY, weight
+            If weight <> 0# Or (point = material.Point And station = material.Side) Then
+                mSection.PointStrainAtStation point, field, position, candidate
+                mSection.PointStrainAtStation point, anchor, position, center
+                If reader.EvaluatePoint(point, candidate, stress, tangent, ctmRefinedBranchConsistent, False) <> sfcNone Then Exit Function
+                mSection.CopyTerminalStressTransfer point, station, SPATIAL_HALF_STEP, tolerance, transfer
+                For i = 1 To 6
+                    value = 0#
+                    For row = 1 To rows - 1: value = value + transfer(i, row) * weights(row): Next row
+                    stressWeight(i) = value
+                    If point <= mSection.ConcretePointCount Then concreteWeight(i) = value Else concreteWeight(i) = -value
+                Next i
+                phaseWeight = 0#: phaseValue = 0#
+                If point = material.Point And station = material.Side Then
+                    phaseWeight = phaseCoefficient
+                    If Not response.TryReadASDCompressionDrive(point, candidate, phaseValue, materialGradient) Then Exit Function
+                End If
+                reference = -phaseWeight * phaseValue / material.LimitValue
+                For i = 1 To 6
+                    value = phaseWeight * materialGradient(i) / material.LimitValue
+                    For j = 1 To 6: value = value + tangent(j, i) * stressWeight(j): Next j
+                    slope(i) = -value
+                    reference = reference + slope(i) * (center(i) - candidate(i)) - stressWeight(i) * stress(i)
+                Next i
+                index = 9 * (point - 1)
+                For i = 1 To 6
+                    first = index + beta(i): last = index + positive(i)
+                    For column = 1 To free
+                        value = 0#
+                        For j = 1 To weak
+                            part = kinematics(j, first)
+                            part = part + 0.5 * (1# + station) * (kinematics(j, last) - part)
+                            value = value + physical(j, column) * part
+                        Next j
+                        mapped(column, i) = value
+                        globalRow(column) = globalRow(column) - slope(i) * value
+                    Next column
+                Next i
+                For i = 1 To 6
+                    For j = i To 6
+                        value = 0#
+                        For column = 1 To free: value = value + mapped(column, i) * mapped(column, j): Next column
+                        covariance(i, j) = value: covariance(j, i) = value
+                    Next j
+                Next i
+                If Not concrete.TryCompressionIntervalPrice(point, center, material.LimitValue, covariance, concreteWeight, _
+                        slope, reference, phaseWeight, price, envelope) Then Exit Function
+                If point > mSection.ConcretePointCount Then
+                    price = price + response.ReadSteelIntervalPrice(point, center, covariance, stressWeight, steelEnvelope)
+                    envelope = envelope + steelEnvelope
+                End If
+                sumPrice = sumPrice + price
+                maximumStress = 0#
+                For i = 1 To 6: maximumStress = GeomMax(maximumStress, Abs(stress(i))): Next i
+                For row = 1 To weak
+                    value = 0#
+                    For i = 1 To 6: value = value + Abs(transfer(i, row)): Next i
+                    weakEnvelope(row) = weakEnvelope(row) + value * (envelope + maximumStress)
+                Next row
+            End If
+        Next point
+    Next station
+    Dim x() As Double, forceMagnitude As Double, errorReaction As Double, actualGain As Double, forceWidth As Double
+    Dim gain As Double, forceSlope As Double, currentForce() As Double, eqDirection() As Double
+    Dim area As Double, length As Double, rowScale As Double, absoluteRange As Double, proportional As Boolean
+    ReadCompressionIntervalCoordinates field, anchor, physical, radius, x
+    For i = 1 To free: shift = shift + globalRow(i) * x(i): support = support + globalRow(i) ^ 2: Next i
+    For row = 1 To rows - 1
+        forceMagnitude = forceMagnitude + Abs(weights(row))
+        weightedResidual = weightedResidual - weights(row) * residual(row)
+    Next row
+    ReDim currentForce(1 To weak), eqDirection(1 To weak)
+    For row = 1 To weak
+        currentForce(row) = mBaseEquations(row) + factor * mDirectionEquations(row)
+        eqDirection(row) = mDirectionEquations(row)
+        actualGain = actualGain - weights(row) * mDirectionEquations(row) / tolerance
+    Next row
+    proportional = (StressScale(mBaseEquations) = 0#)
+    mSection.CopyResultantResidualScales area, length
+    For i = 1 To COMPONENT_COUNT
+        rowScale = area * tolerance
+        If i >= 2 And i <= 4 Then rowScale = rowScale * length
+        actualGain = actualGain - weights(weak + i) * mLoadDirection(i) / rowScale
+    Next i
+    forceWidth = (absolute + relative * StressScale(currentForce)) / tolerance
+    forceSlope = relative * StressScale(eqDirection) / tolerance
+    gain = polarity * actualGain - forceSlope * forceMagnitude
+    If proportional Then gain = polarity * (actualGain - forceSlope * forceMagnitude)
+    If gain < 0.5 Then Exit Function
+    absoluteRange = GeomMax(factor, Abs(maximum - factor))
+    For row = 1 To weak
+        weakEnvelope(row) = weakEnvelope(row) + Abs(residual(row)) + forceWidth + _
+                            absoluteRange * (forceSlope + Abs(mDirectionEquations(row) / tolerance))
+    Next row
+    If Not TryBoundCompressionIntervalReactions(linear, weights, weakEnvelope, errorReaction) Then Exit Function
+    magnitude = weightedResidual + forceWidth * forceMagnitude + GeomMax(0#, weights(rows) * upperPhase) _
+              - shift + Sqr(support) - sumPrice + errorReaction
+    bound = magnitude / (factor * gain)
+    TryCompressionIntervalPrice = IsFiniteDouble(bound) And bound >= 0#
+End Function
+
+' Оценивает остаточный вклад свободных реакций после округления сопряжённых весов.
+Private Function TryBoundCompressionIntervalReactions(ByRef linear() As Double, ByRef weight() As Double, _
+        ByRef weakEnvelope() As Double, ByRef bound As Double) As Boolean
+    Dim weak As Long, i As Long, j As Long, row As Long, value As Double
+    Dim b() As Double, unit(1 To GAUGE_COUNT) As Double, inverseRow() As Double, remainder As Double
+    Dim space As New CCoupledNullSpace, envelope As Double, coefficient As Double, sumEnvelope As Double, sumCoeff As Double
+    weak = UBound(weakEnvelope)
+    ReDim b(1 To GAUGE_COUNT, 1 To weak)
+    For j = 1 To GAUGE_COUNT
+        coefficient = 0#
+        For row = 1 To weak
+            b(j, row) = linear(j + 1, row)
+            coefficient = coefficient + b(j, row) * weight(row)
+        Next row
+        sumCoeff = sumCoeff + coefficient * coefficient
+    Next j
+    If Not space.Prepare(b, weak, GAUGE_COUNT) Then Exit Function
+    For j = 1 To GAUGE_COUNT
+        unit(j) = 1#: space.SolveTranspose unit, inverseRow: unit(j) = 0#
+        envelope = 0#
+        For row = 1 To weak: envelope = envelope + Abs(inverseRow(row)) * weakEnvelope(row): Next row
+        sumEnvelope = sumEnvelope + envelope * envelope
+        For i = 1 To GAUGE_COUNT
+            value = 0#
+            For row = 1 To weak: value = value + b(i, row) * inverseRow(row): Next row
+            If i = j Then value = value - 1#
+            remainder = remainder + value * value
+        Next i
+    Next j
+    remainder = Sqr(remainder)
+    If remainder > 0.01 Then Exit Function
+    bound = Sqr(sumCoeff * sumEnvelope) / (1# - remainder) + 0.000000001
+    TryBoundCompressionIntervalReactions = IsFiniteDouble(bound)
+End Function
+
+
+Private Function TryPrepareCompressionIntervalRows(ByVal material As CCoupledFieldMaterialControl, ByVal previousLambda As Double, _
+        ByVal radius As Double, ByVal absolute As Double, ByVal relative As Double, ByRef tolerance As Double, _
+        ByRef mechanical() As Double, ByRef linear() As Double, ByRef residual() As Double, _
+        ByRef widths() As Double, ByRef center() As Double) As Boolean
+    Dim augmented() As Double, reduced() As Double, scales() As Double, reference() As Double
+    Dim projection() As Double, gradient() As Double, fieldBasis As New CCoupledMinimaxBasis
+    Dim weak As Long, free As Long, rows As Long, last As Long, i As Long, j As Long, k As Long
+    weak = mGaugeStart - 1: free = weak - GAUGE_COUNT: last = mDegreeCount + 1
+    rows = weak + COMPONENT_COUNT + 1
+    If free <= 0 Or WallTimeExpired Then Exit Function
+    ReDim reference(1 To weak), scales(1 To weak)
+    For i = 1 To weak
+        reference(i) = mBaseEquations(i) + previousLambda * mDirectionEquations(i)
+        scales(i) = 1#
+    Next i
+    tolerance = absolute + relative * StressScale(reference)
+    If tolerance <= 0# Then Exit Function
+    If Not Evaluate(mCandidate, True, True, recordTrial:=False, consistentBranch:=mConsistentControl, _
+            refinedBranch:=(mEnvelopeControl Or mRefinedControlTangent)) Then Exit Function
+    BuildControlledMatrix augmented, last, mCandidate
+    Dim activeConstraint As ICoupledFieldConstraint
+    Set activeConstraint = material
+    activeConstraint.CopyGradient mCandidate, gradient
+    For i = 1 To weak: augmented(i, last) = gradient(i) * mReferenceModulus: Next i
+    For i = weak + 1 To last: augmented(i, last) = 0#: Next i
+    PrepareSpatialArcMetric
+    If Not fieldBasis.Prepare(weak, GAUGE_COUNT, augmented, mSpatialArcMetric, scales) Then Exit Function
+    fieldBasis.Reduce augmented, radius, reduced
+    mSection.CopyResultantResidualProjection projection
+    Dim area As Double, length As Double, result As Double, projected As Double, factor As Double
+    mSection.CopyResultantResidualScales area, length
+    If area <= 0# Or length <= 0# Then Exit Function
+    ReDim mechanical(1 To free, 1 To rows), linear(1 To GAUGE_COUNT + 1, 1 To rows)
+    ReDim residual(1 To rows), widths(1 To rows), center(1 To rows)
+    For i = 1 To weak
+        residual(i) = mResidual(i) / tolerance
+        For j = 1 To free: mechanical(j, i) = reduced(j, i) / tolerance: Next j
+        linear(1, i) = reduced(UBound(reduced, 1), i) / tolerance
+        For j = 1 To GAUGE_COUNT: linear(j + 1, i) = reduced(free + j, i) / tolerance: Next j
+    Next i
+    For k = 1 To COMPONENT_COUNT
+        i = weak + k: projected = 0#
+        For j = 1 To weak
+            factor = projection(j, k)
+            If factor <> 0# Then
+                projected = projected + factor * residual(j)
+                Dim column As Long
+                For column = 1 To free: mechanical(column, i) = mechanical(column, i) + factor * mechanical(column, j): Next column
+                For column = 1 To GAUGE_COUNT + 1: linear(column, i) = linear(column, i) + factor * linear(column, j): Next column
+            End If
+        Next j
+        result = (mTrialResultants(k) - (mBaseLoad(k) + mTrialLambda * mLoadDirection(k))) / (area * tolerance)
+        If k >= 2 And k <= 4 Then result = result / length
+        If Abs(projected - result) > 0.001 Then Exit Function
+        residual(i) = result
+    Next k
+    For i = 1 To rows - 1
+        widths(i) = 1#: center(i) = -residual(i)
+    Next i
+    For j = 1 To free: mechanical(j, rows) = reduced(j, last) / tolerance: Next j
+    center(rows) = 0.5 * (material.LimitValue - material.ValueAt(mCandidate)) * mReferenceModulus / tolerance
+    If center(rows) < 0# Then Exit Function
+    widths(rows) = center(rows)
+    TryPrepareCompressionIntervalRows = True
+End Function
+
+Private Sub ReadCompressionIntervalCoordinates(ByRef base() As Double, ByRef field() As Double, _
+        ByRef projection() As Double, ByVal radius As Double, ByRef reduced() As Double)
+    Dim induced() As Double, value As Double, dofs As Long, i As Long, j As Long
+    dofs = mGaugeStart - 1
+    ReDim induced(1 To dofs), reduced(1 To UBound(projection, 2) - 1)
+    For j = 1 To dofs
+        value = (field(j) - base(j)) / (radius * radius)
+        For i = 1 To dofs: induced(i) = induced(i) + mSpatialArcMetric(j, i) * value: Next i
+    Next j
+    For j = 1 To UBound(reduced)
+        For i = 1 To dofs: reduced(j) = reduced(j) + projection(i, j) * induced(i): Next i
+    Next j
+End Sub
+
+' Готовит промежуточную фазу перед пределом. Принятие остаётся в продолжении поля.
+Friend Function TryCompressionTerminalBridge(ByRef offset() As Double, ByRef direction() As Double, _
+        ByRef coarse() As Double, ByVal prior As Double, ByVal coarseLoad As Double, _
+        ByVal point As Long, ByVal station As Long, ByVal absolute As Double, ByVal relative As Double, _
+        ByRef bridge() As Double, ByRef bridgeLoad As Double, ByRef hint() As Double, ByRef hintLoad As Double, _
+        ByVal target As Double, ByRef referenceRadius As Double) As Boolean
+    If mWallBudget Is Nothing Or WallTimeExpired Then Exit Function
+    Dim material As CCoupledFieldMaterialControl, seed As Variant, anchor() As Double, motion() As Double
+    Dim projection() As Double, coordinate As Double, span As Double, actual() As Double, load(1 To COMPONENT_COUNT) As Double
+    Dim i As Long, coarseUse As Double, targetUse As Double, nearUse As Double, anchorUse As Double, fraction As Double
+    seed = coarse
+    Set material = CreateFieldMaterialControl(point, station, cplConcreteCompression, seed)
+    If material Is Nothing Then Exit Function
+    CopyAccepted anchor
+    If Not material.TryValueAt(coarse, coarseUse) Or Not material.TryValueAt(anchor, anchorUse) Then Exit Function
+    coarseUse = coarseUse / material.LimitValue
+    anchorUse = anchorUse / material.LimitValue
+    If anchorUse >= coarseUse Or coarseUse >= target Then Exit Function
+    referenceRadius = SpatialFieldDistance(anchor, coarse)
+    If referenceRadius <= 0# Then Exit Function
+    motion = coarse
+    For i = 1 To UBound(motion): motion(i) = coarse(i) - anchor(i): Next i
+    If Not SelectSpatialDirectionControl(anchor, coarse, motion, projection, coordinate, span) Then Exit Function
+    Dim parent As CCoupledWallBudget, budget As New CCoupledWallBudget, stamp As Long, guess As Double
+    Set parent = mWallBudget: stamp = AcceptedRevision
+    budget.Initialize 9#, parent
+    SetWallBudget budget
+    On Error GoTo Failed
+    material.SetTarget target * material.LimitValue
+    motion = coarse: DiscardStep
+    If Not TryGuidedEquilibrium(offset, direction, projection, coordinate, coarseLoad, hintLoad, motion, _
+            referenceRadius, absolute, relative, 48, constraint:=material, refinedControl:=True, _
+            acceptedFieldRadius:=2# * referenceRadius, acceptedLambda:=prior, rectangularFieldCorrection:=True, _
+            trustOnlyCalls:=72, exactMaterialPhase:=True) Then GoTo RestoreCoarse
+    CopyTrial hint, actual
+    If Not IsLocalCompressionStep(anchor, coarse, hint, point, station, target, 2# * referenceRadius) Then GoTo RestoreCoarse
+    If SpatialFieldDistance(coarse, hint) > referenceRadius Then GoTo RestoreCoarse
+    If Not material.TryValueAt(hint, nearUse) Then GoTo RestoreCoarse
+    nearUse = nearUse / material.LimitValue
+    targetUse = nearUse - 0.125 * (nearUse - coarseUse)
+    fraction = (nearUse - targetUse) / (nearUse - anchorUse)
+    motion = hint
+    For i = 1 To UBound(motion): motion(i) = hint(i) + fraction * (anchor(i) - hint(i)): Next i
+    guess = hintLoad + fraction * (prior - hintLoad)
+    material.SetTarget targetUse * material.LimitValue
+    DiscardStep
+    If Not TryGuidedEquilibrium(offset, direction, projection, coordinate, guess, bridgeLoad, motion, _
+            referenceRadius, absolute, relative, 48, constraint:=material, refinedControl:=True, _
+            acceptedFieldRadius:=2# * referenceRadius, acceptedLambda:=prior, rectangularFieldCorrection:=True, _
+            trustOnlyCalls:=72, exactMaterialPhase:=True) Then GoTo RestoreCoarse
+    CopyTrial bridge, actual
+    If Not IsLocalCompressionStep(anchor, coarse, bridge, point, station, targetUse, 2# * referenceRadius) Then GoTo RestoreCoarse
+    If SpatialFieldDistance(coarse, bridge) > referenceRadius Then GoTo RestoreCoarse
+    If AcceptedRevision <> stamp Then Err.Raise 5, "CCoupledNewtonSolver", "Материальная поправка изменила принятую историю."
+    SetWallBudget parent
+    TryCompressionTerminalBridge = True
+    Exit Function
+RestoreCoarse:
+    SetWallBudget parent
+    If parent.IsExpired Then Exit Function
+    DiscardStep
+    For i = 1 To COMPONENT_COUNT: load(i) = offset(i) + coarseLoad * direction(i): Next i
+    If Not TryCheckForceField(load, coarse, absolute, relative) Then Err.Raise 5, "CCoupledNewtonSolver", "Не восстановлено исходное равновесие."
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, description As String
+    number = Err.Number: origin = Err.Source: description = Err.Description
+    If number = vbObjectError + 1874 And budget.IsExpired Then Resume RestoreCoarse
+    SetWallBudget parent
+    Err.Raise number, origin, description
+End Function
+
+' Решает короткое продолжение после фактического принятия промежуточного поля.
+Friend Function TryCompressionTerminalStep(ByRef offset() As Double, ByRef direction() As Double, _
+        ByRef past() As Double, ByRef anchor() As Double, ByVal pastLoad As Double, ByVal prior As Double, _
+        ByRef hint() As Double, ByVal hintLoad As Double, ByVal radius As Double, _
+        ByVal point As Long, ByVal station As Long, ByVal absolute As Double, ByVal relative As Double, _
+        ByVal target As Double, ByRef field() As Double, ByRef factor As Double) As Boolean
+    If mWallBudget Is Nothing Or WallTimeExpired Then Exit Function
+    Dim material As CCoupledFieldMaterialControl, materialSeed As Variant, prediction() As Double, motion() As Double
+    materialSeed = anchor
+    Set material = CreateFieldMaterialControl(point, station, cplConcreteCompression, materialSeed)
+    If material Is Nothing Then Exit Function
+    Dim materialValue As Double
+    If Not material.TryValueAt(anchor, materialValue) Then Exit Function
+    If materialValue >= target * material.LimitValue Then Exit Function
+    Dim projection() As Double, coordinate As Double, span As Double, distance As Double
+    Dim i As Long, guess As Double, actual() As Double, portion As Double, stamp As Long
+    motion = anchor
+    For i = 1 To UBound(motion): motion(i) = anchor(i) - past(i): Next i
+    If Not SelectSpatialDirectionControl(past, anchor, motion, projection, coordinate, span) Then Exit Function
+    If radius <= 0# Then Exit Function
+    material.SetTarget target * material.LimitValue
+    Dim parent As CCoupledWallBudget, budget As New CCoupledWallBudget
+    Set parent = mWallBudget: stamp = AcceptedRevision
+    budget.Initialize 10#, parent
+    SetWallBudget budget
+    On Error GoTo Failed
+    Dim trialMode As Long
+    For trialMode = 1 To 2
+        If budget.IsExpired Then Exit For
+        prediction = anchor
+        If trialMode = 1 Then
+            portion = (0.65 * radius) / span
+            For i = 1 To UBound(prediction): prediction(i) = anchor(i) + portion * motion(i): Next i
+            guess = prior + portion * (prior - pastLoad)
+        Else
+            distance = SpatialFieldDistance(anchor, hint)
+            If distance <= 0# Then Exit For
+            portion = GeomMin(1#, 0.85 * radius / distance)
+            For i = 1 To UBound(prediction): prediction(i) = anchor(i) + portion * (hint(i) - anchor(i)): Next i
+            guess = prior + portion * (hintLoad - prior)
+        End If
+        DiscardStep
+        If TryGuidedEquilibrium(offset, direction, projection, coordinate, guess, factor, prediction, _
+                radius, absolute, relative, 48, constraint:=material, refinedControl:=True, _
+                acceptedFieldRadius:=radius, acceptedLambda:=prior, rectangularFieldCorrection:=True, _
+                trustOnlyCalls:=72, exactMaterialPhase:=True) Then
+            CopyTrial field, actual
+            If IsLocalCompressionStep(past, anchor, field, point, station, target, radius, True) Then
+                TryCompressionTerminalStep = True
+                GoTo Finished
+            End If
+        End If
+    Next trialMode
+    DiscardStep
+Finished:
+    If AcceptedRevision <> stamp Then Err.Raise 5, "CCoupledNewtonSolver", "Короткая проба изменила принятую историю."
+    SetWallBudget parent
+    Exit Function
+Failed:
+    Dim number As Long, origin As String, description As String
+    number = Err.Number: origin = Err.Source: description = Err.Description
+    If number = vbObjectError + 1874 And budget.IsExpired Then
+        DiscardStep
+        Resume Finished
+    End If
+    SetWallBudget parent
+    Err.Raise number, origin, description
+End Function
+
+' Проверяет материал и направление хода в общей физической метрике.
+Private Function IsLocalCompressionStep(ByRef past() As Double, ByRef anchor() As Double, _
+        ByRef field() As Double, ByVal point As Long, ByVal station As Long, ByVal target As Double, ByVal radius As Double, _
+        Optional ByVal radiusFromAnchor As Boolean = False) As Boolean
+    Dim advance As Double, extent As Double, length As Double, use As Double, checkPoint As Long, checkStation As Long
+    Dim kind As ECoupledPhysicalLimitKind
+    use = GoverningMaterialUse(False, checkPoint, kind, criticalStation:=checkStation)
+    If kind <> cplConcreteCompression Or checkPoint <> point Or checkStation <> station Or use > 1# Then Exit Function
+    If Abs(use - target) > GeomMin(0.0000002, 0.2 * (1# - target)) Then Exit Function
+    SpatialIncrementAdvances past, anchor, field, advance, extent
+    If radiusFromAnchor Then
+        length = SpatialFieldDistance(anchor, field)
+    Else
+        length = SpatialFieldDistance(past, field)
+        advance = advance + extent
+    End If
+    IsLocalCompressionStep = (extent > 0# And length > 0# And length <= radius And advance >= 0.5 * length)
+End Function

@@ -693,3 +693,23 @@ Friend Function IrreversibleIncrementSquare(ByVal point As Long, ByRef strain() 
         gradient(i) = (dT * (plusT - minusT) + dC * (plusC - minusC)) / (2# * H)
     Next i
 End Function
+
+' Ограничивает одноосный отклик с той же принятой историей, что и у силовой пробы.
+Friend Function ReadSteelIntervalPrice(ByVal point As Long, ByRef center() As Double, ByRef covariance() As Double, _
+        ByRef weight() As Double, ByRef stressEnvelope As Double) As Double
+    Dim axis(1 To 6) As Double, axial As Double, projected As Double, i As Long
+    Dim support As Double, lowStress As Double, highStress As Double, slope As Double, plastic As Double, back As Double
+    For i = 1 To 6
+        axis(i) = mDirection(i, point)
+        axial = axial + axis(i) * center(i): projected = projected + axis(i) * weight(i)
+    Next i
+    support = CoupledCovarianceSupport(covariance, axis)
+    mSteel(point).EvaluateTrial axial - support, mPlastic(point, mAcceptedBuffer), mBackstress(point, mAcceptedBuffer), _
+        lowStress, slope, plastic, back
+    mSteel(point).EvaluateTrial axial + support, mPlastic(point, mAcceptedBuffer), mBackstress(point, mAcceptedBuffer), _
+        highStress, slope, plastic, back
+    ' Одноосные ветви устойчивы и имеют неотрицательный наклон на всём интервале.
+    ReadSteelIntervalPrice = GeomMin(projected * lowStress, projected * highStress)
+    stressEnvelope = GeomMax(Abs(lowStress), Abs(highStress)) * Sqr(axis(1) ^ 2 + axis(2) ^ 2 + axis(3) ^ 2 + _
+        2# * (axis(4) ^ 2 + axis(5) ^ 2 + axis(6) ^ 2))
+End Function

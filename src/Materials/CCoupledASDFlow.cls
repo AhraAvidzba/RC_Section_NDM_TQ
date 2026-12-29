@@ -240,31 +240,6 @@ Private Sub BranchStep(ByVal branch As CCoupledConcreteBackbone, ByVal previous 
 End Sub
 
 ' Собирает знаковые части без собственных векторов; проектор отдельного знака допускает кратность двух остальных значений.
-Private Sub ScaleSigns(ByRef source() As Double, ByVal high As Double, ByVal middle As Double, ByVal low As Double, _
-        ByVal positiveScale As Double, ByVal negativeScale As Double, ByRef result() As Double)
-    Dim common As Double, i As Long
-    If low >= 0# Or high <= 0# Or positiveScale = negativeScale Then
-        If high <= 0# Then common = negativeScale Else common = positiveScale
-        For i = 1 To 6: result(i) = common * source(i): Next i
-        Exit Sub
-    End If
-    Dim isolated As Double, paired As Double, factor As Double
-    If middle >= 0# Then
-        isolated = low: paired = high: common = positiveScale: factor = negativeScale - positiveScale
-    Else
-        isolated = high: paired = low: common = negativeScale: factor = positiveScale - negativeScale
-    End If
-    factor = factor * (isolated / (isolated - middle)) / (isolated - paired)
-    Dim x As Double, y As Double, z As Double, h As Double, g As Double, f As Double, sum As Double
-    x = source(1): y = source(2): z = source(3): h = source(4): g = source(5): f = source(6): sum = middle + paired
-    result(1) = common * x + factor * ((x - middle) * (x - paired) + h * h + g * g)
-    result(2) = common * y + factor * ((y - middle) * (y - paired) + h * h + f * f)
-    result(3) = common * z + factor * ((z - middle) * (z - paired) + g * g + f * f)
-    result(4) = common * h + factor * (h * (x + y - sum) + g * f)
-    result(5) = common * g + factor * (g * (x + z - sum) + h * f)
-    result(6) = common * f + factor * (f * (y + z - sum) + h * g)
-End Sub
-
 ' Копирует фактически заданную номинальную диаграмму без преобразования её к другой модели.
 Friend Sub CopyCurve(ByVal compression As Boolean, ByRef strain() As Double, ByRef stress() As Double)
     If compression Then mCompression.CopyCurve -1#, strain, stress Else mTension.CopyCurve 1#, strain, stress
@@ -281,7 +256,7 @@ Private Function TryCloseFixedStrain(ByRef strain() As Double, ByRef newT As Dou
     Dim trace As Double, q As Double, baseHigh As Double, baseMiddle As Double, baseLow As Double
     CoupledStressInvariants effective, trace, q, baseHigh, baseMiddle, baseLow
     Dim positive(1 To 6) As Double, negative(1 To 6) As Double, i As Long
-    ScaleSigns effective, baseHigh, baseMiddle, baseLow, 1#, 0#, positive
+    CoupledScaleStressSigns effective, baseHigh, baseMiddle, baseLow, 1#, 0#, positive
     For i = 1 To 6: negative(i) = effective(i) - positive(i): Next i
     Dim factorT As Double, factorC As Double: factorT = 1#: factorC = 1#
     Dim high As Double, middle As Double, low As Double, a As Double, b As Double
@@ -352,8 +327,8 @@ Private Sub ScaleSignPair(ByRef source() As Double, ByVal high As Double, ByVal 
         ByVal positiveNominal As Double, ByVal negativeNominal As Double, ByRef nominal() As Double, _
         Optional ByVal nominalOnly As Boolean = False)
     If low >= 0# Or high <= 0# Or positiveScale = negativeScale Or positiveNominal = negativeNominal Then
-        If Not nominalOnly Then ScaleSigns source, high, middle, low, positiveScale, negativeScale, effective
-        ScaleSigns source, high, middle, low, positiveNominal, negativeNominal, nominal
+        If Not nominalOnly Then CoupledScaleStressSigns source, high, middle, low, positiveScale, negativeScale, effective
+        CoupledScaleStressSigns source, high, middle, low, positiveNominal, negativeNominal, nominal
         Exit Sub
     End If
     Dim isolated As Double, paired As Double, scaleCommon As Double, scaleFactor As Double
@@ -409,3 +384,16 @@ Private Sub StateBranchStep(ByVal branch As CCoupledConcreteBackbone, ByVal prev
     nominalScale = nominal / denominator: effectiveScale = effective / denominator
     If Not probeOnly Then damage = 1# - nominal / effective
 End Sub
+
+' Ограничивает отклик той же подготовленной ветви, которая использована в силовых уравнениях.
+Friend Function TryCompressionIntervalPrice(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _
+        ByVal oldT As Double, ByVal oldC As Double, ByVal limit As Double, ByRef covariance() As Double, ByRef weight() As Double, _
+        ByRef affine() As Double, ByVal reference As Double, ByVal phaseWeight As Double, ByRef lower As Double, _
+        ByRef stressEnvelope As Double) As Boolean
+    If Not UsesNativeSingleUpdate Then Exit Function
+    Dim trial(1 To 6) As Double, elastic(1 To 6, 1 To 6) As Double
+    CoupledElasticTensor mModulus, mPoisson, elastic
+    mTangent.EffectiveTrialStress strain, oldStrain, oldEffective, trial
+    TryCompressionIntervalPrice = TryCoupledASDConcretePrice(mTension, mCompression, mModulus, mStrengthRatio, limit, _
+        oldT, oldC, trial, elastic, covariance, weight, affine, reference, phaseWeight, lower, stressEnvelope)
+End Function

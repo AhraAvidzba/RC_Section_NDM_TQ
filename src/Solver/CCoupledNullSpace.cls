@@ -142,3 +142,20 @@ End Sub
 Private Sub RequirePrepared()
     If mRows = 0 Then Err.Raise 5, "CCoupledNullSpace", "Ортогональный базис линейных связей не подготовлен."
 End Sub
+
+' Преобразует координаты к ортонормированным колонкам факторизованной матрицы.
+' Подстановка учитывает перестановку и масштабирование исходных столбцов.
+Friend Sub CopyWhiteningTransform(ByRef transform() As Double)
+    RequirePrepared
+    Dim column As Long, row As Long, j As Long, work() As Double
+    ReDim transform(1 To mColumns, 1 To mColumns), work(1 To mColumns)
+    For column = 1 To mColumns
+        For row = mColumns To 1 Step -1
+            work(row) = 0#
+            If row = column Then work(row) = 1#
+            For j = row + 1 To mColumns: work(row) = work(row) - mR(j, row) * work(j): Next j
+            work(row) = work(row) / mR(row, row)
+        Next row
+        For row = 1 To mColumns: transform(column, mOrder(row)) = work(row) / mScale(mOrder(row)): Next row
+    Next column
+End Sub

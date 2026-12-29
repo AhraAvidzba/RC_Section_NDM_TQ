@@ -1359,3 +1359,18 @@ Private Sub SaveReadTangent(ByVal point As Long, ByRef strain() As Double, _
     Next j
     mReadMode(slot) = mode: mReadEpoch(slot) = mTrialEpoch
 End Sub
+
+' Передаёт в интервальную проверку только принятый буфер этой материальной станции.
+Friend Function TryCompressionIntervalPrice(ByVal point As Long, ByRef center() As Double, ByVal limit As Double, _
+        ByRef covariance() As Double, ByRef weight() As Double, ByRef affine() As Double, ByVal reference As Double, _
+        ByVal phaseWeight As Double, ByRef lower As Double, ByRef stressEnvelope As Double) As Boolean
+    If mASDFlow Is Nothing Then Exit Function
+    If Not mASDFlow.UsesNativeSingleUpdate Then Exit Function
+    Dim prior(1 To 6) As Double, effective(1 To 6) As Double, i As Long
+    For i = 1 To 6
+        prior(i) = mHistory(point, mCommitted).strain(i): effective(i) = mHistory(point, mCommitted).effective(i)
+    Next i
+    TryCompressionIntervalPrice = mASDFlow.TryCompressionIntervalPrice(center, prior, effective, _
+        mHistory(point, mCommitted).tension, mHistory(point, mCommitted).compression, limit, covariance, _
+        weight, affine, reference, phaseWeight, lower, stressEnvelope)
+End Function

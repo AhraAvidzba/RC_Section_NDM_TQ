@@ -3017,6 +3017,22 @@
                   "workbook_build_scope": "diagnostic",
                   "included_in_standard_campaign_count": false
                 },
+                "working_compression_interval_2026_12_29": {
+                  "report": "Coupled6DASDCompressionIntervalIntegration_2026-12-29.md",
+                  "source": "CoupledASDCompressionSourceComparison20261229.zip/Verification.json",
+                  "full_working_status": "TimeOut",
+                  "full_solver_budget_seconds": 240,
+                  "full_working_peak": 88.2901752266562,
+                  "control_fields": 60,
+                  "working_fields": 58,
+                  "identical_control_and_working_fields": 58,
+                  "identical_working_and_pilot_fields": 39,
+                  "working_last_compression_use": 0.8158293253639968,
+                  "replay_terminal_relative_interval": [0.0191599417595299, 0.0152363805269523],
+                  "fast_working_status": "OK",
+                  "fast_working_seconds": 104.806640625,
+                  "cold_confirmed": false
+                },
                 "cold_confirmed": false
               },
               "cold_confirmed": false

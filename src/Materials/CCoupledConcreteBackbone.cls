@@ -187,3 +187,53 @@ End Sub
 Private Sub InvalidInput(ByVal reason As String)
     Err.Raise 5, "CCoupledConcreteBackbone", reason
 End Sub
+
+' Ограничивает секущий множитель по всем отрезкам, которые может выбрать табличная ветвь.
+' Проверяет обе версии на полосах табличного допуска и не меняет принятую историю.
+Friend Function TryReadScaleInterval(ByVal modulus As Double, ByVal previous As Double, ByVal driveLow As Double, _
+        ByVal driveHigh As Double, ByRef scaleLow As Double, ByRef scaleHigh As Double, _
+        ByRef coordinateLow As Double, ByRef coordinateHigh As Double) As Boolean
+    If Not mReady Or modulus <= 0# Or driveHigh < driveLow Then Exit Function
+    Dim nominal As Double, effective As Double, plastic As Double, lower As Double, upper As Double
+    Stresses previous, nominal, effective
+    plastic = previous - effective / modulus
+    coordinateLow = GeomMax(previous, driveLow + plastic)
+    coordinateHigh = GeomMax(previous, driveHigh + plastic)
+    If coordinateLow - plastic <= 0# Then Exit Function
+    Dim i As Long, slope As Double, ready As Boolean
+    For i = 2 To mCount
+        lower = coordinateLow: upper = GeomMin(coordinateHigh, mStrain(i) + mSearchTolerance)
+        If i > 2 Then lower = GeomMax(lower, mStrain(i - 1) + mSearchTolerance)
+        If lower <= upper Then
+            slope = (mNominal(i) - mNominal(i - 1)) / (mStrain(i) - mStrain(i - 1))
+            IncludeScaleInterval lower, upper, mStrain(i - 1), mNominal(i - 1), slope, _
+                modulus, plastic, scaleLow, scaleHigh, ready
+        End If
+        If upper = coordinateHigh Then Exit For
+    Next i
+    lower = GeomMax(coordinateLow, mStrain(mCount) + mSearchTolerance)
+    If lower <= coordinateHigh Then
+        slope = (mNominal(mCount) - mNominal(mCount - 1)) / (mStrain(mCount) - mStrain(mCount - 1))
+        IncludeScaleInterval lower, coordinateHigh, mStrain(mCount), mNominal(mCount), GeomMax(0#, slope), _
+            modulus, plastic, scaleLow, scaleHigh, ready
+    End If
+    TryReadScaleInterval = ready
+End Function
+
+' Частное двух аффинных функций монотонно до излома нижней отсечки напряжения.
+Private Sub IncludeScaleInterval(ByVal first As Double, ByVal last As Double, ByVal reference As Double, _
+        ByVal ordinate As Double, ByVal slope As Double, ByVal modulus As Double, ByVal plastic As Double, _
+        ByRef low As Double, ByRef high As Double, ByRef ready As Boolean)
+    Dim v1 As Double, v2 As Double, kink As Double, vk As Double
+    v1 = GeomMax(mFloor, ordinate + slope * (first - reference)) / (modulus * (first - plastic))
+    v2 = GeomMax(mFloor, ordinate + slope * (last - reference)) / (modulus * (last - plastic))
+    If Not ready Then low = v1: high = v1: ready = True
+    low = GeomMin(low, GeomMin(v1, v2)): high = GeomMax(high, GeomMax(v1, v2))
+    If slope <> 0# Then
+        kink = reference + (mFloor - ordinate) / slope
+        If kink > first And kink < last Then
+            vk = mFloor / (modulus * (kink - plastic))
+            low = GeomMin(low, vk): high = GeomMax(high, vk)
+        End If
+    End If
+End Sub

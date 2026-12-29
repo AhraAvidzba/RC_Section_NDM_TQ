@@ -78,6 +78,12 @@ Private mUseSteelResolutionFloor As Boolean
 Private mSteelResolutionSkips As Long, mLastSteelResolutionRatio As Double
 Private mRectangularAttempts As Long, mRectangularAccepted As Long
 Private mEndUse As Double, mEndFactor As Double, mUncertainty As Double, mRemainder As Double
+Private mCompressionBridgeUsed As Boolean, mCompressionStepPending As Boolean
+Private mCompressionIncoming() As Double, mCompressionForecast() As Double
+Private mCompressionIncomingLoad As Double, mCompressionForecastLoad As Double, mCompressionReferenceRadius As Double
+Private mCompressionPoint As Long, mCompressionSide As Long
+Private mCompressionIntervalDetails As String
+Private Const COMPRESSION_TERMINAL_RADIUS_DIVISOR As Double = 10#
 Private mEndMeasure As Double, mEndPhysicalLimit As Double
 Private mLastFailure As String, mReady As Boolean, mFollowed As Boolean
 Private mLastTrialAboveMaximum As Boolean ' Указывает выход последней пробной нагрузки за техническую границу.
@@ -625,6 +631,7 @@ End Sub
 
 ' Выбирает направление по последним полям; дробление ограничено числом проверяемых проб.
 Private Function AdvanceField(ByRef factor As Double) As Boolean
+    If TryAdvanceLocalizedCompression(factor) Then AdvanceField = True: Exit Function
     Dim anchor() As Double, past() As Double, motion() As Double, phase() As Double, forecast() As Double, field() As Double
     Dim coordinate As Double, span As Double, nominal As Double, h As Double, guess As Double, found As Double, moved As Double
     Dim i As Long, cut As Long, older As Long, priorFactor As Double, fraction As Double, use As Double, priorUse As Double
@@ -1364,6 +1371,10 @@ InspectSolvedTrial:
                             mRecentPhaseRejectionSteps = 2
                         End If
                         If attempt = -2 Then mPhaseStepOnBranch = True
+                        If Not endVerified And kind = cplConcreteCompression And found < mPeak Then
+                            ScheduleCompressionBridge anchor, field, factor, priorUse, found, use, point, side
+                            If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
+                        End If
                         CacheTrialPrefix mFields.Count + 1, (found > mPeak)
                         mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1
                         If rebalancedCandidate Then mAnchorRebalanceUsed = True
@@ -2086,6 +2097,7 @@ Friend Function Diagnostics() As String
         CStr(Abs(CLng(mAnchorRebalanceUsed))) & " из " & CStr(mAnchorRebalanceAttempts) & " проб."
     If mMaterialEnd Then Diagnostics = Diagnostics & " Материал " & CStr(mEndKind) & ", точка " & CStr(mEndPoint) & _
         ", станция " & CStr(mEndSide) & ", использование " & CStr(mEndUse) & ", ошибка lambda " & CStr(mUncertainty + mRemainder) & "."
+    Diagnostics = Diagnostics & mCompressionIntervalDetails
     If mMaterialEnd Then Diagnostics = Diagnostics & " Определяющая мера " & CStr(mEndMeasure) & ", физический предел " & CStr(mEndPhysicalLimit) & "."
     If Len(mLastFailure) > 0 Then Diagnostics = Diagnostics & " Последняя отклонённая проба: " & mLastFailure
 End Function
@@ -3075,3 +3087,85 @@ Private Function TryResolveFieldTurn(ByRef previous() As Double, ByRef anchor() 
     If Not mBudget.IsExpired Then _
         TryResolveFieldTurn = mSolver.TryRestoreControlledTrial(mOffset, mDirection, phase, coordinate, found, original, mAbsolute, mRelative)
 End Function
+
+' Пробует промежуточную фазу при локализованном сжатии на нисходящей ветви.
+' Замена остаётся в штатной записи принятого поля; неудачная проба восстанавливает исходное равновесие.
+Private Sub ScheduleCompressionBridge(ByRef anchor() As Double, ByRef field() As Double, _
+        ByVal prior As Double, ByVal priorUse As Double, ByRef found As Double, ByRef use As Double, _
+        ByVal point As Long, ByVal station As Long)
+    If mCompressionBridgeUsed Or mDesignIndex = 0 Or mBudget.IsExpired Then Exit Sub
+    Dim entry As Double, target As Double
+    entry = 1# - GeomMin(0.0002, mPolicy.MaterialStrainRelativeTolerance / 50#)
+    target = CompressionIntervalTarget()
+    If priorUse >= entry Or use < entry Or use >= target Then Exit Sub
+    mCompressionBridgeUsed = True
+    Dim bridge() As Double, bridgeLoad As Double
+    If Not mSolver.TryCompressionTerminalBridge(mOffset, mDirection, field, prior, found, point, station, mAbsolute, mRelative, _
+            bridge, bridgeLoad, mCompressionForecast, mCompressionForecastLoad, target, mCompressionReferenceRadius) Then Exit Sub
+    If bridgeLoad > mMaximum Then
+        RestoreCompressionTrial field, found
+        Exit Sub
+    End If
+    mCompressionIncoming = anchor: mCompressionIncomingLoad = prior
+    mCompressionPoint = point: mCompressionSide = station: mCompressionStepPending = True
+    mSolver.CopyTrial field, mActual
+    found = bridgeLoad: use = mSolver.GoverningMaterialUse(False)
+End Sub
+
+' Выполняет короткое продолжение только от действительно принятой промежуточной точки.
+' Штатная проверка максимума выполняется после независимого подтверждения материального края.
+Private Function TryAdvanceLocalizedCompression(ByRef factor As Double) As Boolean
+    If Not mCompressionStepPending Or mBudget.IsExpired Then Exit Function
+    mCompressionStepPending = False
+    Dim anchor() As Double, field() As Double, found As Double, target As Double, resistance As Double, radius As Double
+    anchor = mFields(mFields.Count): target = CompressionIntervalTarget()
+    radius = mCompressionReferenceRadius / COMPRESSION_TERMINAL_RADIUS_DIVISOR
+    If Not mSolver.TryCompressionTerminalStep(mOffset, mDirection, mCompressionIncoming, anchor, mCompressionIncomingLoad, factor, _
+            mCompressionForecast, mCompressionForecastLoad, radius, mCompressionPoint, mCompressionSide, _
+            mAbsolute, mRelative, target, field, found) Then Exit Function
+    If found > mMaximum Or mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
+    Dim use As Double: use = mSolver.GoverningMaterialUse(False)
+    Dim seed As Variant, material As CCoupledFieldMaterialControl, lower As Double, upper As Double, confirmed As Boolean
+    seed = field
+    Set material = mSolver.CreateFieldMaterialControl(mCompressionPoint, mCompressionSide, cplConcreteCompression, seed)
+    If Not material Is Nothing Then
+        resistance = material.LimitValue
+        If mPolicy.IsMaterialStrainLocalized(use) Then
+            If mSolver.TryCompressionTerminalInterval(material, anchor, factor, radius, _
+                    mAbsolute, mRelative, mMaximum, lower, upper) Then
+                Dim errorBound As Double
+                errorBound = found * GeomMax(lower, upper)
+                confirmed = (errorBound <= mPolicy.MaterialTolerance(found, found))
+            End If
+        End If
+    End If
+    If mBudget.IsExpired Then mSolver.DiscardStep: Exit Function
+    mSolver.CopyTrial field, mActual
+    CacheTrialPrefix mFields.Count + 1, (found > mPeak)
+    mSolver.AcceptStep: mFields.Add field: mTrace.Add 1#, found: mAccepted = mAccepted + 1
+    If found > mPeak Then mPeak = found: mPeakIndex = mFields.Count: mPeakActual = mActual
+    factor = found
+    If confirmed Then
+        mUncertainty = errorBound: mRemainder = 0#
+        mEndPhysicalLimit = resistance
+        StoreAcceptedMaterialEnd found, use, mCompressionPoint, mCompressionSide, cplConcreteCompression
+        mCompressionIntervalDetails = " Интервал изменения lambda у предельного сжатия " & _
+            CStr(-100# * lower) & "…+" & CStr(100# * upper) & " %."
+    End If
+    TryAdvanceLocalizedCompression = True
+End Function
+
+' Оставляет положительный численный зазор до физического предела неизменной диаграммы.
+Private Function CompressionIntervalTarget() As Double
+    CompressionIntervalTarget = 1# - GeomMax(0.00000001, GeomMin(0.000001, mPolicy.MaterialStrainRelativeTolerance / 10000#))
+End Function
+
+' Возвращает исходную пробу после отказа промежуточной точки по границе пути.
+Private Sub RestoreCompressionTrial(ByRef field() As Double, ByVal factor As Double)
+    Dim loads(1 To 6) As Double, i As Long
+    For i = 1 To 6: loads(i) = mOffset(i) + factor * mDirection(i): Next i
+    If Not mSolver.TryCheckForceField(loads, field, mAbsolute, mRelative) Then _
+        Err.Raise 5, "CCoupledFieldContinuation", "Не восстановлено исходное равновесие."
+    Dim checked() As Double
+    mSolver.CopyTrial checked, mActual
+End Sub

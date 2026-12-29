@@ -245,3 +245,29 @@ Public Function CoupledConcretePotential(ByRef stress() As Double, ByVal trace A
     End If
     CoupledConcretePotential = radius + dilation * trace
 End Function
+
+' Собирает знаковые части по изолированному спектральному проектору.
+Public Sub CoupledScaleStressSigns(ByRef source() As Double, ByVal high As Double, ByVal middle As Double, ByVal low As Double, _
+        ByVal positiveScale As Double, ByVal negativeScale As Double, ByRef result() As Double)
+    Dim common As Double, i As Long
+    If low >= 0# Or high <= 0# Or positiveScale = negativeScale Then
+        If high <= 0# Then common = negativeScale Else common = positiveScale
+        For i = 1 To 6: result(i) = common * source(i): Next i
+        Exit Sub
+    End If
+    Dim isolated As Double, paired As Double, factor As Double
+    If middle >= 0# Then
+        isolated = low: paired = high: common = positiveScale: factor = negativeScale - positiveScale
+    Else
+        isolated = high: paired = low: common = negativeScale: factor = positiveScale - negativeScale
+    End If
+    factor = factor * (isolated / (isolated - middle)) / (isolated - paired)
+    Dim x As Double, y As Double, z As Double, h As Double, g As Double, f As Double, sum As Double
+    x = source(1): y = source(2): z = source(3): h = source(4): g = source(5): f = source(6): sum = middle + paired
+    result(1) = common * x + factor * ((x - middle) * (x - paired) + h * h + g * g)
+    result(2) = common * y + factor * ((y - middle) * (y - paired) + h * h + f * f)
+    result(3) = common * z + factor * ((z - middle) * (z - paired) + g * g + f * f)
+    result(4) = common * h + factor * (h * (x + y - sum) + g * f)
+    result(5) = common * g + factor * (g * (x + z - sum) + h * f)
+    result(6) = common * f + factor * (f * (y + z - sum) + h * g)
+End Sub
