@@ -3213,6 +3213,18 @@
                           "relative_interval_magnitudes": [0.00453191669947783, 0.00261913745828158],
                           "within_tolerance": true
                         },
+                        "measured_witness_cold_experiment": {
+                          "source": "CoupledASDColdFittedWitnessCompletion20261229.zip/Verification.json",
+                          "status": "OK",
+                          "solver_seconds": 224.42578125,
+                          "identical_fitted_prefix_fields": 70,
+                          "independently_verified_fields": 71,
+                          "peak_factor": 90.96205117593435,
+                          "terminal_factor": 78.4325152926711,
+                          "terminal_concrete_use": 0.999999998151054,
+                          "terminal_relative_interval_magnitudes": [0.00453190384712494, 0.00261913208389123],
+                          "scope": "experimental_cold_fitted_predictor"
+                        },
                         "cold_confirmed": false
                       }
                     }
