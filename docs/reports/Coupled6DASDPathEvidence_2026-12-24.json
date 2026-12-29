@@ -2793,6 +2793,19 @@
               "independent_followed_fields_total": 46,
               "cold_confirmed": false
             },
+            "weak_tangent_subspace_predictor": {
+              "report": "Coupled6DASDSoftPhasePrediction_2026-12-29.md",
+              "source": "CoupledASDSoftPhasePrediction20261229.zip/Verification.json",
+              "common_cold_fields": 40,
+              "warm_supported_fields": 41,
+              "warm_supported_factor": 117.167410,
+              "warm_supported_concrete_use": 0.826841822964021,
+              "warm_max_concrete_use": 0.8269213590959358,
+              "warm_supported_weak_residual_ratio": 0.9496785842562164,
+              "warm_supported_force_residual_ratio": 0.7840576523468104,
+              "warm_continuation_after_wider_step": false,
+              "cold_confirmed": false
+            },
             "cold_confirmed": false
           }
         ],
