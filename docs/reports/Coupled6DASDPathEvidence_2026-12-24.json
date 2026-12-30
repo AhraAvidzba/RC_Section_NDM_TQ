@@ -703,6 +703,23 @@
             "peak_factor": 56.259370833975744,
             "last_compression_use": 0.9157092138777979,
             "solver_seconds": 240.53125
+          },
+          {
+            "source": "CoupledASDRectangle48ReducedHistoryAndSpectral20261230.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48ReducedHistoryAndSpectral_2026-12-30.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "prototype": true,
+            "solver_revision": "bd99841",
+            "fields": 90,
+            "identical_reference_fields": 90,
+            "verified_retry_fields": 48,
+            "peak_factor": 56.259370833975744,
+            "last_compression_use": 0.9157092138777979,
+            "first_branch_seconds": 183.61328125,
+            "first_branch_control_seconds": 203.15234375,
+            "solver_seconds": 240.15625,
+            "reduced_warm_histories": [231, 222]
           }
         ],
         "52": [
