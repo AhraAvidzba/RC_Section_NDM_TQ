@@ -2973,6 +2973,24 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "NumFail",
             "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          },
+          {
+            "source": "CoupledASDPointed54KernelV2Cold20261230.zip/Cold/NativeRun.json",
+            "report": "Coupled6DASDPointed54KernelV2Cold_2026-12-30.md",
+            "status": "TimeOut",
+            "fields": 131,
+            "observed_peak": 15.744331204313873,
+            "postpeak_minimum": 0.18300762465244624,
+            "last_recorded_factor": 11.690209891480732,
+            "last_recorded_material": {
+              "concrete": 0.3170512045394565,
+              "hoop": 0.05328678515874653,
+              "longitudinal": 0.05172529140301759
+            },
+            "independent_followed_fields": 180,
+            "independent_end_factor": 12.185429635546637,
+            "independent_concrete_use": 0.3567856301303557,
+            "confirmed_material_limit": false
           }
         ],
         "56": [
