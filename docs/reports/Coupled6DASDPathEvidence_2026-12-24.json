@@ -679,6 +679,18 @@
             "last_recorded_factor": 48.92659763559265,
             "last_compression_use": 0.9157092138777979,
             "solver_seconds": 240.10546875
+          },
+          {
+            "source": "CoupledASDRectangleSimultaneousSpectralEvents20261230.zip/Verification.json",
+            "report": "Coupled6DASDRectangleSimultaneousSpectralEvents_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "from_cold_field": 90,
+            "verified_fields_from_cold": 97,
+            "compression_use_from_cold": 0.9214821668946264,
+            "from_late_field": 230,
+            "verified_fields_from_late": 231,
+            "compression_use_from_late": 0.9778543889294387,
+            "confirmed_material_limit": false
           }
         ],
         "52": [
@@ -739,6 +751,21 @@
             },
             "fields": 79,
             "supported_by": "CoupledASDRectangle52TangentTurn20261230.zip/Verification.json"
+          },
+          {
+            "source": "CoupledASDRectangleSimultaneousSpectralEvents20261230.zip/Excel/Rectangle52/NativeRun.json",
+            "report": "Coupled6DASDRectangleSimultaneousSpectralEvents_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "8f86567",
+            "configuration": "Excel x86, пакетная сборка касательной ASD",
+            "fields": 109,
+            "identical_reference_fields": 79,
+            "peak_factor": 18.560813792467147,
+            "last_recorded_factor": 18.3554781095587,
+            "last_compression_use": 0.38054959132363614,
+            "solver_seconds": 240.1875,
+            "verified_continuation_fields": [120,127],
+            "supported_by": "CoupledASDRectangleSimultaneousSpectralEvents20261230.zip/Verification.json"
           }
         ]
       }
