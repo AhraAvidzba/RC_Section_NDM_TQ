@@ -4896,6 +4896,21 @@
             "native_phase_residual_in_tolerance_units": 0.982685943014357,
             "independent_least_squares_reaction_residual": 1.723914200180456,
             "independent_minimax_reaction_residual": 0.9965337779999521
+          },
+          {
+            "source": "CoupledASDAnnulus44BandContinuation20261230.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44BandContinuation_2026-12-30.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "cold_control_factor": 145.78063737046762,
+            "cold_wide_entry_factor": 145.7643378944949,
+            "cold_smaller_entry_factor": 146.537147776219,
+            "cold_entry_prefix": 112,
+            "replayed_anchor": 126,
+            "continued_fields": 21,
+            "continued_maximum": 148.12742476250747,
+            "continued_maximum_residual_in_tolerance_units": 0.9999602168018145,
+            "force_change_after_material_commit_at_field_147_in_tolerance_units": 0.0000017734025683401939
           }
         ],
         "46": [
