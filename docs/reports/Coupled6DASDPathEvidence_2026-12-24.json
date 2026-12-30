@@ -1882,6 +1882,21 @@
             "positive_continuation_after_zero_peak": 1.0106296281572539e-17,
             "signed_continuation_after_zero_fields": 15,
             "signed_continuation_after_zero_minimum": -3.4129414055037786
+          },
+          {
+            "source": "CoupledASDCircleQxCompressionAnchors20261230.zip/Verification.json",
+            "report": "Coupled6DASDCircleQxCompressionAnchors_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "solver_revision": "4447975",
+            "cold_confirmed": false,
+            "verified_native_anchor": 68,
+            "native_additional_fields": 10,
+            "native_last_factor": 127.650670946247,
+            "native_last_compression_use": 0.07731520999285905,
+            "independent_from_anchor": [38, 54, 68],
+            "independent_additional_fields": [2, 1, 2],
+            "independent_maximum_compression_use": 0.07845587578680258,
+            "confirmed_material_limit": false
           }
         ],
         "18": [
