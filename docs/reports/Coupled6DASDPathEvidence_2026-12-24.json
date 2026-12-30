@@ -4854,6 +4854,21 @@
               "continuation_seconds": 2.75
             },
             "independent_extended_peak": 145.7222175386295
+          },
+          {
+            "source": "CoupledASDAnnulus44AlignedSecant20261230.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44AlignedSecant_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "cold_confirmed": false,
+            "branch_fields": [126],
+            "peak_factor": 145.78063737046762,
+            "common_prefix_with_quadratic_window": 93,
+            "common_prefix_with_warm_intermediate_secant": 101,
+            "accepted_intermediate_steps": 10,
+            "maximum_residual_in_tolerance_units": 0.9957632075849393,
+            "seconds_from_common_anchor_to_145_2": 5.6015625,
+            "control_seconds_from_common_anchor_to_145_2": 49.96484375
           }
         ],
         "46": [
