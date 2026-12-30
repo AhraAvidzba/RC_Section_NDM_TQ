@@ -764,6 +764,21 @@
             "independent_maximum_residual_in_tolerance_units": 0.9999914894937758
           },
           {
+            "source": "CoupledASDRectangle48TerminalReach20261230.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48TerminalReach_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "replayed_prefix_fields": 241,
+            "replayed_compression_use": 0.9782349230767583,
+            "linearized_compression_use_on_test_ray": 0.9907500120115371,
+            "compression_use_with_clipped_pressure_prediction": 0.9824208479246386,
+            "actual_residual_on_test_ray_in_tolerance_units": 20.349804055671196,
+            "projected_residual_on_test_ray_in_tolerance_units": 15.404910365503376,
+            "independent_compression_use": 0.978245931171741,
+            "independent_equilibrium_ratio": 0.999927128509022
+          },
+          {
             "source": "CoupledASDRectangle48ArcMetrics20261230.zip/Verification.json",
             "report": "Coupled6DASDRectangle48ArcMetrics_2026-12-30.md",
             "status": "DiagnosticContinuation",
