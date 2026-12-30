@@ -749,6 +749,21 @@
             }
           },
           {
+            "source": "CoupledASDRectangle48TerminalFromLate20261230.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48TerminalFromLate_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "replayed_prefix_fields": 233,
+            "replayed_compression_use": 0.9781525266159568,
+            "native_probes": 9,
+            "native_accepted_probes": 0,
+            "independent_additional_fields": 8,
+            "independent_last_compression_use": 0.9782349230767583,
+            "independent_last_factor": 47.85382146745511,
+            "independent_maximum_residual_in_tolerance_units": 0.9999914894937758
+          },
+          {
             "source": "CoupledASDRectangle48ArcMetrics20261230.zip/Verification.json",
             "report": "Coupled6DASDRectangle48ArcMetrics_2026-12-30.md",
             "status": "DiagnosticContinuation",
