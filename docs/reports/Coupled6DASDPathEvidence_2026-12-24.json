@@ -1024,6 +1024,24 @@
             "independent_field_compression_use": 0.9360198463190423,
             "independent_field_equilibrium_ratio": 0.9994756861271856,
             "verified_late_anchor_compression_use": 0.9783209435904181
+          },
+          {
+            "source": "CoupledASDRectangle48ProjectedContinuation20261231.zip/Independent/ProjectedResolvedRetainedLate.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48ProjectedContinuation_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "vba_early_from_field": 97,
+            "vba_early_verified_fields": 99,
+            "independent_early_verified_fields": 102,
+            "late_from_saved_field": 242,
+            "vba_late_verified_fields": 242,
+            "independent_late_verified_fields_with_shortening": 251,
+            "independent_late_verified_fields_with_retained_scale": 244,
+            "independent_late_field_factor_with_retained_scale": 47.857450181517635,
+            "independent_late_compression_use_with_retained_scale": 0.9783343671496182,
+            "independent_late_equilibrium_ratio_with_retained_scale": 0.9999876524831801,
+            "independent_late_third_step_best_trial_ratio": 1.0001781165496928
           }
         ],
         "52": [
