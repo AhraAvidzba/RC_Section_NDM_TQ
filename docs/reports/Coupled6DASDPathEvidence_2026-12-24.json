@@ -567,6 +567,19 @@
             "source": "CoupledStandardShearSecant55_20261218.zip/InputToResults.json",
             "status": "TimeOut",
             "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 88.186396. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledASDRectangleFourPathsPostCommit20261231.zip/Independent/Rectangle32Bundle.zip/Verification.json",
+            "report": "Coupled6DASDRectangleFourPathsPostCommit_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 111,
+            "independent_verified_fields": 120,
+            "independent_field_factor": 96.6168294340459,
+            "independent_field_compression_use": 0.41577003712357635,
+            "affine_rebalance_verified_fields": 120,
+            "affine_rebalance_peak_factor": 96.52112294973905
           }
         ],
         "48": [
@@ -1042,6 +1055,21 @@
             "independent_late_compression_use_with_retained_scale": 0.9783343671496182,
             "independent_late_equilibrium_ratio_with_retained_scale": 0.9999876524831801,
             "independent_late_third_step_best_trial_ratio": 1.0001781165496928
+          },
+          {
+            "source": "CoupledASDRectangleFourPathsPostCommit20261231.zip/Excel/AffineReplay243.zip/Verification.json",
+            "report": "Coupled6DASDRectangleFourPathsPostCommit_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "vba_affine_from_field_242_best_trial_ratio": 1.00179842744821,
+            "vba_centered_from_field_242_best_trial_ratio": 1.00446085182138,
+            "from_independent_saved_field": 243,
+            "vba_stock_verified_fields": 244,
+            "vba_affine_verified_fields": 248,
+            "vba_affine_field_factor": 47.857444978220286,
+            "vba_affine_field_compression_use": 0.9783317243896434,
+            "vba_affine_equilibrium_ratio": 0.9999875663505252
           }
         ],
         "52": [
