@@ -4801,6 +4801,23 @@
               "stagnation_fields": [93, 101],
               "stagnation_seconds": 25.9140625
             }
+          },
+          {
+            "source": "CoupledASDAnnulus44ShortSecantGrowth20261230.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ShortSecantGrowth_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "cold_confirmed": false,
+            "branch_fields": [95, 69],
+            "peak_factor": 142.83980896842348,
+            "main_branch_seconds": 144.6875,
+            "common_prefix_with_quadratic_window": 69,
+            "shortened_independent_replay": {
+              "omitted_fields": [94, 101],
+              "verified_suffix_fields": 18,
+              "peak_factor": 145.3055447219294,
+              "maximum_residual_in_tolerance_units": 0.9994660089849832
+            }
           }
         ],
         "46": [
