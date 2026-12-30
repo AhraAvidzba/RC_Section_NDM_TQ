@@ -960,8 +960,11 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
     If Not mCoupledAnalysis Is Nothing And numericalReady And capacityRequested Then _
         capacityPolicyReady = TryConfigureCoupledCapacityPolicy(capacityPolicyError)
     Dim calculationBudget As CCoupledWallBudget
-    Dim assemblyBatchesBefore As Long
-    If Not mCoupledAnalysis Is Nothing Then assemblyBatchesBefore = mCoupledAnalysis.FlatAssemblyBatches
+    Dim assemblyBatchesBefore As Long, projectionsBefore As Long
+    If Not mCoupledAnalysis Is Nothing Then
+        assemblyBatchesBefore = mCoupledAnalysis.FlatAssemblyBatches
+        projectionsBefore = mCoupledAnalysis.NativeProjectionCalls
+    End If
     If Not mCoupledAnalysis Is Nothing And numericalReady And (profile.StrengthDirectStateEnabled Or capacityRequested) Then _
         Set calculationBudget = mCoupledAnalysis.NewCombinationBudget(includeCapacitySearch:=capacityPolicyReady)
     Dim meta As CResultMeta, field() As Double, resultants() As Double, trace As CCoupledLoadTrace
@@ -1043,6 +1046,8 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
     If Not mCoupledAnalysis Is Nothing Then
         Dim assemblyBatches As Long: assemblyBatches = mCoupledAnalysis.FlatAssemblyBatches - assemblyBatchesBefore
         If assemblyBatches > 0 Then ReportValue "Пакетных сборок касательной ASD", CStr(assemblyBatches)
+        Dim projections As Long: projections = mCoupledAnalysis.NativeProjectionCalls - projectionsBefore
+        If projections > 0 Then ReportValue "Проекций уравнений ASD в библиотеке", CStr(projections)
     End If
 
     ReportCoupledTransverse acceptedState, capacity

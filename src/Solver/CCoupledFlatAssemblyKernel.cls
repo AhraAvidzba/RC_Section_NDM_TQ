@@ -10,7 +10,7 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' ============================================================================
-' Необязательное ускорение сборки пространственной касательной ASD
+' Необязательное ускорение сборки и проекции уравнений ASD
 ' ============================================================================
 ' Загружает только проверенную библиотеку своей разрядности из папки книги.
 ' Геометрия, тензоры и накопитель принадлежат расчётному ядру. При отсутствии
@@ -27,25 +27,34 @@ Private Declare PtrSafe Function DispCallFunc Lib "oleaut32" (ByVal instance As 
 
 Private Const PACK_SHA256_32 As String = "F48B2F00F46EFE64B2FCD295F50D583D75ADD7637CA84C530E05D9C1292C3884"
 Private Const PACK_SHA256_64 As String = "968AD853EF69BF2837E37CEC50534E7271B122286978EED25A0B25B5EC4D4A05"
+Private Const KERNEL_SHA256_32 As String = "B3143CFB48996E53055B437A8AA60E622252F10322920C403E785B65BAEFEA6C"
 Private Const LOAD_PACK_DEPENDENCIES As Long = &H900 ' Зависимости ищутся в папке проверенного файла и System32.
 Private Const STDCALL As Long = 4
 Private Const ARGUMENT_COUNT As Long = 17
 
-Private mLibrary As LongPtr, mEntry As LongPtr, mBatches As Long
+Private mLibrary As LongPtr, mEntry As LongPtr, mProjectionEntry As LongPtr
+Private mBatches As Long, mProjections As Long
 
 ' Проверяет файл перед загрузкой. Блокировка записи сохраняется до открытия модуля системой.
 Friend Sub TryLoad(ByVal folder As String)
     If mLibrary <> 0 Then Exit Sub
     If Len(folder) < 3 Then Exit Sub
     If Mid$(folder, 2, 2) <> ":\" Then Exit Sub
-    Dim path As String, symbol As String, expected As String, fileSize As Long
     #If Win64 Then
-        path = folder & "\NdmAsdAssembly64.dll": symbol = "NdmAssemblePointsV1"
-        expected = PACK_SHA256_64: fileSize = 8704
+        LoadVerified folder & "\NdmAsdAssembly64.dll", "NdmAssemblePointsV1", PACK_SHA256_64, 8704
     #Else
-        path = folder & "\NdmAsdAssembly32.dll": symbol = "_NdmAssemblePointsV1@68"
-        expected = PACK_SHA256_32: fileSize = 7168
+        LoadVerified folder & "\NdmAsdKernel32.dll", "_NdmAssemblePointsV1@68", KERNEL_SHA256_32, 9216
+        If mLibrary <> 0 Then
+            mProjectionEntry = GetProcAddress(mLibrary, "_NdmProjectEquationsV1@76")
+            If mProjectionEntry <> 0 Then Exit Sub
+            ReleaseLibrary
+        End If
+        LoadVerified folder & "\NdmAsdAssembly32.dll", "_NdmAssemblePointsV1@68", PACK_SHA256_32, 7168
     #End If
+End Sub
+
+' Проверяет конкретный выпуск и разрешает его вычислительную точку входа.
+Private Sub LoadVerified(ByVal path As String, ByVal symbol As String, ByVal expected As String, ByVal fileSize As Long)
     Dim channel As Long, opened As Boolean, data() As Byte
     On Error GoTo Finished
     channel = FreeFile
@@ -92,6 +101,16 @@ Friend Property Get Batches() As Long
     Batches = mBatches
 End Property
 
+' Проекция использует проверенный режим округления VBA x86.
+Friend Property Get ProjectionAvailable() As Boolean
+    ProjectionAvailable = (mProjectionEntry <> 0)
+End Property
+
+' Возвращает число успешно вычисленных проекций.
+Friend Property Get Projections() As Long
+    Projections = mProjections
+End Property
+
 ' Передаёт адреса непрерывных чисел Windows ABI. Пакетный вызов не меняет входы.
 Friend Function TryAssemble(ByVal count As Long, ByVal pointCount As Long, ByVal stride As Long, ByVal gradientBase As Long, _
         ByVal points As LongPtr, ByVal activity As LongPtr, ByVal localDegrees As LongPtr, ByVal globalDegrees As LongPtr, _
@@ -104,28 +123,51 @@ Friend Function TryAssemble(ByVal count As Long, ByVal pointCount As Long, ByVal
     arguments(4) = points: arguments(5) = activity: arguments(6) = localDegrees: arguments(7) = globalDegrees
     arguments(8) = firstComponents: arguments(9) = secondComponents: arguments(10) = weights: arguments(11) = operators
     arguments(12) = shapes: arguments(13) = central: arguments(14) = derivative: arguments(15) = slope: arguments(16) = accumulator
-    Dim kinds(0 To ARGUMENT_COUNT - 1) As Integer, pointers(0 To ARGUMENT_COUNT - 1) As LongPtr, result As Variant, i As Long
-    For i = 0 To ARGUMENT_COUNT - 1
-        kinds(i) = VarType(arguments(i)): pointers(i) = VarPtr(arguments(i))
-    Next i
-    On Error GoTo FailedDispatch
-    If DispCallFunc(0, mEntry, STDCALL, vbLong, ARGUMENT_COUNT, kinds(0), pointers(0), result) = 0 Then
-        If VarType(result) = vbLong Then TryAssemble = (result = 1)
-    End If
+    TryAssemble = TryInvoke(mEntry, arguments)
     If TryAssemble Then
         mBatches = mBatches + 1
     Else
         ReleaseLibrary
     End If
+End Function
+
+' Передаёт существующие массивы и рабочий буфер проекции без выделения памяти в библиотеке.
+Friend Function TryProject(ByVal physical As Long, ByVal size As Long, ByVal columns As Long, ByVal withMatrix As Boolean, _
+        ByVal forceTolerance As Double, ByVal controlTolerance As Double, ByVal raw As LongPtr, ByVal tangent As LongPtr, _
+        ByVal right As LongPtr, ByVal first As LongPtr, ByVal last As LongPtr, ByVal projector As LongPtr, ByVal forces As LongPtr, _
+        ByVal residual As LongPtr, ByVal matrix As LongPtr, ByVal reduced As LongPtr, ByVal reducedLength As Long) As Boolean
+    If mProjectionEntry = 0 Then Exit Function
+    Dim arguments(0 To ARGUMENT_COUNT - 1) As Variant
+    arguments(0) = physical: arguments(1) = size: arguments(2) = columns: arguments(3) = Abs(CLng(withMatrix))
+    arguments(4) = forceTolerance: arguments(5) = controlTolerance: arguments(6) = raw: arguments(7) = tangent
+    arguments(8) = right: arguments(9) = first: arguments(10) = last: arguments(11) = projector: arguments(12) = forces
+    arguments(13) = residual: arguments(14) = matrix: arguments(15) = reduced: arguments(16) = reducedLength
+    TryProject = TryInvoke(mProjectionEntry, arguments)
+    If TryProject Then
+        mProjections = mProjections + 1
+    Else
+        mProjectionEntry = 0
+    End If
+End Function
+
+' Вызывает функцию Windows с проверенной сигнатурой и целочисленным признаком результата.
+Private Function TryInvoke(ByVal entry As LongPtr, ByRef arguments() As Variant) As Boolean
+    Dim kinds(0 To ARGUMENT_COUNT - 1) As Integer, pointers(0 To ARGUMENT_COUNT - 1) As LongPtr, result As Variant, i As Long
+    For i = 0 To ARGUMENT_COUNT - 1
+        kinds(i) = VarType(arguments(i)): pointers(i) = VarPtr(arguments(i))
+    Next i
+    On Error GoTo FailedDispatch
+    If DispCallFunc(0, entry, STDCALL, vbLong, ARGUMENT_COUNT, kinds(0), pointers(0), result) = 0 Then
+        If VarType(result) = vbLong Then TryInvoke = (result = 1)
+    End If
     Exit Function
 FailedDispatch:
     If Err.Number = 18 Then Err.Raise Err.Number, Err.Source, Err.Description
-    ReleaseLibrary
 End Function
 
 ' Освобождает системный модуль после завершения расчёта или при отказе вызова.
 Private Sub ReleaseLibrary()
-    mEntry = 0
+    mEntry = 0: mProjectionEntry = 0
     If mLibrary <> 0 Then FreeLibrary mLibrary
     mLibrary = 0
 End Sub

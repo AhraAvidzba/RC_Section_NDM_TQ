@@ -1490,6 +1490,11 @@ Friend Property Get FlatAssemblyBatches() As Long
     If Not mFlatAssemblyKernel Is Nothing Then FlatAssemblyBatches = mFlatAssemblyKernel.Batches
 End Property
 
+' Считает проектирование уравнений, выполненное проверенным модулем.
+Friend Property Get NativeProjectionCalls() As Long
+    If Not mFlatAssemblyKernel Is Nothing Then NativeProjectionCalls = mFlatAssemblyKernel.Projections
+End Property
+
 ' Запоминает место задания класса для сообщения при отсутствии его модели.
 Private Sub RegisterSteelClass(ByVal grade As String, ByVal inputLocation As String)
     If Len(grade) = 0 Then Err.Raise vbObjectError + 1780, "CCoupledSectionAnalysis", _

@@ -766,6 +766,18 @@
             "solver_seconds": 240.1875,
             "verified_continuation_fields": [120,127],
             "supported_by": "CoupledASDRectangleSimultaneousSpectralEvents20261230.zip/Verification.json"
+          },
+          {
+            "source": "CoupledASDProjectionRelease20261230.zip/Excel/Rectangle52ProjectionRelease20261230/NativeRun.json",
+            "report": "Coupled6DASDProjectionRelease_2026-12-30.md",
+            "status": "TimeOut",
+            "configuration": "Excel x86, пакетная сборка и проекция уравнений ASD",
+            "fields": 118,
+            "identical_reference_fields": 109,
+            "peak_factor": 18.560813792467147,
+            "last_recorded_factor": 18.43727310902963,
+            "last_compression_use": 0.38054959132363614,
+            "solver_seconds": 240.11328125
           }
         ]
       }
@@ -2859,6 +2871,18 @@
             "independent_relative_load_error": 0.004821801245003862,
             "solver_seconds": 230.14453125,
             "repeat_seconds": 238.51171875,
+            "confirmed_cold": true
+          },
+          {
+            "source": "CoupledASDProjectionRelease20261230.zip/Excel/Pointed16ProjectionRelease20261230/NativeRun.json",
+            "report": "Coupled6DASDProjectionRelease_2026-12-30.md",
+            "status": "OK",
+            "configuration": "Excel x86, пакетная сборка и проекция уравнений ASD",
+            "cold_factor": 100.03755658838041,
+            "cold_fields": 102,
+            "identical_reference_fields": 102,
+            "concrete_use": 0.9950210716006678,
+            "solver_seconds": 183.3671875,
             "confirmed_cold": true
           }
         ],

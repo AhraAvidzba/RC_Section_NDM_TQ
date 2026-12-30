@@ -14,22 +14,24 @@ $destination = if ([IO.Path]::IsPathRooted($OutputDirectory)) {
     [IO.Path]::GetFullPath((Join-Path (Get-Location).Path $OutputDirectory))
 }
 $source = Join-Path $root 'native/asd/ndm_flat_assembly.c'
+$projection = Join-Path $root 'native/asd/ndm_project_equations.c'
 $loader = Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $root 'src/Solver/CCoupledFlatAssemblyKernel.cls')
-$compilers = [ordered]@{
-    '32' = 'tcc.exe'
-    '64' = 'x86_64-win32-tcc.exe'
-}
-$packages = foreach ($architecture in $compilers.Keys) {
-    $match = [regex]::Match($loader, ('PACK_SHA256_' + $architecture + ' As String = "([0-9A-F]{64})"'))
-    if (!$match.Success) { throw "В загрузчике не задана проверенная сумма ASD $architecture." }
-    $compiler = (Resolve-Path -LiteralPath (Join-Path $compilerRoot $compilers[$architecture])).Path
-    $name = "NdmAsdAssembly$architecture.dll"
+$releases = @(
+    @{Name = 'NdmAsdKernel32.dll'; Compiler = 'tcc.exe'; HashKey = 'KERNEL_SHA256_32'; Sources = @($source, $projection)},
+    @{Name = 'NdmAsdAssembly32.dll'; Compiler = 'tcc.exe'; HashKey = 'PACK_SHA256_32'; Sources = @($source)},
+    @{Name = 'NdmAsdAssembly64.dll'; Compiler = 'x86_64-win32-tcc.exe'; HashKey = 'PACK_SHA256_64'; Sources = @($source)}
+)
+$packages = foreach ($release in $releases) {
+    $name = $release.Name
+    $match = [regex]::Match($loader, ($release.HashKey + ' As String = "([0-9A-F]{64})"'))
+    if (!$match.Success) { throw "В загрузчике не задана проверенная сумма для $name." }
+    $compiler = (Resolve-Path -LiteralPath (Join-Path $compilerRoot $release.Compiler)).Path
     $target = Join-Path $destination $name
     if (Test-Path -LiteralPath $target) {
         $hash = (Get-FileHash -LiteralPath $target).Hash
         if ($hash -cne $match.Groups[1].Value) { throw "Путь уже занят другим файлом $target." }
     }
-    [pscustomobject]@{ Compiler = $compiler; Name = $name; Target = $target; Hash = $match.Groups[1].Value }
+    [pscustomobject]@{ Compiler = $compiler; Name = $name; Target = $target; Hash = $match.Groups[1].Value; Sources = $release.Sources }
 }
 
 [void][IO.Directory]::CreateDirectory($destination)
@@ -38,7 +40,8 @@ $staging = Join-Path $destination ('.asd-build-' + [guid]::NewGuid().ToString('N
 try {
     foreach ($package in $packages) {
         $binary = Join-Path $staging $package.Name
-        & $package.Compiler -shared -o $binary $source
+        $inputs = $package.Sources
+        & $package.Compiler -shared -o $binary @inputs
         if ($LASTEXITCODE -ne 0) { throw "Не удалось собрать $($package.Name)." }
         if ((Get-FileHash -LiteralPath $binary).Hash -cne $package.Hash) {
             throw "Сумма $($package.Name) отличается от проверенного выпуска. Требуется контроль указанного компилятора."

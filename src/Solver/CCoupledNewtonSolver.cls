@@ -10481,7 +10481,8 @@ Private Function TryReducedFieldCorrection(ByVal strainStep As Double, ByVal pas
     mSection.CopyResultantResidualProjection forces
     Dim equations As New CCoupledProjectedEquations, system As CCoupledProjectedEquations
     mReducedFieldDetails = "исключение связей и реакций"
-    If Not equations.Prepare(Me, right, forces, physical, GAUGE_COUNT, forceTolerance, controlTolerance) Then GoTo RestoreContext
+    If Not equations.Prepare(Me, right, forces, physical, GAUGE_COUNT, forceTolerance, controlTolerance, _
+            mSection.FlatAssemblyKernel) Then GoTo RestoreContext
     Set system = equations
     ReDim seedCoordinates(1 To columns)
     Dim residual() As Double, matrix() As Double, norms() As Double, loadNorm As Double, value As Double, at As Long

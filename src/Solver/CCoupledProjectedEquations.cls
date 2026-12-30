@@ -24,10 +24,12 @@ Private mColumns As Long, mForceTolerance As Double, mControlTolerance As Double
 Private mReactionColumns() As Double
 Private mAcceptanceRadius As Double, mLastAccepted As Boolean, mLastReady As Boolean
 Private mLastCoordinates() As Double, mLastContext As Long, mLastRevision As Long
+Private mKernel As CCoupledFlatAssemblyKernel, mReducedProjection() As Double
 
 ' Готовит постоянные проекции по строкам связей без обновления принятой материальной истории.
 Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Double, ByRef forces() As Double, _
-        ByVal physical As Long, ByVal gauges As Long, ByVal forceTolerance As Double, ByVal controlTolerance As Double) As Boolean
+        ByVal physical As Long, ByVal gauges As Long, ByVal forceTolerance As Double, ByVal controlTolerance As Double, _
+        Optional ByVal kernel As CCoupledFlatAssemblyKernel = Nothing) As Boolean
     If owner Is Nothing Or physical <= gauges Or gauges < 1 Or forceTolerance <= 0# Or controlTolerance <= 0# Then _
         Err.Raise 5, "CCoupledProjectedEquations", "Для проекции нужны владелец, независимые координаты и положительные допуски."
     If UBound(right, 1) <> physical + gauges + 1 Or UBound(right, 2) <> physical - gauges + 1 Then _
@@ -36,6 +38,10 @@ Friend Function Prepare(ByVal owner As CCoupledNewtonSolver, ByRef right() As Do
     mPhysical = physical: mGauges = gauges: mFree = physical - gauges: mSize = UBound(right, 1)
     mColumns = UBound(right, 2): mRight = right: mForces = forces
     mForceTolerance = forceTolerance: mControlTolerance = controlTolerance
+    Set mKernel = kernel
+    If Not mKernel Is Nothing Then
+        If mKernel.ProjectionAvailable Then ReDim mReducedProjection(1 To mColumns, 1 To mSize)
+    End If
     mLastReady = False: mAcceptanceRadius = 0#
     ReDim mOrigin(1 To mSize)
     Dim raw() As Double, matrix() As Double, coupling() As Double, constraints() As Double, rhs() As Double, correction() As Double
@@ -171,7 +177,44 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As B
     Else
         If Not mSource.TryEvaluate(full, False, raw, tangent) Then Exit Function
     End If
-    rows = mPhysical + 7: ReDim residual(1 To rows)
+    rows = mPhysical + 7
+    If Not TryProjectNative(raw, tangent, withMatrix, residual, matrix) Then
+        ReDim residual(1 To rows)
+        ProjectEquations raw, tangent, withMatrix, residual, matrix, rows
+    End If
+    If cacheAcceptance And mAcceptanceRadius > 0# Then
+        Dim tolerance As Double
+        mLastAccepted = mOwner.ReadProjectedEquilibriumBounds(full, mAcceptanceRadius, tolerance)
+        If mLastAccepted Then
+            mLastAccepted = (Abs(residual(rows)) <= 1#)
+            If mLastAccepted Then mLastAccepted = ProjectedWeakWithinTolerance(residual, tolerance)
+        End If
+        mLastCoordinates = coordinates: mLastContext = mOwner.EquationContext: mLastRevision = mOwner.AcceptedRevision
+        mLastReady = True
+    End If
+    TryEvaluate = True
+End Function
+
+' Проецирует текущую пробу. Читающему запросу касательная и рабочая матрица не нужны.
+Private Function TryProjectNative(ByRef raw() As Double, ByRef tangent() As Double, ByVal withMatrix As Boolean, _
+        ByRef residual() As Double, ByRef matrix() As Double) As Boolean
+    If mKernel Is Nothing Then Exit Function
+    If Not mKernel.ProjectionAvailable Then Exit Function
+    ReDim residual(1 To mPhysical + 7)
+    Dim tangentPointer As LongPtr, matrixPointer As LongPtr, scratchPointer As LongPtr, scratchLength As Long
+    If withMatrix Then
+        ReDim matrix(1 To mColumns, 1 To mPhysical + 7)
+        tangentPointer = VarPtr(tangent(1, 1)): matrixPointer = VarPtr(matrix(1, 1))
+        scratchPointer = VarPtr(mReducedProjection(1, 1)): scratchLength = mColumns * mSize
+    End If
+    TryProjectNative = mKernel.TryProject(mPhysical, mSize, mColumns, withMatrix, mForceTolerance, mControlTolerance, _
+        VarPtr(raw(1)), tangentPointer, VarPtr(mRight(1, 1)), VarPtr(mRightFirst(1)), VarPtr(mRightLast(1)), _
+        VarPtr(mProjector(1, 1)), VarPtr(mForces(1, 1)), VarPtr(residual(1)), matrixPointer, scratchPointer, scratchLength)
+End Function
+
+' Использует исходный порядок слагаемых VBA при расчёте без машинной проекции.
+Private Sub ProjectEquations(ByRef raw() As Double, ByRef tangent() As Double, ByVal withMatrix As Boolean, _
+        ByRef residual() As Double, ByRef matrix() As Double, ByVal rows As Long)
     Dim i As Long, j As Long, row As Long, weight As Double
     For row = 1 To mPhysical
         For i = 1 To mPhysical: residual(row) = residual(row) + mProjector(row, i) * raw(i) / mForceTolerance: Next i
@@ -197,18 +240,7 @@ Friend Function TryEvaluate(ByRef coordinates() As Double, ByVal withMatrix As B
         Next row
         For j = 1 To mColumns: matrix(j, rows) = reduced(j, mSize) / mControlTolerance: Next j
     End If
-    If cacheAcceptance And mAcceptanceRadius > 0# Then
-        Dim tolerance As Double
-        mLastAccepted = mOwner.ReadProjectedEquilibriumBounds(full, mAcceptanceRadius, tolerance)
-        If mLastAccepted Then
-            mLastAccepted = (Abs(residual(rows)) <= 1#)
-            If mLastAccepted Then mLastAccepted = ProjectedWeakWithinTolerance(residual, tolerance)
-        End If
-        mLastCoordinates = coordinates: mLastContext = mOwner.EquationContext: mLastRevision = mOwner.AcceptedRevision
-        mLastReady = True
-    End If
-    TryEvaluate = True
-End Function
+End Sub
 
 ' Считает одну нужную строку правой проекции с прежним порядком слагаемых.
 Private Sub ProjectRightRow(ByRef tangent() As Double, ByVal row As Long, ByRef reduced() As Double)

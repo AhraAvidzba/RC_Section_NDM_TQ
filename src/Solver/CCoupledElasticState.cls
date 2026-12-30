@@ -1593,6 +1593,11 @@ Friend Sub UseFlatAssemblyKernel(ByVal kernel As CCoupledFlatAssemblyKernel)
     ReDim mQueuedDerivative(1 To 6, 1 To 6, 1 To mPointCount), mQueuedSlope(1 To 6, 1 To 6, 1 To mPointCount)
 End Sub
 
+' Даёт корректору уравнений тот же проверенный вычислительный модуль сечения.
+Friend Property Get FlatAssemblyKernel() As CCoupledFlatAssemblyKernel
+    Set FlatAssemblyKernel = mFlatKernel
+End Property
+
 ' Считает пакет в отдельном накопителе. При отказе повторяет те же вклады обычной сборкой VBA.
 Private Sub FlushFlatPoints()
     Dim accumulated() As Double: accumulated = mAssembly
