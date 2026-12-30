@@ -4883,6 +4883,19 @@
             "independent_extended_peak": 148.04854057568988,
             "independent_extended_fields": 133,
             "independent_extended_longitudinal_use": 0.19818719415730215
+          },
+          {
+            "source": "CoupledASDAnnulus44ResidualBand20261230.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ResidualBand_2026-12-30.md",
+            "cold_confirmed": false,
+            "replayed_cold_anchor": 126,
+            "anchor_factor": 145.78063737046762,
+            "maximum_native_width": 64,
+            "native_phase_factor": 146.818260443097,
+            "native_phase_seconds": 0.68359375,
+            "native_phase_residual_in_tolerance_units": 0.982685943014357,
+            "independent_least_squares_reaction_residual": 1.723914200180456,
+            "independent_minimax_reaction_residual": 0.9965337779999521
           }
         ],
         "46": [
