@@ -285,6 +285,20 @@
             "last_compression_use": 0.21294777597139272,
             "solver_seconds": 240.25,
             "confirmed_material_limit": false
+          },
+          {
+            "source": "CoupledASDRectangle20FirstNonlinearSubsteps20261230.zip/Verification.json",
+            "report": "Coupled6DASDRectangle20FirstNonlinearSubsteps_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "common_load_factor": 11.398765078417583,
+            "field_difference_with_two_equal_substeps_over_recorded_step": 0.1969038781588504,
+            "field_difference_with_event_substep_over_recorded_step": 0.00010055509150239102,
+            "reproduced_following_fields_with_event_substep": 86,
+            "ordinary_first_omitted_linear_fields_in_replay": 15,
+            "short_late_omitted_linear_fields_in_replay": 32,
+            "reproduced_following_fields_with_shortened_linear_prefix": [88, 87]
           }
         ],
         "32": [
