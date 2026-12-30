@@ -212,6 +212,51 @@
             "source": "CoupledStandardVectorizedPairedSteps20261218.zip/Inputs/ReboundStepLengthGuard20261218Trace/RectangleFull20/InputToResults.json",
             "status": "TimeOut",
             "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.489802. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledASDRectangle20DepartureOrder20261230.zip/Runs/Rectangle20KernelV2ColdEvidence1230.zip/Cold/NativeRun.json",
+            "report": "Coupled6DASDRectangle20DepartureOrder_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "configuration": "Excel x86, штатный холодный порядок",
+            "fields": 86,
+            "first_attempt_fields": 64,
+            "first_attempt_ended_at_zero": true,
+            "first_attempt_seconds": 85.578125,
+            "peak_factor": 18.409354255094467,
+            "last_compression_use": 0.20356413310814594,
+            "solver_seconds": 240.1484375,
+            "confirmed_material_limit": false
+          },
+          {
+            "source": "CoupledASDRectangle20DepartureOrder20261230.zip/Runs/Rectangle20OrdinaryFirstEvidence1230.zip/Cold/NativeRun.json",
+            "report": "Coupled6DASDRectangle20DepartureOrder_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "configuration": "Excel x86, обычный силовой старт первым",
+            "prototype": true,
+            "fields": 115,
+            "identical_reference_fields": 86,
+            "peak_factor": 19.35315253097513,
+            "last_recorded_factor": 19.232865433014656,
+            "last_compression_use": 0.4232627919359087,
+            "solver_seconds": 240.125,
+            "confirmed_material_limit": false
+          },
+          {
+            "source": "CoupledASDRectangle20DepartureOrder20261230.zip/Runs/Rectangle20OrdinaryTailSmall1230.zip/Verification.json",
+            "report": "Coupled6DASDRectangle20DepartureOrder_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "continued_from_field": 115,
+            "independent_followed_fields": 123,
+            "observed_peak": 19.423865907445773,
+            "last_recorded_material": {
+              "concrete": 0.42949215228218746,
+              "hoop": 0.13642383451056267,
+              "longitudinal": 0.3484340639324391
+            },
+            "confirmed_material_limit": false
           }
         ],
         "32": [
