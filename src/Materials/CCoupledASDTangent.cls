@@ -34,11 +34,13 @@ Private mTension As CCoupledConcreteBackbone, mCompression As CCoupledConcreteBa
 Private mModulus As Double, mG As Double, mLame As Double, mAlpha As Double, mGamma As Double, mRatio As Double, mBeta As Double
 Private mClosureTolerance As Double, mClosureIterations As Long, mReady As Boolean
 Private mElastic(1 To 3, 1 To 3, 1 To 6) As Double
+Private mKernel As CCoupledFlatAssemblyKernel
 
 ' Подключает те же неизменяемые ветви и численные параметры замыкания, что использует основной закон.
 Friend Sub Initialize(ByVal tension As CCoupledConcreteBackbone, ByVal compression As CCoupledConcreteBackbone, _
         ByVal modulus As Double, ByVal poisson As Double, ByVal alpha As Double, ByVal gamma As Double, _
-        ByVal strengthRatio As Double, ByVal closureTolerance As Double, ByVal closureIterations As Long)
+        ByVal strengthRatio As Double, ByVal closureTolerance As Double, ByVal closureIterations As Long, _
+        Optional ByVal kernel As CCoupledFlatAssemblyKernel = Nothing)
     If mReady Then Err.Raise 5, "CCoupledASDTangent", "Подготовленная касательная неизменяема. Создайте новый объект."
     If tension Is Nothing Or compression Is Nothing Or modulus <= 0# Or closureTolerance <= 0# Or closureIterations < 1 Then _
         Err.Raise 5, "CCoupledASDTangent", "Передайте готовые ветви, положительный модуль и параметры замыкания."
@@ -54,6 +56,9 @@ Friend Sub Initialize(ByVal tension As CCoupledConcreteBackbone, ByVal compressi
     mElastic(1, 2, 4) = mG: mElastic(2, 1, 4) = mG
     mElastic(1, 3, 5) = mG: mElastic(3, 1, 5) = mG
     mElastic(2, 3, 6) = mG: mElastic(3, 2, 6) = mG
+    If Not kernel Is Nothing Then
+        If kernel.SpectralTangentAvailable Then Set mKernel = kernel
+    End If
     mReady = True
 End Sub
 
@@ -375,6 +380,11 @@ End Sub
 ' Сохраняет порядок суммирования в каждом элементе касательной.
 Private Sub AssembleTangent(ByRef initial() As Double, ByRef nominal() As Double, ByRef jacobian() As Double, _
         ByRef projectors() As Double, ByRef tangent() As Double)
+    If Not mKernel Is Nothing Then
+        If mKernel.TryAssembleSpectral(VarPtr(mElastic(1, 1, 1)), VarPtr(initial(1)), VarPtr(nominal(1)), _
+                VarPtr(jacobian(1, 1)), VarPtr(projectors(1, 1, 1)), VarPtr(tangent(1, 1))) Then Exit Sub
+        Set mKernel = Nothing
+    End If
     Dim column As Long, a As Long, b As Long, i As Long, j As Long, first As Long, second As Long
     Dim projection(1 To 9, 1 To 3) As Double, scaledShear(1 To 9, 1 To 3) As Double
     Dim scaledLame(1 To 9, 1 To 3) As Double, scaledLongitudinal(1 To 9, 1 To 3) As Double

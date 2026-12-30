@@ -10,7 +10,7 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' ============================================================================
-' Необязательное ускорение сборки и проекции уравнений ASD
+' Необязательное ускорение спектральной касательной, сборки и проекции уравнений ASD
 ' ============================================================================
 ' Загружает только проверенную библиотеку своей разрядности из папки книги.
 ' Геометрия, тензоры и накопитель принадлежат расчётному ядру. При отсутствии
@@ -28,12 +28,13 @@ Private Declare PtrSafe Function DispCallFunc Lib "oleaut32" (ByVal instance As 
 Private Const PACK_SHA256_32 As String = "F48B2F00F46EFE64B2FCD295F50D583D75ADD7637CA84C530E05D9C1292C3884"
 Private Const PACK_SHA256_64 As String = "968AD853EF69BF2837E37CEC50534E7271B122286978EED25A0B25B5EC4D4A05"
 Private Const KERNEL_SHA256_32 As String = "B3143CFB48996E53055B437A8AA60E622252F10322920C403E785B65BAEFEA6C"
+Private Const KERNEL_V2_SHA256_32 As String = "D04ACC89FF5B9645C0B69A6292653F9927C7AB0190529E185B02588A609600F9"
 Private Const LOAD_PACK_DEPENDENCIES As Long = &H900 ' Зависимости ищутся в папке проверенного файла и System32.
 Private Const STDCALL As Long = 4
 Private Const ARGUMENT_COUNT As Long = 17
 
-Private mLibrary As LongPtr, mEntry As LongPtr, mProjectionEntry As LongPtr
-Private mBatches As Long, mProjections As Long
+Private mLibrary As LongPtr, mEntry As LongPtr, mProjectionEntry As LongPtr, mSpectralEntry As LongPtr
+Private mBatches As Long, mProjections As Long, mSpectralTangents As Long
 
 ' Проверяет файл перед загрузкой. Блокировка записи сохраняется до открытия модуля системой.
 Friend Sub TryLoad(ByVal folder As String)
@@ -43,6 +44,13 @@ Friend Sub TryLoad(ByVal folder As String)
     #If Win64 Then
         LoadVerified folder & "\NdmAsdAssembly64.dll", "NdmAssemblePointsV1", PACK_SHA256_64, 8704
     #Else
+        LoadVerified folder & "\NdmAsdKernel32V2.dll", "_NdmAssemblePointsV1@68", KERNEL_V2_SHA256_32, 12800
+        If mLibrary <> 0 Then
+            mProjectionEntry = GetProcAddress(mLibrary, "_NdmProjectEquationsV1@76")
+            mSpectralEntry = GetProcAddress(mLibrary, "_NdmSpectralTangentV1@24")
+            If mProjectionEntry <> 0 And mSpectralEntry <> 0 Then Exit Sub
+            ReleaseLibrary
+        End If
         LoadVerified folder & "\NdmAsdKernel32.dll", "_NdmAssemblePointsV1@68", KERNEL_SHA256_32, 9216
         If mLibrary <> 0 Then
             mProjectionEntry = GetProcAddress(mLibrary, "_NdmProjectEquationsV1@76")
@@ -111,6 +119,31 @@ Friend Property Get Projections() As Long
     Projections = mProjections
 End Property
 
+' Сообщает о наличии спектральной операции в проверенном пакете.
+Friend Property Get SpectralTangentAvailable() As Boolean
+    SpectralTangentAvailable = (mSpectralEntry <> 0)
+End Property
+
+' Считает матрицы алгоритмической касательной, собранные библиотекой.
+Friend Property Get SpectralTangents() As Long
+    SpectralTangents = mSpectralTangents
+End Property
+
+' Собирает матрицу из готовых спектральных величин. Напряжения и история материала остаются в VBA.
+Friend Function TryAssembleSpectral(ByVal elastic As LongPtr, ByVal initial As LongPtr, ByVal nominal As LongPtr, _
+        ByVal jacobian As LongPtr, ByVal projectors As LongPtr, ByVal tangent As LongPtr) As Boolean
+    If mSpectralEntry = 0 Then Exit Function
+    Dim arguments(0 To 5) As Variant
+    arguments(0) = elastic: arguments(1) = initial: arguments(2) = nominal
+    arguments(3) = jacobian: arguments(4) = projectors: arguments(5) = tangent
+    TryAssembleSpectral = TryInvoke(mSpectralEntry, arguments)
+    If TryAssembleSpectral Then
+        mSpectralTangents = mSpectralTangents + 1
+    Else
+        mSpectralEntry = 0
+    End If
+End Function
+
 ' Передаёт адреса непрерывных чисел Windows ABI. Пакетный вызов не меняет входы.
 Friend Function TryAssemble(ByVal count As Long, ByVal pointCount As Long, ByVal stride As Long, ByVal gradientBase As Long, _
         ByVal points As LongPtr, ByVal activity As LongPtr, ByVal localDegrees As LongPtr, ByVal globalDegrees As LongPtr, _
@@ -153,11 +186,12 @@ End Function
 ' Вызывает функцию Windows с проверенной сигнатурой и целочисленным признаком результата.
 Private Function TryInvoke(ByVal entry As LongPtr, ByRef arguments() As Variant) As Boolean
     Dim kinds(0 To ARGUMENT_COUNT - 1) As Integer, pointers(0 To ARGUMENT_COUNT - 1) As LongPtr, result As Variant, i As Long
-    For i = 0 To ARGUMENT_COUNT - 1
+    Dim lastArgument As Long: lastArgument = UBound(arguments)
+    For i = 0 To lastArgument
         kinds(i) = VarType(arguments(i)): pointers(i) = VarPtr(arguments(i))
     Next i
     On Error GoTo FailedDispatch
-    If DispCallFunc(0, entry, STDCALL, vbLong, ARGUMENT_COUNT, kinds(0), pointers(0), result) = 0 Then
+    If DispCallFunc(0, entry, STDCALL, vbLong, lastArgument + 1, kinds(0), pointers(0), result) = 0 Then
         If VarType(result) = vbLong Then TryInvoke = (result = 1)
     End If
     Exit Function
@@ -167,7 +201,7 @@ End Function
 
 ' Освобождает системный модуль после завершения расчёта или при отказе вызова.
 Private Sub ReleaseLibrary()
-    mEntry = 0: mProjectionEntry = 0
+    mEntry = 0: mProjectionEntry = 0: mSpectralEntry = 0
     If mLibrary <> 0 Then FreeLibrary mLibrary
     mLibrary = 0
 End Sub

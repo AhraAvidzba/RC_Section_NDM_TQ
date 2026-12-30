@@ -30,7 +30,8 @@ Private mNativeSingleUpdate As Boolean ' Однократное обновлен
 
 ' Подключает две подготовленные ветви и согласованные упругие параметры один раз.
 Friend Sub Initialize(ByVal tension As CCoupledConcreteBackbone, ByVal compression As CCoupledConcreteBackbone, _
-        ByVal modulus As Double, ByVal poisson As Double, Optional ByVal nativeSingleUpdate As Boolean = False)
+        ByVal modulus As Double, ByVal poisson As Double, Optional ByVal nativeSingleUpdate As Boolean = False, _
+        Optional ByVal kernel As CCoupledFlatAssemblyKernel = Nothing)
     If mReady Then Err.Raise 5, "CCoupledASDFlow", "Подготовленный спектральный закон неизменяем. Создайте новый материал."
     If tension Is Nothing Or compression Is Nothing Then Err.Raise 5, "CCoupledASDFlow", "Подготовьте обе ветви спектрального бетона."
     If Not tension.IsReady Or Not compression.IsReady Or Not (modulus > 0#) Or poisson <= -1# Or poisson >= 0.5 Then _
@@ -43,7 +44,8 @@ Friend Sub Initialize(ByVal tension As CCoupledConcreteBackbone, ByVal compressi
     mStrengthRatio = GeomMax(5#, compression.PeakStress / tension.PeakStress)
     mBeta = (1# - alpha) * mStrengthRatio - (1# + alpha)
     Set mTangent = New CCoupledASDTangent
-    mTangent.Initialize tension, compression, modulus, poisson, alpha, gamma, mStrengthRatio, CLOSURE_TOLERANCE, CLOSURE_ITERATIONS
+    mTangent.Initialize tension, compression, modulus, poisson, alpha, gamma, mStrengthRatio, _
+        CLOSURE_TOLERANCE, CLOSURE_ITERATIONS, kernel
     mReady = True
 End Sub
 

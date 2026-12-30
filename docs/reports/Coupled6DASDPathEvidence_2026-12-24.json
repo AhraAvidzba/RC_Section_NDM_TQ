@@ -2376,7 +2376,7 @@
   "PointedSection": {
     "full": {
       "confirmed": {
-        "16": "CoupledASDPointed16PackagedAssembly20261230.zip/Verification.json",
+        "16": "CoupledASDKernelV2Release20261230.zip/Excel/P16KV2Release1230/NativeRun.json",
         "8": "CoupledASDPointed08DepartureAndTightTerminal20261227.zip/Summary.json",
         "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
@@ -3804,7 +3804,7 @@
         "57": "CoupledASDRemainingFastSections20261222.zip/Cold/RemainingFastWindowOrdinary121_20261222/pointed57/NativeRun.json",
         "45": "CoupledStandardAffineLoadFollowup20261218.zip/Excel/PointedPeak45/InputToResults.json",
         "55": "CoupledStandardBandCorrection20261218.zip/ASDBandSource20261218/Cases/peak-55-1/InputToResults.json",
-        "63": "CoupledStandardBandCorrection20261218.zip/PointedFastTransfer20261218/peak-63-1/InputToResults.json",
+        "63": "CoupledASDKernelV2Release20261230.zip/Excel/P63KV2Retry1230/NativeRun.json",
         "59": "CoupledStandardCircleCorePort20261219.zip/PointedPeakRepeat/peak-59-1/InputToResults.json"
       },
       "open": {}

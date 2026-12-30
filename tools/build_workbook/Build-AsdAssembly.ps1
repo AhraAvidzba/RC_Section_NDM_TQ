@@ -15,8 +15,10 @@ $destination = if ([IO.Path]::IsPathRooted($OutputDirectory)) {
 }
 $source = Join-Path $root 'native/asd/ndm_flat_assembly.c'
 $projection = Join-Path $root 'native/asd/ndm_project_equations.c'
+$spectral = Join-Path $root 'native/asd/ndm_spectral_tangent.c'
 $loader = Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $root 'src/Solver/CCoupledFlatAssemblyKernel.cls')
 $releases = @(
+    @{Name = 'NdmAsdKernel32V2.dll'; Compiler = 'tcc.exe'; HashKey = 'KERNEL_V2_SHA256_32'; Sources = @($source, $projection, $spectral)},
     @{Name = 'NdmAsdKernel32.dll'; Compiler = 'tcc.exe'; HashKey = 'KERNEL_SHA256_32'; Sources = @($source, $projection)},
     @{Name = 'NdmAsdAssembly32.dll'; Compiler = 'tcc.exe'; HashKey = 'PACK_SHA256_32'; Sources = @($source)},
     @{Name = 'NdmAsdAssembly64.dll'; Compiler = 'x86_64-win32-tcc.exe'; HashKey = 'PACK_SHA256_64'; Sources = @($source)}

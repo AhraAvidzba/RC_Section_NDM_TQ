@@ -1321,7 +1321,7 @@ Private Sub PrepareCalibratedASD(ByVal spec As CMaterialModelSpec, ByVal fc As D
     Else
         Dim calibration As New CCoupledConcreteCalibration
         calibration.Initialize mProvider.ConcreteElasticModulusFromSpec(spec), mYieldRatio * fc, fc, ft, mPeakStrain, mGt, mGc, mLength
-        Set mASDFlow = calibration.CreateASDFlow(mPoisson, True)
+        Set mASDFlow = calibration.CreateASDFlow(mPoisson, True, mFlatAssemblyKernel)
         mASDFlowCache.Add key, mASDFlow
     End If
 End Sub
@@ -1493,6 +1493,11 @@ End Property
 ' Считает проектирование уравнений, выполненное проверенным модулем.
 Friend Property Get NativeProjectionCalls() As Long
     If Not mFlatAssemblyKernel Is Nothing Then NativeProjectionCalls = mFlatAssemblyKernel.Projections
+End Property
+
+' Возвращает число спектральных касательных, собранных проверенной библиотекой.
+Friend Property Get NativeSpectralTangentCalls() As Long
+    If Not mFlatAssemblyKernel Is Nothing Then NativeSpectralTangentCalls = mFlatAssemblyKernel.SpectralTangents
 End Property
 
 ' Запоминает место задания класса для сообщения при отсутствии его модели.

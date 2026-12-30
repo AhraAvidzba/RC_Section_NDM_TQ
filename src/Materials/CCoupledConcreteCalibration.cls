@@ -49,11 +49,12 @@ End Property
 
 ' Создаёт закон ASD по тем же огибающим; однократное обновление соответствует ASDConcrete3D без IMPL-EX.
 ' Замкнутая интеграция доступна отдельным явным аргументом и имеет собственный LawIdentifier.
-Friend Function CreateASDFlow(ByVal poisson As Double, Optional ByVal nativeSingleUpdate As Boolean = True) As CCoupledASDFlow
+Friend Function CreateASDFlow(ByVal poisson As Double, Optional ByVal nativeSingleUpdate As Boolean = True, _
+        Optional ByVal kernel As CCoupledFlatAssemblyKernel = Nothing) As CCoupledASDFlow
     If Not mReady Then Err.Raise 5, "CCoupledConcreteCalibration", "Сначала подготовьте параметры бетона."
     Dim tension As CCoupledConcreteBackbone, compression As CCoupledConcreteBackbone
     Set tension = mTension.PrepareASDBackbone(mModulus): Set compression = mCompression.PrepareASDBackbone(mModulus)
     Dim flow As New CCoupledASDFlow
-    flow.Initialize tension, compression, mModulus, poisson, nativeSingleUpdate
+    flow.Initialize tension, compression, mModulus, poisson, nativeSingleUpdate, kernel
     Set CreateASDFlow = flow
 End Function
