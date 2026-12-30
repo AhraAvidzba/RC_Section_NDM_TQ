@@ -299,6 +299,32 @@
             "ordinary_first_omitted_linear_fields_in_replay": 15,
             "short_late_omitted_linear_fields_in_replay": 32,
             "reproduced_following_fields_with_shortened_linear_prefix": [88, 87]
+          },
+          {
+            "source": "CoupledASDRectangle20CheckedElasticAdvance20261230.zip/Runs/R20CheckedElasticCold.zip/Cold/NativeRun.json",
+            "report": "Coupled6DASDRectangle20CheckedElasticAdvance_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "configuration": "Excel x86, обычный старт, проверенные шаги до λ = 7",
+            "prototype": true,
+            "fields": 116,
+            "peak_factor": 19.323152074979316,
+            "last_compression_use": 0.38154312393562334,
+            "solver_seconds": 240.1484375,
+            "confirmed_material_limit": false
+          },
+          {
+            "source": "CoupledASDRectangle20CheckedElasticAdvance20261230.zip/Runs/R20CheckedElasticCold9.zip/Cold/NativeRun.json",
+            "report": "Coupled6DASDRectangle20CheckedElasticAdvance_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "configuration": "Excel x86, обычный старт, проверенные шаги до λ = 9,324219",
+            "prototype": true,
+            "fields": 114,
+            "peak_factor": 17.259734101363332,
+            "last_compression_use": 0.16819685886658942,
+            "solver_seconds": 240.1328125,
+            "confirmed_material_limit": false
           }
         ],
         "32": [
