@@ -720,6 +720,33 @@
             "first_branch_control_seconds": 203.15234375,
             "solver_seconds": 240.15625,
             "reduced_warm_histories": [231, 222]
+          },
+          {
+            "source": "CoupledASDRectangle48RecoveryOrder20261230.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48RecoveryOrder_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "cold_confirmed": false,
+            "peak_factor": 56.259370833975744,
+            "stock": {
+              "first_branch_fields": 90,
+              "last_compression_use": 0.9157092138777979,
+              "first_branch_seconds": 184.18359375,
+              "retry_fields": 48,
+              "solver_seconds": 240.12109375
+            },
+            "retained_branch_experiment": {
+              "identical_reference_fields": 90,
+              "additional_verified_fields": 13,
+              "last_compression_use": 0.9233870689780652,
+              "solver_seconds": 240.0546875
+            },
+            "joint_arc_experiment": {
+              "additional_verified_fields": 0,
+              "replay_seconds": 1.24609375,
+              "total_seconds": 60.01171875,
+              "first_correction_seconds": 16.24609375
+            }
           }
         ],
         "52": [
