@@ -964,6 +964,20 @@
             "experimental_phase_radius_conversion": 0.001,
             "corrected_local_seconds": 7.6015625,
             "corrected_new_fields": 0
+          },
+          {
+            "source": "CoupledASDRectangle48StressSignMatrix20261231.zip/Independent/SequentialEarly.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48StressSignMatrix_2026-12-31.md",
+            "status": "IndependentDiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_cold_field": 90,
+            "sequentially_verified_fields": 92,
+            "accepted_field_factor": 48.20540292847058,
+            "accepted_field_compression_use": 0.936000182536982,
+            "accepted_field_equilibrium_ratio": 0.9968081781216056,
+            "near_repeated_principal_stress_gap_ratios": [0.000006710487287354765, 0.0000094761247549917],
+            "vba_nonlinear_trials_reached": true
           }
         ],
         "52": [
