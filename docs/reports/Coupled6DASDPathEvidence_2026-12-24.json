@@ -4836,6 +4836,24 @@
               "cosine_with_incoming_step": 0.33261689431413044,
               "principal_sign_changes_at_force_points": 2
             }
+          },
+          {
+            "source": "CoupledASDAnnulus44PrincipalBoundaryTurn20261230.zip/IntermediateVerification.json",
+            "report": "Coupled6DASDAnnulus44PrincipalBoundaryTurn_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "cold_confirmed": false,
+            "branch_fields": [144],
+            "peak_factor": 142.54008170854513,
+            "common_prefix_with_quadratic_window": 69,
+            "accepted_intermediate_steps": 23,
+            "warm_test": {
+              "from_field": 93,
+              "to_field": 101,
+              "peak_factor": 145.20246179501905,
+              "continuation_seconds": 2.75
+            },
+            "independent_extended_peak": 145.7222175386295
           }
         ],
         "46": [
