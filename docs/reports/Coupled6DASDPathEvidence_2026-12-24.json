@@ -4818,6 +4818,24 @@
               "peak_factor": 145.3055447219294,
               "maximum_residual_in_tolerance_units": 0.9994660089849832
             }
+          },
+          {
+            "source": "CoupledASDAnnulus44TangentProbeScale20261230.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TangentProbeScale_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "cold_confirmed": false,
+            "branch_fields": [103],
+            "peak_factor": 144.86998358842143,
+            "common_prefix_with_quadratic_window": 43,
+            "maximum_residual_in_tolerance_units": 0.9989149533185733,
+            "minimum_cosine_between_cold_predictions": 0.999991346934629,
+            "independent_late_bridge": {
+              "from_field": 93,
+              "to_field": 102,
+              "cosine_with_incoming_step": 0.33261689431413044,
+              "principal_sign_changes_at_force_points": 2
+            }
           }
         ],
         "46": [
