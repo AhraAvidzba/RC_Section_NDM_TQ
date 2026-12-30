@@ -933,6 +933,20 @@
             "from_late_field": 241,
             "verified_fields_from_late": 242,
             "compression_use_from_late": 0.9783209435904181
+          },
+          {
+            "source": "CoupledASDRectangle48StressSignVBA20261230.zip/Excel/Balanced.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48StressSignVBA_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "solver_revision": "4447975",
+            "from_cold_field": 90,
+            "verified_fields_from_cold": 90,
+            "material_targets": [0.9235, 0.93],
+            "direct_accepted_fields": 0,
+            "balanced_accepted_fields": 0,
+            "compression_use_from_cold": 0.915709213877829
           }
         ],
         "52": [
