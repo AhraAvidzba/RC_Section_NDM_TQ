@@ -325,6 +325,17 @@
             "last_compression_use": 0.16819685886658942,
             "solver_seconds": 240.1328125,
             "confirmed_material_limit": false
+          },
+          {
+            "source": "CoupledASDRectangle20PostCommitPhase20261230.zip/SequentialContinuation.zip/Verification.json",
+            "report": "Coupled6DASDRectangle20PostCommitPhase_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "continued_from_field": 115,
+            "independent_followed_fields": 118,
+            "last_recorded_factor": 19.225061118429224,
+            "last_compression_use": 0.4279595067779849
           }
         ],
         "32": [
