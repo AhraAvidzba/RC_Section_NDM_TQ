@@ -4642,6 +4642,27 @@
               "maximum_longitudinal_use": 0.18864577176625907,
               "common_prefix_with_material_branch": 12
             }
+          },
+          {
+            "source": "CoupledASDAnnulus44RefinedEntry20261230.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44RefinedEntry_2026-12-30.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "prototype": true,
+            "solver_revision": "bd99841",
+            "fields": 112,
+            "peak_factor": 147.82528819504148,
+            "maximum_concrete_use": 0.22460704190201994,
+            "maximum_longitudinal_use": 0.20697005035755894,
+            "common_prefix_with_material_branch": 52,
+            "tight_entry_trial": {
+              "status": "TimeOut",
+              "fields": 118,
+              "peak_factor": 144.87664167755986,
+              "maximum_concrete_use": 0.2108530491472785,
+              "maximum_longitudinal_use": 0.18346004306861763,
+              "common_prefix_with_material_branch": 37
+            }
           }
         ],
         "46": [
