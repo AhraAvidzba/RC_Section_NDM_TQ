@@ -918,6 +918,21 @@
             "verified_fields_with_forecast_acceptance": 102,
             "compression_use_with_forecast_acceptance": 0.9194468371593062,
             "maximum_new_equilibrium_use_with_forecast_acceptance": 0.966292552592336
+          },
+          {
+            "source": "CoupledASDRectangle48StressSignConstraints20261230.zip/LinearCutSolver.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48StressSignConstraints_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_cold_field": 90,
+            "verified_fields_from_cold": 91,
+            "last_recorded_factor": 48.60200190298329,
+            "last_compression_use": 0.9300041133125289,
+            "equilibrium_ratio": 0.9951052739299745,
+            "from_late_field": 241,
+            "verified_fields_from_late": 242,
+            "compression_use_from_late": 0.9783209435904181
           }
         ],
         "52": [
