@@ -947,6 +947,23 @@
             "direct_accepted_fields": 0,
             "balanced_accepted_fields": 0,
             "compression_use_from_cold": 0.915709213877829
+          },
+          {
+            "source": "CoupledASDRectangle48StressSignBandVBA20261230.zip/Excel/RelativeStrain.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48StressSignBandVBA_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "solver_revision": "4447975",
+            "from_cold_field": 90,
+            "verified_fields_from_cold": 90,
+            "accepted_control_field": 91,
+            "control_field_factor": 48.6020019029833,
+            "control_field_compression_use": 0.930004113312524,
+            "control_field_equilibrium_ratio": 0.995105184641791,
+            "experimental_phase_radius_conversion": 0.001,
+            "corrected_local_seconds": 7.6015625,
+            "corrected_new_fields": 0
           }
         ],
         "52": [
