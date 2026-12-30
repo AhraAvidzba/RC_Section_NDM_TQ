@@ -1008,6 +1008,22 @@
             "vba_field_equilibrium_ratio": 0.999905598442219,
             "linear_infeasibility_force_band_excess": 0.20081033666743758,
             "outer_direct_status": "TimeOut"
+          },
+          {
+            "source": "CoupledASDRectangle48MetricContinuation20261231.zip/Excel/Continuation.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48MetricContinuation_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 95,
+            "vba_sequentially_verified_fields": 97,
+            "vba_field_factor": 48.37264981395194,
+            "vba_field_compression_use": 0.9354657811929951,
+            "vba_field_equilibrium_ratio": 0.997941845222145,
+            "independent_field_factor": 48.347580200368846,
+            "independent_field_compression_use": 0.9360198463190423,
+            "independent_field_equilibrium_ratio": 0.9994756861271856,
+            "verified_late_anchor_compression_use": 0.9783209435904181
           }
         ],
         "52": [
