@@ -47,6 +47,12 @@ Private Const DISTRIBUTED_PHASE_SECONDS As Double = 30#
 Private Const DISTRIBUTED_TRIAL_SECONDS As Double = 12.5
 Private Const DISTRIBUTED_PHASE_MATERIAL_BAND As Double = 0.8 ' При развитом сжатии первой пробуется секущая.
 Private Const COMPRESSION_ENDPOINT_SECONDS As Double = 10#
+Private Const RISING_COMPRESSION_PROBE_SECONDS As Double = 6#
+Private Const RISING_COMPRESSION_PROBE_LIMIT As Long = 3
+Private Const RISING_COMPRESSION_REARM_FIELDS As Long = 3
+Private Const RISING_COMPRESSION_START As Double = 0.75
+Private Const RISING_COMPRESSION_END As Double = 0.95 ' Ближе к пределу уже действует штатная материальная фаза.
+Private Const RISING_COMPRESSION_PLATEAU_SHARE As Double = 0.005 ' Доля оставшегося резерва выбранной меры.
 
 Private Enum EWindowCorrection
     wcOrdinary = 1
@@ -81,6 +87,7 @@ Private mPeak As Double, mPeakIndex As Long, mDesignIndex As Long, mRejected As 
 Private mCompressionAdvanceActive As Boolean, mCompressionSignPlanes As Boolean
 Private mPhaseAfterCompression As Boolean, mPostTurnPhaseWidth As Double
 Private mCompressionAdvances As Long
+Private mRisingCompressionRearm As Long, mRisingCompressionProbes As Long, mRisingCompressionAccepted As Long
 Private mVariableStart As Long
 Private mMaterialEnd As Boolean, mEndKind As ECoupledPhysicalLimitKind, mEndPoint As Long, mEndSide As Long
 Private mUseSignedSteelTerminal As Boolean
@@ -177,6 +184,7 @@ Friend Sub Initialize(ByVal solver As CCoupledNewtonSolver, ByVal path As CLoadP
     mPreviousPhaseWidth = 0#: mPhaseStepOnBranch = False
     mRecentPhaseRejectionSteps = 0
     mCompressionAdvanceActive = False: mCompressionSignPlanes = False: mCompressionAdvances = 0
+    mRisingCompressionRearm = 0: mRisingCompressionProbes = 0: mRisingCompressionAccepted = 0
     mPostTurnPhaseWidth = 0#
     mRectangularAttempts = 0: mRectangularAccepted = 0
     Set mMeta = New CResultMeta: Set mFields = New Collection: Set mTrace = New CCoupledLoadTrace
@@ -305,6 +313,7 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
     If TryAdvanceWidenedPhase(factor) Then AdvanceContinuation = True: Exit Function
     If TryAdvanceDistributedPhase(factor) Then AdvanceContinuation = True: Exit Function
     If TryAdvanceNearLoadTurn(factor) Then AdvanceContinuation = True: Exit Function
+    If TryAdvanceAtRisingCompressionPlateau(factor) Then AdvanceContinuation = True: Exit Function
     If TryAdvanceAfterBoundedForecast(factor) Then AdvanceContinuation = True: Exit Function
     If mBudget.IsExpired Then Exit Function
     If mUsePhaseWindow And mDesignBranch Is Nothing Then
@@ -337,6 +346,63 @@ Private Function AdvanceContinuation(ByRef factor As Double) As Boolean
         End If
     End If
     AdvanceContinuation = AdvanceField(factor)
+End Function
+
+' Однократно пробует управление сжатием при росте нагрузки и резком ослаблении роста той же деформации.
+' После подтверждённого шага возвращает обычную политику продолжения. Допуски приёмки общие для всех путей.
+Private Function TryAdvanceAtRisingCompressionPlateau(ByRef factor As Double) As Boolean
+    Dim index As Long: index = mFields.Count
+    If mDesignIndex = 0 Or index < mDesignIndex + 3 Then Exit Function
+    If factor <> mPeak Or index < mRisingCompressionRearm Or mRisingCompressionProbes >= RISING_COMPRESSION_PROBE_LIMIT Then Exit Function
+    If mBudget.IsExpired Then Exit Function
+    Dim fraction As Double, priorLoad As Double, use As Double, point As Long, station As Long
+    Dim kind As ECoupledPhysicalLimitKind
+    mTrace.ReadPoint index - 1, fraction, priorLoad
+    If fraction <> 1# Or factor <= priorLoad Then Exit Function
+    use = mSolver.GoverningMaterialUse(True, point, kind, criticalStation:=station)
+    If kind <> cplConcreteCompression Or use < RISING_COMPRESSION_START Or use >= RISING_COMPRESSION_END Then Exit Function
+    Dim anchor() As Double, previous() As Double, older() As Double
+    Dim value As Double, past As Double, earlier As Double, limit As Double
+    Dim material As CCoupledFieldMaterialControl
+    Set material = mSolver.CreateFieldMaterialControl(point, station, kind)
+    If material Is Nothing Then Exit Function
+    limit = material.LimitValue
+    anchor = mFields(index): previous = mFields(index - 1): older = mFields(index - 2)
+    If Not mSolver.TryReadFieldCompression(point, station, anchor, value) Then Exit Function
+    If Not mSolver.TryReadFieldCompression(point, station, previous, past) Then Exit Function
+    If Not mSolver.TryReadFieldCompression(point, station, older, earlier) Then Exit Function
+    Dim threshold As Double: threshold = RISING_COMPRESSION_PLATEAU_SHARE * (limit - value)
+    If Abs(value - past) > threshold Or past - earlier <= threshold Then Exit Function
+
+    Dim outer As CCoupledWallBudget, child As New CCoupledWallBudget, revision As Long
+    Dim admitted As Boolean, priorActive As Boolean, priorSigns As Boolean
+    Set outer = mBudget: child.Initialize RISING_COMPRESSION_PROBE_SECONDS, outer
+    revision = mSolver.AcceptedRevision
+    priorActive = mCompressionAdvanceActive: priorSigns = mCompressionSignPlanes
+    mRisingCompressionRearm = index + RISING_COMPRESSION_REARM_FIELDS
+    mRisingCompressionProbes = mRisingCompressionProbes + 1
+    On Error GoTo Failed
+    Set mBudget = child: mSolver.SetWallBudget child
+    mCompressionAdvanceActive = True ' Первая проба сохраняет ширину последнего принятого шага.
+    admitted = TryAdvanceCompression(factor)
+Finished:
+    Set mBudget = outer: mSolver.SetWallBudget outer
+    mCompressionAdvanceActive = priorActive: mCompressionSignPlanes = priorSigns
+    If admitted Then
+        mRisingCompressionAccepted = mRisingCompressionAccepted + 1
+    Else
+        If mSolver.AcceptedRevision <> revision Then InvalidInput "Неудачная проба сжатия изменила историю."
+        mSolver.DiscardStep
+    End If
+    TryAdvanceAtRisingCompressionPlateau = admitted
+    Exit Function
+Failed:
+    Dim number As Long, source As String, description As String
+    number = Err.Number: source = Err.Source: description = Err.Description
+    If number = vbObjectError + 1874 And child.IsExpired Then Resume Finished
+    Set mBudget = outer: mSolver.SetWallBudget outer
+    mCompressionAdvanceActive = priorActive: mCompressionSignPlanes = priorSigns
+    Err.Raise number, source, description
 End Function
 
 ' Проверяет расширение фазы, если поле стало двигаться медленнее при сохранении наклона нагрузки.
@@ -2433,6 +2499,8 @@ Friend Function Diagnostics() As String
     If mWindowResultantRejections > 0 Then Diagnostics = Diagnostics & _
         " Отклонено по шести усилиям без повторной сборки " & CStr(mWindowResultantRejections) & "."
     If mCompressionAdvances > 0 Then Diagnostics = Diagnostics & " Шагов с контролем роста сжатия: " & CStr(mCompressionAdvances) & "."
+    If mRisingCompressionProbes > 0 Then Diagnostics = Diagnostics & " Одиночные пробы при замедлении сжатия: принято " & _
+        CStr(mRisingCompressionAccepted) & " из " & CStr(mRisingCompressionProbes) & "."
     If mTurnChecks > 0 Then Diagnostics = Diagnostics & " Обратимая разгрузка. Продолжено по секущей " & CStr(mTurnSolved) & " из " & CStr(mTurnChecks) & "."
     If mBoundedForecastAttempts > 0 Then Diagnostics = Diagnostics & " Поправки прогноза у максимума: " & _
         CStr(CLng(mBoundedForecastStage)) & " из " & CStr(mBoundedForecastAttempts) & "."

@@ -9,6 +9,11 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Option Explicit
 Private mAssembly() As Double
+Private mFlatKernel As CCoupledFlatAssemblyKernel
+Private mNativeBatchEnabled As Boolean, mQueuedPointCount As Long
+Private mQueuedPoints() As Long, mQueuedCenter() As Double, mQueuedDerivative() As Double, mQueuedSlope() As Double
+Private Declare PtrSafe Sub CopyTangentBytes Lib "kernel32" Alias "RtlMoveMemory" (ByVal destination As LongPtr, _
+        ByVal source As LongPtr, ByVal size As LongPtr)
 
 ' ==========================================================================
 ' Упругое состояние сечения при шести усилиях
@@ -24,6 +29,7 @@ Private Const SHAPE_COUNT As Long = 16
 Private Const GAUGES As Long = 4
 Private Const WARP_GAUGE_OFFSET As Long = 3
 Private Const LOCAL_DOF As Long = PLANE_DOF + 3 * SHAPE_COUNT
+Private Const TANGENT_BYTES As Long = STRESS_COMPONENTS * STRESS_COMPONENTS * 8
 
 Private Type TOutputKinematicPoint
     x As Double
@@ -334,6 +340,8 @@ End Sub
 ' Раскрывает подготовленное отображение опор в локальные операторы без изменения базиса и площади нормирования.
 Private Sub BuildPointOperators(ByRef indices() As Long, ByRef dx() As Double, ByRef dy() As Double)
     Dim i As Long, k As Long, globalIndex As Long
+    Set mFlatKernel = Nothing: mNativeBatchEnabled = False: mQueuedPointCount = 0
+    Erase mQueuedPoints: Erase mQueuedCenter: Erase mQueuedDerivative: Erase mQueuedSlope
     Erase mSteelMatrices
     If mPointCount > mConcreteCount Then ReDim mSteelMatrices(mConcreteCount + 1 To mPointCount)
     ReDim mActiveCount(1 To mPointCount)
@@ -865,7 +873,15 @@ Friend Sub AddSpatialPointEquilibrium(ByVal point As Long, ByRef stress() As Dou
         If AddUniformSteelMatrix(point, centerTangent, strainTangent, slopeTangent, linearized, mSteelMatrices(point), flatAssembly) Then Exit Sub
     End If
     If flatAssembly Then
-        AddSpatialFlatTangent point, centerTangent, strainTangent, slopeTangent
+        If mNativeBatchEnabled Then
+            mQueuedPointCount = mQueuedPointCount + 1
+            mQueuedPoints(mQueuedPointCount) = point
+            CopyTangentBytes VarPtr(mQueuedCenter(1, 1, mQueuedPointCount)), VarPtr(centerTangent(1, 1)), TANGENT_BYTES
+            CopyTangentBytes VarPtr(mQueuedDerivative(1, 1, mQueuedPointCount)), VarPtr(strainTangent(1, 1)), TANGENT_BYTES
+            CopyTangentBytes VarPtr(mQueuedSlope(1, 1, mQueuedPointCount)), VarPtr(slopeTangent(1, 1)), TANGENT_BYTES
+        Else
+            AddSpatialFlatTangent point, centerTangent, strainTangent, slopeTangent
+        End If
     Else
         AddSpatialCenterGradientTangent point, centerTangent, strainTangent, slopeTangent, linearized
     End If
@@ -1401,6 +1417,7 @@ Private Function AddUniformSteelMatrix(ByVal point As Long, ByRef center() As Do
     If Not matches Then BuildUniformSteelMatrix point, center, cache
     Dim row As Long, col As Long, index As Long
     If flatAssembly Then
+        If mQueuedPointCount > 0 Then FlushFlatPoints ' Стержень из кэша прибавляется после всех предыдущих точек.
         For i = 1 To cache.entryCount
             index = (cache.rows(i) - 1) * mGaugeBase + cache.columns(i)
             mAssembly(index) = mAssembly(index) + cache.increments(i)
@@ -1550,9 +1567,13 @@ End Function
 ' Накопление только материального блока, геометрические связи остаются в штатной матрице.
 Friend Sub BeginSpatialFlatAssembly()
     ReDim mAssembly(1 To mGaugeBase * mGaugeBase)
+    mQueuedPointCount = 0: mNativeBatchEnabled = False
+    If Not mFlatKernel Is Nothing Then mNativeBatchEnabled = mFlatKernel.Available
 End Sub
 
+' Заканчивает последний пакет перед выгрузкой материального блока.
 Friend Sub FinishSpatialFlatAssembly(ByRef linearized() As Double)
+    If mQueuedPointCount > 0 Then FlushFlatPoints
     Dim col As Long, row As Long, index As Long
     For row = 1 To mGaugeBase
         For col = 1 To mGaugeBase
@@ -1560,6 +1581,38 @@ Friend Sub FinishSpatialFlatAssembly(ByRef linearized() As Double)
             linearized(col, row) = mAssembly(index)
         Next col
     Next row
+End Sub
+
+' Подготавливает переиспользуемый буфер для всех точек с ненулевым силовым весом.
+Friend Sub UseFlatAssemblyKernel(ByVal kernel As CCoupledFlatAssemblyKernel)
+    If kernel Is Nothing Or mPointCount < 1 Then Exit Sub
+    If Not kernel.Available Then Exit Sub
+    Set mFlatKernel = kernel
+    ReDim mQueuedPoints(1 To mPointCount)
+    ReDim mQueuedCenter(1 To 6, 1 To 6, 1 To mPointCount)
+    ReDim mQueuedDerivative(1 To 6, 1 To 6, 1 To mPointCount), mQueuedSlope(1 To 6, 1 To 6, 1 To mPointCount)
+End Sub
+
+' Считает пакет в отдельном накопителе. При отказе повторяет те же вклады обычной сборкой VBA.
+Private Sub FlushFlatPoints()
+    Dim accumulated() As Double: accumulated = mAssembly
+    If mFlatKernel.TryAssemble(mQueuedPointCount, mPointCount, mGaugeBase, mGradientBase, _
+            VarPtr(mQueuedPoints(1)), VarPtr(mActiveCount(1)), VarPtr(mActiveLocal(1, 1)), VarPtr(mActiveGlobal(1, 1)), _
+            VarPtr(mFirstComponent(1)), VarPtr(mSecondComponent(1)), VarPtr(mWeight(1)), VarPtr(mOperators(1, 1, 1)), _
+            VarPtr(mShape(1, 1)), VarPtr(mQueuedCenter(1, 1, 1)), VarPtr(mQueuedDerivative(1, 1, 1)), _
+            VarPtr(mQueuedSlope(1, 1, 1)), VarPtr(accumulated(1))) Then
+        mAssembly = accumulated: mQueuedPointCount = 0
+        Exit Sub
+    End If
+    mNativeBatchEnabled = False
+    Dim i As Long, center(1 To 6, 1 To 6) As Double, derivative(1 To 6, 1 To 6) As Double, slope(1 To 6, 1 To 6) As Double
+    For i = 1 To mQueuedPointCount
+        CopyTangentBytes VarPtr(center(1, 1)), VarPtr(mQueuedCenter(1, 1, i)), TANGENT_BYTES
+        CopyTangentBytes VarPtr(derivative(1, 1)), VarPtr(mQueuedDerivative(1, 1, i)), TANGENT_BYTES
+        CopyTangentBytes VarPtr(slope(1, 1)), VarPtr(mQueuedSlope(1, 1, i)), TANGENT_BYTES
+        AddSpatialFlatTangent mQueuedPoints(i), center, derivative, slope
+    Next i
+    mQueuedPointCount = 0
 End Sub
 
 ' Накопляет материальную касательную с одномерным доступом к проекциям компонентов.

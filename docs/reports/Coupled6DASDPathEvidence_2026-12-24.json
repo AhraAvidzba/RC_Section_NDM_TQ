@@ -2295,6 +2295,7 @@
   "PointedSection": {
     "full": {
       "confirmed": {
+        "16": "CoupledASDPointed16PackagedAssembly20261230.zip/Verification.json",
         "8": "CoupledASDPointed08DepartureAndTightTerminal20261227.zip/Summary.json",
         "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
         "2": "Coupled6DASDStandardCampaign_2026-12-18.json",
@@ -2335,13 +2336,6 @@
         "63": "CoupledASDOutgoingPhasePromotion20261229.zip/Verification.json"
       },
       "open": {
-        "16": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 87.199739."
-          }
-        ],
         "18": [
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
@@ -2779,6 +2773,33 @@
         ]
       },
       "history": {
+        "16": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 87.199739."
+          },
+          {
+            "source": "CoupledASDPointed16VBAKernelCost20261230.zip/Verification.json",
+            "status": "TimeOut",
+            "configuration": "VBA",
+            "cold_fields": 89,
+            "cold_factor": 91.990289944125
+          },
+          {
+            "source": "CoupledASDPointed16PackagedAssembly20261230.zip/Verification.json",
+            "report": "Coupled6DASDPointed16PackagedAssembly_2026-12-30.md",
+            "status": "OK",
+            "configuration": "Excel x86, пакетная сборка касательной ASD",
+            "cold_factor": 100.03755658838041,
+            "cold_fields": 102,
+            "concrete_use": 0.9950210716006678,
+            "independent_relative_load_error": 0.004821801245003862,
+            "solver_seconds": 230.14453125,
+            "repeat_seconds": 238.51171875,
+            "confirmed_cold": true
+          }
+        ],
         "49": [
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",

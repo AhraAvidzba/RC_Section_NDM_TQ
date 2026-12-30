@@ -36,6 +36,7 @@ Private mOnDesignRamp As Boolean ' До смены направления все
 
 Private mSection As CSectionModel, mTransverse As CTransverseRebarLayout
 Private mProvider As CMaterialModelProvider, mOperators As CCoupledElasticState
+Private mFlatAssemblyKernel As CCoupledFlatAssemblyKernel
 Private mRevision As Long, mProviderRevision As Long, mMaxIterations As Long
 Private mPoisson As Double, mGt As Double, mGc As Double, mLength As Double
 Private mYieldRatio As Double, mPeakStrain As Double, mSteelClass As String
@@ -85,7 +86,8 @@ Friend Sub Initialize(ByVal section As CSectionModel, ByVal transverse As CTrans
         ByVal steelClass As String, ByVal maxIterations As Long, Optional ByVal supplementarySteel As Object = Nothing, _
         Optional ByVal asdFlow As CCoupledASDFlow = Nothing, Optional ByVal discretization As CCoupledDiscretization = Nothing, _
         Optional ByVal concreteLaw As String = "CDP", Optional ByVal concreteLimits As CCoupledASDStrainLimits = Nothing, _
-        Optional ByVal automaticIntegration As Boolean = False, Optional ByVal automaticMaximumSeconds As Double = COMBINATION_MAXIMUM_SECONDS, Optional ByVal automaticFieldPrediction As Boolean = False)
+        Optional ByVal automaticIntegration As Boolean = False, Optional ByVal automaticMaximumSeconds As Double = COMBINATION_MAXIMUM_SECONDS, _
+        Optional ByVal automaticFieldPrediction As Boolean = False, Optional ByVal flatAssemblyKernel As CCoupledFlatAssemblyKernel = Nothing)
     mUserForcePointTarget = 0: Set mContourPlan = Nothing: mPrepareUserContourPlan = False
     mBuildingQuadratureGuide = False: mFollowingQuadratureGuide = False
     Set mTestArcProbeRecords = Nothing: mTestCapturePeak = False
@@ -107,6 +109,7 @@ Friend Sub Initialize(ByVal section As CSectionModel, ByVal transverse As CTrans
         Err.Raise 5, "CCoupledSectionAnalysis", "Упругие параметры подготовленного спектрального закона не согласованы с расчётом."
     End If
     Set mSection = section: Set mTransverse = transverse: Set mProvider = provider
+    Set mFlatAssemblyKernel = flatAssemblyKernel
     mRevision = section.revision: mProviderRevision = provider.revision
     mPoisson = poisson: mGt = gt: mGc = gc: mLength = localizationLength
     mYieldRatio = yieldRatio: mPeakStrain = peakStrain
@@ -1472,6 +1475,7 @@ Private Sub PrepareOperators(ByVal spec As CMaterialModelSpec, ByVal models As O
             useFullSpanGauss5:=mDiscretization.useFullSpanGauss5, includeBoundaryPoints:=mDiscretization.includeBoundaryPoints, _
             integrationGuide:=mDiscretization.integrationGuide, boundaryPointTarget:=mDiscretization.boundaryPointTarget, _
             contourPlan:=mContourPlan, userForcePointTarget:=target, budget:=budget
+        prepared.UseFlatAssemblyKernel mFlatAssemblyKernel
         If mPrepareUserContourPlan Then
             Set mContourPlan = prepared.ContourPlan
             mPrepareUserContourPlan = False
@@ -1480,6 +1484,11 @@ Private Sub PrepareOperators(ByVal spec As CMaterialModelSpec, ByVal models As O
         Set mOperators = prepared
     End If
 End Sub
+
+' Показывает число фактических пакетных сборок за текущий расчёт.
+Friend Property Get FlatAssemblyBatches() As Long
+    If Not mFlatAssemblyKernel Is Nothing Then FlatAssemblyBatches = mFlatAssemblyKernel.Batches
+End Property
 
 ' Запоминает место задания класса для сообщения при отсутствии его модели.
 Private Sub RegisterSteelClass(ByVal grade As String, ByVal inputLocation As String)

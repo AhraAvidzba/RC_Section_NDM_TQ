@@ -43,9 +43,11 @@ Public Sub ConfigureWorkbookCoupledAnalysis(ByVal Workbook As Object, ByVal sect
     Dim limits As CCoupledASDStrainLimits
     Set limits = ReadWorkbookASDStrainLimits(settings, concreteLaw)
 
-    Dim analysis As New CCoupledSectionAnalysis
+    Dim analysis As New CCoupledSectionAnalysis, flatKernel As New CCoupledFlatAssemblyKernel
+    flatKernel.TryLoad CStr(Workbook.Path)
     analysis.Initialize section, layout, provider, poisson, gt, gc, length, yieldRatio, peak, steelClass, _
-        settings.GetRequiredLong("Solver.MaxIterations"), supplementary, concreteLaw:=concreteLaw, concreteLimits:=limits
+        settings.GetRequiredLong("Solver.MaxIterations"), supplementary, concreteLaw:=concreteLaw, concreteLimits:=limits, _
+        flatAssemblyKernel:=flatKernel
     batch.ConfigureCoupledAnalysis analysis, settingsSnapshot:=settings
     Exit Sub
 Failed:

@@ -960,6 +960,8 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
     If Not mCoupledAnalysis Is Nothing And numericalReady And capacityRequested Then _
         capacityPolicyReady = TryConfigureCoupledCapacityPolicy(capacityPolicyError)
     Dim calculationBudget As CCoupledWallBudget
+    Dim assemblyBatchesBefore As Long
+    If Not mCoupledAnalysis Is Nothing Then assemblyBatchesBefore = mCoupledAnalysis.FlatAssemblyBatches
     If Not mCoupledAnalysis Is Nothing And numericalReady And (profile.StrengthDirectStateEnabled Or capacityRequested) Then _
         Set calculationBudget = mCoupledAnalysis.NewCombinationBudget(includeCapacitySearch:=capacityPolicyReady)
     Dim meta As CResultMeta, field() As Double, resultants() As Double, trace As CCoupledLoadTrace
@@ -1038,6 +1040,10 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
     If Not calculationBudget Is Nothing Then _
         ReportValue "Расчётное время связанного сочетания", FormatNumberInvariant(calculationBudget.ElapsedSeconds) & _
             " с из " & FormatNumberInvariant(calculationBudget.MaximumSeconds) & " с"
+    If Not mCoupledAnalysis Is Nothing Then
+        Dim assemblyBatches As Long: assemblyBatches = mCoupledAnalysis.FlatAssemblyBatches - assemblyBatchesBefore
+        If assemblyBatches > 0 Then ReportValue "Пакетных сборок касательной ASD", CStr(assemblyBatches)
+    End If
 
     ReportCoupledTransverse acceptedState, capacity
 
