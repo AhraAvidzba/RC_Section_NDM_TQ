@@ -257,6 +257,34 @@
               "longitudinal": 0.3484340639324391
             },
             "confirmed_material_limit": false
+          },
+          {
+            "source": "CoupledASDRectangle20DepartureFactors20261230.zip/Runs/Rectangle20LargeEarlyEvidence1230.zip/Cold/NativeRun.json",
+            "report": "Coupled6DASDRectangle20DepartureFactors_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "configuration": "Excel x86, обычный шаг и ранняя передача управления",
+            "prototype": true,
+            "fields": 73,
+            "peak_factor": 17.975089022576267,
+            "last_recorded_factor": 17.939419360197178,
+            "last_compression_use": 0.18957525451039092,
+            "solver_seconds": 240.1484375,
+            "confirmed_material_limit": false
+          },
+          {
+            "source": "CoupledASDRectangle20DepartureFactors20261230.zip/Runs/Rectangle20ShortLateEvidence1230.zip/Cold/NativeRun.json",
+            "report": "Coupled6DASDRectangle20DepartureFactors_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "configuration": "Excel x86, короткий шаг и штатная передача управления",
+            "prototype": true,
+            "fields": 131,
+            "peak_factor": 18.538250687385986,
+            "last_recorded_factor": 18.332103038215905,
+            "last_compression_use": 0.21294777597139272,
+            "solver_seconds": 240.25,
+            "confirmed_material_limit": false
           }
         ],
         "32": [
