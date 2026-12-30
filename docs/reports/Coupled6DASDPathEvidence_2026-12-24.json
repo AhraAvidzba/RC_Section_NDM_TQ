@@ -691,6 +691,18 @@
             "verified_fields_from_late": 231,
             "compression_use_from_late": 0.9778543889294387,
             "confirmed_material_limit": false
+          },
+          {
+            "source": "CoupledASDProjectionOpenTerminalPaths20261230.zip/Excel/Rectangle48ProjectionRelease20261230/NativeRun.json",
+            "report": "Coupled6DASDProjectionOpenTerminalPaths_2026-12-30.md",
+            "status": "TimeOut",
+            "configuration": "Excel x86, пакетная сборка и проекция уравнений ASD",
+            "fields": 90,
+            "identical_reference_fields": 90,
+            "verified_retry_fields": 43,
+            "peak_factor": 56.259370833975744,
+            "last_compression_use": 0.9157092138777979,
+            "solver_seconds": 240.53125
           }
         ],
         "52": [
@@ -2808,6 +2820,18 @@
               "force_equilibrium_use": 0.999190418166381,
               "confirmed_material_limit": false
             }
+          },
+          {
+            "source": "CoupledASDProjectionOpenTerminalPaths20261230.zip/Verification.json",
+            "report": "Coupled6DASDProjectionOpenTerminalPaths_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "field": 41,
+            "factor": 114.52178529381608,
+            "compression_use": 0.7474867910356516,
+            "weak_equilibrium_use": 0.9999000003078033,
+            "force_equilibrium_use": 0.9998999991804992,
+            "joint_second_residual": 1.131550111627371,
+            "confirmed_material_limit": false
           }
         ],
         "54": [
@@ -4597,6 +4621,27 @@
             "fields": 114,
             "solver_revision": "59d5412",
             "prototype": true
+          },
+          {
+            "source": "CoupledASDProjectionOpenTerminalPaths20261230.zip/Excel/Annulus44ProjectionRelease20261230/NativeRun.json",
+            "report": "Coupled6DASDProjectionOpenTerminalPaths_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "bd99841",
+            "fields": 88,
+            "verified_retry_fields": 59,
+            "peak_factor": 104.61723876788136,
+            "first_branch_seconds": 163.87890625,
+            "maximum_concrete_use": 0.11552560446793761,
+            "maximum_longitudinal_use": 0.09334318327443464,
+            "common_prefix_with_material_branch": 37,
+            "trial_force_first": {
+              "source": "CoupledASDProjectionOpenTerminalPaths20261230.zip/Excel/A44ProjForce1230/NativeRun.json",
+              "status": "TimeOut",
+              "fields": 106,
+              "peak_factor": 144.51833314016957,
+              "maximum_longitudinal_use": 0.18864577176625907,
+              "common_prefix_with_material_branch": 12
+            }
           }
         ],
         "46": [
