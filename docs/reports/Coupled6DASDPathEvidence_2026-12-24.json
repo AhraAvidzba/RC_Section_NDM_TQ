@@ -4779,6 +4779,28 @@
               "continued_peak_single": 78.01549108185296,
               "continued_peak_split_4": 65.70126824222214
             }
+          },
+          {
+            "source": "CoupledASDAnnulus44KernelV2Fork20261230.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44KernelV2Fork_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "cold_confirmed": false,
+            "branch_fields": [88, 60],
+            "peak_factor": 104.61723876788136,
+            "main_branch_seconds": 152.15234375,
+            "common_prefix_with_material_branch": 37,
+            "quadratic_window_experiment": {
+              "status": "TimeOut",
+              "fields": 119,
+              "peak_factor": 145.3055447219294,
+              "maximum_longitudinal_use": 0.18794169005648786,
+              "common_prefix_with_material_branch": 43,
+              "accepted_probes": 1,
+              "probes": 4,
+              "stagnation_fields": [93, 101],
+              "stagnation_seconds": 25.9140625
+            }
           }
         ],
         "46": [
