@@ -713,6 +713,19 @@
             "source": "CoupledRectangleOpenShearWindow20261222.zip/WeakPrefilter/InputToResults.json",
             "status": "TimeOut",
             "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 18.39348. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledASDRectangle52TangentTurn20261230.zip/Studies/Rectangle52ColdCurrentEvidence20261230.zip/Excel/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Холодный полный поиск отработал 240 с. OpenSees повторил 79 полей, максимум λ = 18.553955. В опыте от сохранённой опоры принят максимум λ = 18.781902. Материальное окончание открыто.",
+            "last_recorded_factor": 18.549090573392117,
+            "last_recorded_material": {
+              "concrete": 0.380179494984141,
+              "hoop": 0.059216707844830414,
+              "longitudinal": 0.35941023872652056
+            },
+            "fields": 79,
+            "supported_by": "CoupledASDRectangle52TangentTurn20261230.zip/Verification.json"
           }
         ]
       }
