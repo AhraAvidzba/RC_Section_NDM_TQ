@@ -4662,6 +4662,18 @@
               "maximum_concrete_use": 0.2108530491472785,
               "maximum_longitudinal_use": 0.18346004306861763,
               "common_prefix_with_material_branch": 37
+            },
+            "constitutive_substeps": {
+              "source": "CoupledASDAnnulus44ConstitutiveSubsteps20261230.zip/Verification.json",
+              "report": "Coupled6DASDAnnulus44ConstitutiveSubsteps_2026-12-30.md",
+              "cold_confirmed": false,
+              "anchor": 52,
+              "fixed_field_residual_single": 0.9519072049032667,
+              "fixed_field_residual_split_32": 11.505525622322576,
+              "equilibrated_endpoint_single": 65.43173925679001,
+              "equilibrated_endpoint_split_4": 64.5632166704324,
+              "continued_peak_single": 78.01549108185296,
+              "continued_peak_split_4": 65.70126824222214
             }
           }
         ],
