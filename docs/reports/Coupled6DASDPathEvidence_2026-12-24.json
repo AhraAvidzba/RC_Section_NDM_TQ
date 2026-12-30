@@ -3006,6 +3006,22 @@
               "longitudinal": 0.11171212962545511
             },
             "confirmed_material_limit": false
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed54DirectionalTangent20261230.zip/Sources.json",
+            "report": "Coupled6DASDPointed54DirectionalTangent_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "continued_from_field": 206,
+            "independent_followed_fields": 207,
+            "observed_peak": 21.363499408465703,
+            "equilibrium_ratio": 0.9997296598557533,
+            "last_recorded_material": {
+              "concrete": 0.38455101321860385,
+              "hoop": 0.06525382068636673,
+              "longitudinal": 0.11171298776731282
+            },
+            "confirmed_material_limit": false
           }
         ],
         "56": [
