@@ -650,6 +650,22 @@
             "source": "CoupledStandardPostPeakTrialSources_20261218.zip/ResolvedStepFloor20261218/Rectangle/full-48-1/InputToResults.json",
             "status": "TimeOut",
             "reason": "Сочетание Coupled71: Несущая способность: Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 54.82159. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "CoupledASDRectangle48FeasibleCompression20261230.zip/Excel/Current/NativeRun.json",
+            "status": "TimeOut",
+            "reason": "Остановлен повтор. Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 56.259371.",
+            "solver_revision": "a5d5034",
+            "fields": 90,
+            "peak_factor": 56.259370833975744,
+            "last_recorded_factor": 48.92659763559265,
+            "last_recorded_material": {
+              "concrete": 0.9157092138777979,
+              "hoop": 0.6654967808981006,
+              "longitudinal": 0.7168953563327115
+            },
+            "supported_by": "CoupledASDRectangle48FeasibleCompression20261230.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48FeasibleCompression_2026-12-30.md"
           }
         ],
         "52": [
