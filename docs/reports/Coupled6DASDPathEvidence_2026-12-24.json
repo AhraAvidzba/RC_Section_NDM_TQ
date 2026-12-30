@@ -994,6 +994,20 @@
             "independent_field_factor": 48.20194003761848,
             "independent_field_compression_use": 0.9375000919525042,
             "independent_field_equilibrium_ratio": 0.9951894072863501
+          },
+          {
+            "source": "CoupledASDRectangle48MetricElastic20261231.zip/Excel/ElasticSequence.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48MetricElastic_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 92,
+            "vba_sequentially_verified_fields": 95,
+            "vba_field_factor": 48.37038973255181,
+            "vba_field_compression_use": 0.934801043462512,
+            "vba_field_equilibrium_ratio": 0.999905598442219,
+            "linear_infeasibility_force_band_excess": 0.20081033666743758,
+            "outer_direct_status": "TimeOut"
           }
         ],
         "52": [
