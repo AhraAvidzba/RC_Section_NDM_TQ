@@ -4869,6 +4869,20 @@
             "maximum_residual_in_tolerance_units": 0.9957632075849393,
             "seconds_from_common_anchor_to_145_2": 5.6015625,
             "control_seconds_from_common_anchor_to_145_2": 49.96484375
+          },
+          {
+            "source": "CoupledASDAnnulus44AfterPlateau20261230.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44AfterPlateau_2026-12-30.md",
+            "cold_confirmed": false,
+            "replayed_cold_anchor": 126,
+            "anchor_factor": 145.78063737046762,
+            "maximum_independently_verified_phase_width": 64,
+            "maximum_native_width": 8,
+            "independent_phase_factor": 146.82482597721042,
+            "ratio_of_imported_phase_in_vba": 0.996534166902901,
+            "independent_extended_peak": 148.04854057568988,
+            "independent_extended_fields": 133,
+            "independent_extended_longitudinal_use": 0.19818719415730215
           }
         ],
         "46": [
