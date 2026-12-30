@@ -2991,6 +2991,21 @@
             "independent_end_factor": 12.185429635546637,
             "independent_concrete_use": 0.3567856301303557,
             "confirmed_material_limit": false
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed54NormalPlaneRebalance20261230.zip/Sources.json",
+            "report": "Coupled6DASDPointed54NormalPlaneRebalance_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "continued_from_cold_field": 131,
+            "independent_followed_fields": 206,
+            "observed_peak": 21.363420304389486,
+            "last_recorded_material": {
+              "concrete": 0.38455101321860385,
+              "hoop": 0.06525372220617529,
+              "longitudinal": 0.11171212962545511
+            },
+            "confirmed_material_limit": false
           }
         ],
         "56": [
