@@ -666,6 +666,19 @@
             },
             "supported_by": "CoupledASDRectangle48FeasibleCompression20261230.zip/Verification.json",
             "report": "Coupled6DASDRectangle48FeasibleCompression_2026-12-30.md"
+          },
+          {
+            "source": "CoupledASDWorkingPackageOpenPaths20261230.zip/Excel/Rectangle48/NativeRun.json",
+            "report": "Coupled6DASDWorkingPackageOpenPaths_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "8f86567",
+            "configuration": "Excel x86, пакетная сборка касательной ASD",
+            "fields": 90,
+            "identical_reference_fields": 90,
+            "peak_factor": 56.259370833975744,
+            "last_recorded_factor": 48.92659763559265,
+            "last_compression_use": 0.9157092138777979,
+            "solver_seconds": 240.10546875
           }
         ],
         "52": [
@@ -2734,6 +2747,28 @@
             "retry_maximum": 111.44952785517116,
             "retry_last_factor": 2.6916485096465763,
             "retry_last_compression_use": 0.6693927685426471
+          },
+          {
+            "source": "CoupledASDWorkingPackageOpenPaths20261230.zip/Excel/Pointed53/NativeRun.json",
+            "report": "Coupled6DASDWorkingPackageOpenPaths_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "8f86567",
+            "configuration": "Excel x86, пакетная сборка касательной ASD",
+            "cold_factor": 112.71350119082794,
+            "verified_cold_fields": 40,
+            "identical_reference_fields": 40,
+            "verified_retry_fields": 38,
+            "solver_seconds": 240.203125,
+            "cold_confirmed": false,
+            "local_finite_difference": {
+              "source": "CoupledASDWorkingPackageOpenPaths20261230.zip/Verification.json",
+              "field": 41,
+              "factor": 114.5199961021349,
+              "compression_use": 0.7474874912266425,
+              "weak_equilibrium_use": 0.99919129346206,
+              "force_equilibrium_use": 0.999190418166381,
+              "confirmed_material_limit": false
+            }
           }
         ],
         "54": [
