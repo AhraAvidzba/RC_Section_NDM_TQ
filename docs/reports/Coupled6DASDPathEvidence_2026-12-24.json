@@ -1866,6 +1866,22 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
             "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 142.021504."
+          },
+          {
+            "source": "CoupledASDCircleShearKernelV220261230.zip/Verification.json",
+            "report": "Coupled6DASDCircleShearKernelV2_2026-12-30.md",
+            "status": "NumFail",
+            "solver_revision": "4447975",
+            "cold_confirmed": false,
+            "peak_factor": 142.02150401942984,
+            "branch_fields": [66, 89],
+            "branch_terminal_factors": [0, 0],
+            "maximum_compression_use": 0.07545570362980411,
+            "solver_seconds": 157.61328125,
+            "positive_continuation_after_zero_fields": 1,
+            "positive_continuation_after_zero_peak": 1.0106296281572539e-17,
+            "signed_continuation_after_zero_fields": 15,
+            "signed_continuation_after_zero_minimum": -3.4129414055037786
           }
         ],
         "18": [
@@ -2074,6 +2090,18 @@
               "positive_return_observed": false,
               "cold_confirmed": false
             }
+          },
+          {
+            "source": "CoupledASDCircleShearKernelV220261230.zip/Verification.json",
+            "report": "Coupled6DASDCircleShearKernelV2_2026-12-30.md",
+            "status": "TimeOut",
+            "solver_revision": "4447975",
+            "cold_confirmed": false,
+            "peak_factor": 185.46358583222167,
+            "branch_fields": [81, 70],
+            "branch_terminal_factors": [0, 155.08994914626058],
+            "maximum_compression_use": 0.07162825489642705,
+            "solver_seconds": 240.14453125
           }
         ],
         "34": [
