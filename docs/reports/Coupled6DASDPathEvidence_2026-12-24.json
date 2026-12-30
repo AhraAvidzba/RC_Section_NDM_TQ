@@ -747,6 +747,23 @@
               "total_seconds": 60.01171875,
               "first_correction_seconds": 16.24609375
             }
+          },
+          {
+            "source": "CoupledASDRectangle48ArcMetrics20261230.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48ArcMetrics_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "solver_revision": "4447975",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_cold_field": 90,
+            "peak_factor": 56.259370833975744,
+            "weighted_arc_fields": 92,
+            "screened_arc_fields": 98,
+            "screened_arc_first_solve_seconds_after_prediction": 11.72265625,
+            "weighted_arc_first_solve_seconds_after_prediction": 39.4375,
+            "verified_fields_with_forecast_acceptance": 102,
+            "compression_use_with_forecast_acceptance": 0.9194468371593062,
+            "maximum_new_equilibrium_use_with_forecast_acceptance": 0.966292552592336
           }
         ],
         "52": [
