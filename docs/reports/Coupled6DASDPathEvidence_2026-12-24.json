@@ -1070,6 +1070,22 @@
             "vba_affine_field_factor": 47.857444978220286,
             "vba_affine_field_compression_use": 0.9783317243896434,
             "vba_affine_equilibrium_ratio": 0.9999875663505252
+          },
+          {
+            "source": "CoupledASDRectangle48ProjectedTangent20261231.zip/Independent/DirectionalTangent.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48ProjectedTangent_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "late_from_saved_field": 242,
+            "native_correction_variants": 6,
+            "native_new_verified_fields": 0,
+            "native_minimum_trial_equilibrium_ratio": 1.00420521075389,
+            "early_from_saved_field": 97,
+            "independent_original_phase_verified_fields": 106,
+            "independent_conditioned_phase_verified_fields": 106,
+            "relative_split_error_at_242": 9.905458057018945e-7,
+            "relative_split_error_at_248": 0.0022301612826098086
           }
         ],
         "52": [
