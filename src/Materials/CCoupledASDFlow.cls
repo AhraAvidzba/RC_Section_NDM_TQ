@@ -26,6 +26,8 @@ Private mTension As CCoupledConcreteBackbone, mCompression As CCoupledConcreteBa
 Private mModulus As Double, mPoisson As Double, mShear As Double, mLame As Double
 Private mStrengthRatio As Double, mBeta As Double, mReady As Boolean
 Private mTangent As CCoupledASDTangent
+Private mTrialStress(1 To 6) As Double, mTrialSpectrum(1 To 3) As Double
+Private mTrialSpectrumReady As Boolean
 Private mNativeSingleUpdate As Boolean ' Однократное обновление ASDConcrete3D либо замыкание истории при фиксированной деформации.
 
 ' Подключает две подготовленные ветви и согласованные упругие параметры один раз.
@@ -80,7 +82,8 @@ Friend Function TryTangent(ByRef strain() As Double, ByRef oldStrain() As Double
         ByVal oldT As Double, ByVal oldC As Double, ByRef stress() As Double, ByRef effective() As Double, _
         ByVal newT As Double, ByVal newC As Double, ByRef tangent() As Double) As Boolean
     If mTangent Is Nothing Then Exit Function
-    TryTangent = mTangent.TryBuild(strain, oldStrain, oldEffective, oldT, oldC, stress, effective, newT, newC, tangent, nativeSingleUpdate:=mNativeSingleUpdate)
+    TryTangent = mTangent.TryBuild(strain, oldStrain, oldEffective, oldT, oldC, stress, effective, newT, newC, tangent, _
+        mTrialStress, mTrialSpectrum, mTrialSpectrumReady, nativeSingleUpdate:=mNativeSingleUpdate)
 End Function
 
 ' Читает знаковую границу главного напряжения упругого прогноза; материал и история остаются неизменными.
@@ -192,13 +195,16 @@ Private Sub SingleStep(ByRef strain() As Double, ByRef oldStrain() As Double, By
         ByVal oldNominalC As Double, ByVal oldEffectiveC As Double, _
         ByRef nextNominalT As Double, ByRef nextEffectiveT As Double, _
         ByRef nextNominalC As Double, ByRef nextEffectiveC As Double, ByVal probeOnly As Boolean)
-    Dim trial(1 To 6) As Double, increment(1 To 6) As Double, volume As Double, i As Long
+    Dim increment(1 To 6) As Double, volume As Double, i As Long
+    mTrialSpectrumReady = False
     For i = 1 To 6: increment(i) = strain(i) - oldStrain(i): Next i
     volume = mLame * (increment(1) + increment(2) + increment(3))
-    For i = 1 To 3: trial(i) = oldEffective(i) + 2# * mShear * increment(i) + volume: Next i
-    For i = 4 To 6: trial(i) = oldEffective(i) + mShear * increment(i): Next i
+    For i = 1 To 3: mTrialStress(i) = oldEffective(i) + 2# * mShear * increment(i) + volume: Next i
+    For i = 4 To 6: mTrialStress(i) = oldEffective(i) + mShear * increment(i): Next i
     Dim trace As Double, q As Double, high As Double, middle As Double, low As Double
-    CoupledStressInvariants trial, trace, q, high, middle, low
+    CoupledStressInvariants mTrialStress, trace, q, high, middle, low
+    mTrialSpectrum(1) = high: mTrialSpectrum(2) = middle: mTrialSpectrum(3) = low
+    mTrialSpectrumReady = True
     Dim excursionT As Double, excursionC As Double
     If high >= mTension.StressFloor Then _
         excursionT = (alpha * trace + q + mBeta * high) / ((1# - alpha) * mModulus * mStrengthRatio)
@@ -213,7 +219,7 @@ Private Sub SingleStep(ByRef strain() As Double, ByRef oldStrain() As Double, By
         nextNominalT, nextEffectiveT, probeOnly
     StateBranchStep mCompression, oldC, excursionC, oldNominalC, oldEffectiveC, newC, nominalC, scaleC, damageC, _
         nextNominalC, nextEffectiveC, probeOnly
-    ScaleSignPair trial, high, middle, low, scaleT, scaleC, effective, nominalT, nominalC, nominal, probeOnly
+    ScaleSignPair mTrialStress, high, middle, low, scaleT, scaleC, effective, nominalT, nominalC, nominal, probeOnly
     If probeOnly Then Exit Sub
     volume = mPoisson * (effective(1) + effective(2) + effective(3))
     For i = 1 To 3: plastic(i) = strain(i) - ((1# + mPoisson) * effective(i) - volume) / mModulus: Next i

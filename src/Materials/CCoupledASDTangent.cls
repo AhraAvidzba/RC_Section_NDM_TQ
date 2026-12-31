@@ -165,6 +165,7 @@ End Function
 Friend Function TryBuild(ByRef strain() As Double, ByRef oldStrain() As Double, ByRef oldEffective() As Double, _
         ByVal oldT As Double, ByVal oldC As Double, ByRef expectedStress() As Double, ByRef expectedEffective() As Double, _
         ByVal expectedT As Double, ByVal expectedC As Double, ByRef tangent() As Double, _
+        ByRef lastTrial() As Double, ByRef lastSpectrum() As Double, ByVal lastReady As Boolean, _
         Optional ByVal nativeSingleUpdate As Boolean = False) As Boolean
     If Not mReady Then Exit Function
     On Error GoTo ArithmeticFailed
@@ -178,7 +179,19 @@ Friend Function TryBuild(ByRef strain() As Double, ByRef oldStrain() As Double, 
     For i = 1 To 3: trial(i) = oldEffective(i) + 2# * mG * increment(i) + volume: Next i
     For i = 4 To 6: trial(i) = oldEffective(i) + mG * increment(i): Next i
     Dim trace As Double, q As Double, initial(1 To 3) As Double, values(1 To 3) As Double, jacobian(1 To 3, 1 To 3) As Double
-    CoupledStressInvariants trial, trace, q, initial(1), initial(2), initial(3)
+    ' Главные напряжения зависят только от шести компонент пробного тензора.
+    ' Нулевые компоненты пересчитываются, чтобы сохранить различие знаковых нулей x87.
+    Dim reuseSpectrum As Boolean: reuseSpectrum = lastReady
+    If reuseSpectrum Then
+        For i = 1 To 6
+            If trial(i) = 0# Or trial(i) <> lastTrial(i) Then reuseSpectrum = False: Exit For
+        Next i
+    End If
+    If reuseSpectrum Then
+        For i = 1 To 3: initial(i) = lastSpectrum(i): Next i
+    Else
+        CoupledStressInvariants trial, trace, q, initial(1), initial(2), initial(3)
+    End If
     Dim projectors(1 To 3, 1 To 3, 1 To 3) As Double
     If Not PrepareProjectors(trial, initial, projectors) Then Exit Function
     For i = 1 To 3: values(i) = initial(i): jacobian(i, i) = 1#: Next i
