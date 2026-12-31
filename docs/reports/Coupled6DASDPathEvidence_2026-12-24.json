@@ -3481,6 +3481,19 @@
               "terminal_uncertainty": 0.01000859905682459
             },
             "reason": "Холодный VBA самостоятельно прошёл переход после записи материала. OpenSees повторил все 90 полей. Дальнейшая штатная ветвь остановилась по времени без материального окончания."
+          },
+          {
+            "source": "CoupledASDAutomaticPeakSupport20270101.zip/Verification.json",
+            "report": "Coupled6DASDAutomaticPeakSupport_2027-01-01.md",
+            "status": "OK",
+            "cold_confirmed": true,
+            "verified_cold_fields": 75,
+            "cold_factor": 112.71350119082794,
+            "original_peak_uncertainty": 0.0626798078458159,
+            "automatic_peak_uncertainty": 0.005204006439223708,
+            "automatic_peak_seconds": 1.282958984375,
+            "terminal_factor": 99.16935872489258,
+            "reason": "В холодной опытной сборке фазовая плоскость выбрана автоматически. Совпали все поля ранее подтверждённой ветви."
           }
         ],
         "24": [
