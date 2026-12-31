@@ -2876,6 +2876,7 @@
   "PointedSection": {
     "full": {
       "confirmed": {
+        "24": "CoupledASDPointed24BatchStrain20261231.zip/Cold/NativeRun.json",
         "16": "CoupledASDKernelV2Release20261230.zip/Excel/P16KV2Release1230/NativeRun.json",
         "8": "CoupledASDPointed08DepartureAndTightTerminal20261227.zip/Summary.json",
         "1": "Coupled6DASDStandardCampaign_2026-12-18.json",
@@ -2988,189 +2989,6 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
             "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 30.721671."
-          }
-        ],
-        "24": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 66.067848."
-          },
-          {
-            "source": "CoupledASDFullShearTorsionReplay20261231.zip/Studies/P24KernelV2Cold1231Proof.zip/Verification.json",
-            "report": "Coupled6DASDFullShearTorsionReplay_2026-12-31.md",
-            "status": "TimeOut",
-            "cold_confirmed": false,
-            "fields": [116, 43],
-            "peak_factor": 66.06784844454653,
-            "reason": "Текущий холодный T+Qx повторил максимум исходной серии. Первая попытка вернулась к λ = 0 при использовании предельного сжатия бетона 30.9396 %. Силовой повтор исчерпал оставшиеся 9 с. Поля обеих попыток проверены OpenSees."
-          },
-          {
-            "source": "CoupledASDFullShearTorsionReplay20261231.zip/Studies/P24OrdinaryDeparture1231Proof.zip/Verification.json",
-            "report": "Coupled6DASDFullShearTorsionReplay_2026-12-31.md",
-            "status": "TimeOut",
-            "cold_confirmed": false,
-            "fields": 123,
-            "common_prefix_with_control_retry": 43,
-            "peak_factor": 66.06784844454653,
-            "last_factor": 42.99823302505799,
-            "last_recorded_material": {
-              "concrete": 0.4735449827705838,
-              "longitudinal": 0.04618139130427006,
-              "hoop": 0.05702892608798908
-            },
-            "reason": "Штатному силовому выходу дали 240 с с нулевой историей. К совпадающим первым 43 полям повтора добавлено 80 равновесий, все поля подтверждены OpenSees. Материальный предел не достигнут."
-          },
-          {
-            "source": "CoupledASDPointed24PostPeak20261231.zip/Studies/P24NativeTerminalCorridorProof.zip/Verification.json",
-            "report": "Coupled6DASDPointed24PostPeak_2026-12-31.md",
-            "status": "DiagnosticContinuation",
-            "cold_confirmed": false,
-            "replayed_anchor": 123,
-            "terminal_field": 138,
-            "peak_factor": 66.06784844454653,
-            "terminal_factor": 46.09345906299385,
-            "concrete_use": 0.9930179627181089,
-            "terminal_relative_uncertainty_vba": 0.01904736972520454,
-            "reason": "OpenSees продолжил принятую историю ещё на 15 полей до локализации сжатия. VBA побайтно повторил все 138 полей и подтвердил локальную оценку 1.905 % при проверенном сужении абсолютного коридора. Предел с холодного старта не подтверждён."
-          },
-          {
-            "source": "CoupledASDPointed24PostPeak20261231.zip/Studies/P24PostPeakWindowColdProof.zip/Verification.json",
-            "report": "Coupled6DASDPointed24PostPeak_2026-12-31.md",
-            "status": "TimeOut",
-            "cold_confirmed": false,
-            "fields": [107, 76],
-            "peak_factor": 66.06784844454653,
-            "reason": "Холодное окно после восстановления нагрузки открылось на поле №71 и за 70 проб приняло 42 поля. Первая ветвь вернулась к λ = 0. Повтор исчерпал общий срок 240 с. Обе истории подтверждены независимым повтором OpenSees."
-          },
-          {
-            "source": "CoupledASDPointedRedistributionWindow20261231.zip/Studies/P24RedistributionGrowthSerialProof.zip/Verification.json",
-            "report": "Coupled6DASDPointedRedistributionWindow_2026-12-31.md",
-            "status": "TimeOut",
-            "cold_confirmed": false,
-            "fields": 140,
-            "phase_entry_field": 113,
-            "phase_entry_seconds": 219.712890625,
-            "peak_factor": 66.06784844454653,
-            "last_factor": 45.815908091129664,
-            "last_recorded_material": {
-              "concrete": 0.9960482067961463,
-              "longitudinal": 0.05454341034728781,
-              "hoop": 0.2817505661710201
-            },
-            "terminal_independent_uncertainty": 0.03023967735159478,
-            "reason": "Холодный эксперимент с разгрузкой стали как признаком входа и увеличением фазовой ширины локализовал предельное сжатие. OpenSees повторил 140 полей. Допуск неопределённости нагрузки 2 % в последней точке не подтверждён до общего срока."
-          },
-          {
-            "source": "CoupledASDPointed24TerminalPrediction20261231.zip/Studies/P24LastPhaseNativeProof.zip/Verification.json",
-            "report": "Coupled6DASDPointed24TerminalPrediction_2026-12-31.md",
-            "status": "DiagnosticContinuation",
-            "cold_confirmed": false,
-            "fields": 140,
-            "terminal_factor": 45.8510691185038,
-            "concrete_use": 0.999710432972902,
-            "terminal_independent_uncertainty": 0.01964669295701118,
-            "terminal_relative_uncertainty_vba": 0.020637069224408187,
-            "reason": "OpenSees проверил заключительную пробу по прогнозируемому приросту сжатия. VBA побайтно повторил все поля. Оценка VBA осталась выше допуска 2 %."
-          },
-          {
-            "source": "CoupledASDPointed24TerminalPrediction20261231.zip/Studies/P24TerminalEstimateColdProof.zip/Verification.json",
-            "report": "Coupled6DASDPointed24TerminalPrediction_2026-12-31.md",
-            "status": "TimeOut",
-            "cold_confirmed": false,
-            "fields": 139,
-            "phase_entry_field": 113,
-            "phase_entry_seconds": 228.8203125,
-            "peak_factor": 66.06784844454653,
-            "last_factor": 45.75596762383954,
-            "last_recorded_material": {
-              "concrete": 0.989805794969668,
-              "longitudinal": 0.054499850533729514,
-              "hoop": 0.2795230575102703
-            },
-            "reason": "Прогноз сразу вывел пробу к множителю из подтверждённой независимой точки. Проба закончилась через 240,99 с и не была принята. OpenSees повторил все 139 принятых полей."
-          },
-          {
-            "source": "CoupledASDPointed24ResultantBound20261231.zip/Verification.json",
-            "report": "Coupled6DASDPointed24ResultantBound_2026-12-31.md",
-            "status": "DiagnosticContinuation",
-            "cold_confirmed": false,
-            "fields": 140,
-            "terminal_factor": 45.8510691185038,
-            "concrete_use": 0.999710432972902,
-            "terminal_relative_uncertainty_vba": 0.019655062143339487,
-            "reason": "На повторённом поле ограничения по шести усилиям уменьшили оценку VBA с 2,064 % до 1,966 %. Прямая и двойственная задачи SciPy подтвердили ту же границу."
-          },
-          {
-            "source": "CoupledASDPointed24ResultantBound20261231.zip/Studies/P24ProjectedColdProof.zip/Verification.json",
-            "report": "Coupled6DASDPointed24ResultantBound_2026-12-31.md",
-            "status": "TimeOut",
-            "cold_confirmed": false,
-            "fields": 133,
-            "phase_entry_field": 113,
-            "phase_entry_seconds": 232.71875,
-            "peak_factor": 66.06784844454653,
-            "last_factor": 47.69566301645723,
-            "concrete_use": 0.673440367676328,
-            "reason": "Холодный повтор исчерпал лимит до проверки материального окончания. OpenSees повторил все 133 поля."
-          },
-          {
-            "source": "CoupledASDPointed24ResultantBound20261231.zip/Studies/P24Secant111TerminalTangent.json",
-            "report": "Coupled6DASDPointed24ResultantBound_2026-12-31.md",
-            "status": "DiagnosticContinuation",
-            "cold_confirmed": false,
-            "fields": 161,
-            "phase_entry_field": 111,
-            "terminal_factor": 45.65589203634826,
-            "concrete_use": 0.9998157737640946,
-            "terminal_independent_uncertainty": 0.08773897891011748,
-            "reason": "Секущая с более ранней опоры быстрее достигла материальной полосы, но оценка нагрузки на конечном поле существенно превысила 2 %."
-          },
-          {
-            "source": "CoupledASDPointed24FailedCorrectionProfile20261231.zip/Verification.json",
-            "report": "Coupled6DASDPointed24FailedCorrectionProfile_2026-12-31.md",
-            "status": "TimeOut",
-            "cold_confirmed": false,
-            "fields": 100,
-            "profiled_correction_attempts": 195,
-            "profiled_rejected_correction_attempts": 117,
-            "profiled_rejected_correction_seconds": 156.80078125,
-            "reason": "В профилированном холодном опыте главные затраты пришлись на отклонённые коррекции после пика. OpenSees повторил 100 полей. Проверка расширения кэша не обнаружила подходящих полных чтений."
-          },
-          {
-            "source": "CoupledASDPointed24FailedCorrectionProfile20261231.zip/Studies/P24Secant112TerminalTangent.json",
-            "report": "Coupled6DASDPointed24FailedCorrectionProfile_2026-12-31.md",
-            "status": "DiagnosticContinuation",
-            "cold_confirmed": false,
-            "fields": 155,
-            "phase_entry_field": 112,
-            "terminal_factor": 45.85264701850788,
-            "concrete_use": 0.9998234521899414,
-            "terminal_independent_uncertainty": 0.05207422400759851,
-            "reason": "Между предыдущими точками раннего и позднего входа сжатие достигло 99,982 % предельного, но независимая оценка нагрузки осталась выше 2 %."
-          },
-          {
-            "source": "CoupledASDPointed24ShortTransitions20261231.zip/Studies/P24ShortWalkTerminalNativeProof.zip/Verification.json",
-            "report": "Coupled6DASDPointed24ShortTransitions_2026-12-31.md",
-            "status": "DiagnosticContinuation",
-            "cold_confirmed": false,
-            "fields": 165,
-            "phase_entry_field": 68,
-            "terminal_factor": 45.7428612060399,
-            "concrete_use": 0.999720283650628,
-            "terminal_relative_uncertainty_vba": 0.019782482542500444,
-            "reason": "Альтернативная секущая восстановила нагрузку. После уточнения равновесия при заданном сжатии VBA побайтно повторил все 165 полей и получил оценку 1,978 % при допуске 2 %."
-          },
-          {
-            "source": "CoupledASDPointed24ShortTransitions20261231.zip/Studies/P24ContractionHandoffColdProof.zip/Verification.json",
-            "report": "Coupled6DASDPointed24ShortTransitions_2026-12-31.md",
-            "status": "TimeOut",
-            "cold_confirmed": false,
-            "fields": [77, 63],
-            "phase_entry_field": 68,
-            "phase_entry_seconds": 72.22265625,
-            "peak_factor": 66.06784844454653,
-            "reason": "Вход по сокращению шага дал девять холодных фазовых поправок. Из поля №77 пять коротких фаз отклонили и VBA, и OpenSees. При тех же деформациях слабый остаток в OpenSees вырос с 0,992 до 4,724 допуска после записи истории."
           }
         ],
         "26": [
@@ -3613,6 +3431,189 @@
         ]
       },
       "history": {
+        "24": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 66.067848."
+          },
+          {
+            "source": "CoupledASDFullShearTorsionReplay20261231.zip/Studies/P24KernelV2Cold1231Proof.zip/Verification.json",
+            "report": "Coupled6DASDFullShearTorsionReplay_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": [116, 43],
+            "peak_factor": 66.06784844454653,
+            "reason": "Текущий холодный T+Qx повторил максимум исходной серии. Первая попытка вернулась к λ = 0 при использовании предельного сжатия бетона 30.9396 %. Силовой повтор исчерпал оставшиеся 9 с. Поля обеих попыток проверены OpenSees."
+          },
+          {
+            "source": "CoupledASDFullShearTorsionReplay20261231.zip/Studies/P24OrdinaryDeparture1231Proof.zip/Verification.json",
+            "report": "Coupled6DASDFullShearTorsionReplay_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": 123,
+            "common_prefix_with_control_retry": 43,
+            "peak_factor": 66.06784844454653,
+            "last_factor": 42.99823302505799,
+            "last_recorded_material": {
+              "concrete": 0.4735449827705838,
+              "longitudinal": 0.04618139130427006,
+              "hoop": 0.05702892608798908
+            },
+            "reason": "Штатному силовому выходу дали 240 с с нулевой историей. К совпадающим первым 43 полям повтора добавлено 80 равновесий, все поля подтверждены OpenSees. Материальный предел не достигнут."
+          },
+          {
+            "source": "CoupledASDPointed24PostPeak20261231.zip/Studies/P24NativeTerminalCorridorProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24PostPeak_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "replayed_anchor": 123,
+            "terminal_field": 138,
+            "peak_factor": 66.06784844454653,
+            "terminal_factor": 46.09345906299385,
+            "concrete_use": 0.9930179627181089,
+            "terminal_relative_uncertainty_vba": 0.01904736972520454,
+            "reason": "OpenSees продолжил принятую историю ещё на 15 полей до локализации сжатия. VBA побайтно повторил все 138 полей и подтвердил локальную оценку 1.905 % при проверенном сужении абсолютного коридора. Предел с холодного старта не подтверждён."
+          },
+          {
+            "source": "CoupledASDPointed24PostPeak20261231.zip/Studies/P24PostPeakWindowColdProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24PostPeak_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": [107, 76],
+            "peak_factor": 66.06784844454653,
+            "reason": "Холодное окно после восстановления нагрузки открылось на поле №71 и за 70 проб приняло 42 поля. Первая ветвь вернулась к λ = 0. Повтор исчерпал общий срок 240 с. Обе истории подтверждены независимым повтором OpenSees."
+          },
+          {
+            "source": "CoupledASDPointedRedistributionWindow20261231.zip/Studies/P24RedistributionGrowthSerialProof.zip/Verification.json",
+            "report": "Coupled6DASDPointedRedistributionWindow_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": 140,
+            "phase_entry_field": 113,
+            "phase_entry_seconds": 219.712890625,
+            "peak_factor": 66.06784844454653,
+            "last_factor": 45.815908091129664,
+            "last_recorded_material": {
+              "concrete": 0.9960482067961463,
+              "longitudinal": 0.05454341034728781,
+              "hoop": 0.2817505661710201
+            },
+            "terminal_independent_uncertainty": 0.03023967735159478,
+            "reason": "Холодный эксперимент с разгрузкой стали как признаком входа и увеличением фазовой ширины локализовал предельное сжатие. OpenSees повторил 140 полей. Допуск неопределённости нагрузки 2 % в последней точке не подтверждён до общего срока."
+          },
+          {
+            "source": "CoupledASDPointed24TerminalPrediction20261231.zip/Studies/P24LastPhaseNativeProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24TerminalPrediction_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "fields": 140,
+            "terminal_factor": 45.8510691185038,
+            "concrete_use": 0.999710432972902,
+            "terminal_independent_uncertainty": 0.01964669295701118,
+            "terminal_relative_uncertainty_vba": 0.020637069224408187,
+            "reason": "OpenSees проверил заключительную пробу по прогнозируемому приросту сжатия. VBA побайтно повторил все поля. Оценка VBA осталась выше допуска 2 %."
+          },
+          {
+            "source": "CoupledASDPointed24TerminalPrediction20261231.zip/Studies/P24TerminalEstimateColdProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24TerminalPrediction_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": 139,
+            "phase_entry_field": 113,
+            "phase_entry_seconds": 228.8203125,
+            "peak_factor": 66.06784844454653,
+            "last_factor": 45.75596762383954,
+            "last_recorded_material": {
+              "concrete": 0.989805794969668,
+              "longitudinal": 0.054499850533729514,
+              "hoop": 0.2795230575102703
+            },
+            "reason": "Прогноз сразу вывел пробу к множителю из подтверждённой независимой точки. Проба закончилась через 240,99 с и не была принята. OpenSees повторил все 139 принятых полей."
+          },
+          {
+            "source": "CoupledASDPointed24ResultantBound20261231.zip/Verification.json",
+            "report": "Coupled6DASDPointed24ResultantBound_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "fields": 140,
+            "terminal_factor": 45.8510691185038,
+            "concrete_use": 0.999710432972902,
+            "terminal_relative_uncertainty_vba": 0.019655062143339487,
+            "reason": "На повторённом поле ограничения по шести усилиям уменьшили оценку VBA с 2,064 % до 1,966 %. Прямая и двойственная задачи SciPy подтвердили ту же границу."
+          },
+          {
+            "source": "CoupledASDPointed24ResultantBound20261231.zip/Studies/P24ProjectedColdProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24ResultantBound_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": 133,
+            "phase_entry_field": 113,
+            "phase_entry_seconds": 232.71875,
+            "peak_factor": 66.06784844454653,
+            "last_factor": 47.69566301645723,
+            "concrete_use": 0.673440367676328,
+            "reason": "Холодный повтор исчерпал лимит до проверки материального окончания. OpenSees повторил все 133 поля."
+          },
+          {
+            "source": "CoupledASDPointed24ResultantBound20261231.zip/Studies/P24Secant111TerminalTangent.json",
+            "report": "Coupled6DASDPointed24ResultantBound_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "fields": 161,
+            "phase_entry_field": 111,
+            "terminal_factor": 45.65589203634826,
+            "concrete_use": 0.9998157737640946,
+            "terminal_independent_uncertainty": 0.08773897891011748,
+            "reason": "Секущая с более ранней опоры быстрее достигла материальной полосы, но оценка нагрузки на конечном поле существенно превысила 2 %."
+          },
+          {
+            "source": "CoupledASDPointed24FailedCorrectionProfile20261231.zip/Verification.json",
+            "report": "Coupled6DASDPointed24FailedCorrectionProfile_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": 100,
+            "profiled_correction_attempts": 195,
+            "profiled_rejected_correction_attempts": 117,
+            "profiled_rejected_correction_seconds": 156.80078125,
+            "reason": "В профилированном холодном опыте главные затраты пришлись на отклонённые коррекции после пика. OpenSees повторил 100 полей. Проверка расширения кэша не обнаружила подходящих полных чтений."
+          },
+          {
+            "source": "CoupledASDPointed24FailedCorrectionProfile20261231.zip/Studies/P24Secant112TerminalTangent.json",
+            "report": "Coupled6DASDPointed24FailedCorrectionProfile_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "fields": 155,
+            "phase_entry_field": 112,
+            "terminal_factor": 45.85264701850788,
+            "concrete_use": 0.9998234521899414,
+            "terminal_independent_uncertainty": 0.05207422400759851,
+            "reason": "Между предыдущими точками раннего и позднего входа сжатие достигло 99,982 % предельного, но независимая оценка нагрузки осталась выше 2 %."
+          },
+          {
+            "source": "CoupledASDPointed24ShortTransitions20261231.zip/Studies/P24ShortWalkTerminalNativeProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24ShortTransitions_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "fields": 165,
+            "phase_entry_field": 68,
+            "terminal_factor": 45.7428612060399,
+            "concrete_use": 0.999720283650628,
+            "terminal_relative_uncertainty_vba": 0.019782482542500444,
+            "reason": "Альтернативная секущая восстановила нагрузку. После уточнения равновесия при заданном сжатии VBA побайтно повторил все 165 полей и получил оценку 1,978 % при допуске 2 %."
+          },
+          {
+            "source": "CoupledASDPointed24ShortTransitions20261231.zip/Studies/P24ContractionHandoffColdProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24ShortTransitions_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": [77, 63],
+            "phase_entry_field": 68,
+            "phase_entry_seconds": 72.22265625,
+            "peak_factor": 66.06784844454653,
+            "reason": "Вход по сокращению шага дал девять холодных фазовых поправок. Из поля №77 пять коротких фаз отклонили и VBA, и OpenSees. При тех же деформациях слабый остаток в OpenSees вырос с 0,992 до 4,724 допуска после записи истории."
+          }
+        ],
         "16": [
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
