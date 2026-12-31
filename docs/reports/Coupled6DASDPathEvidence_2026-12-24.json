@@ -3020,6 +3020,28 @@
               "hoop": 0.05702892608798908
             },
             "reason": "Штатному силовому выходу дали 240 с с нулевой историей. К совпадающим первым 43 полям повтора добавлено 80 равновесий, все поля подтверждены OpenSees. Материальный предел не достигнут."
+          },
+          {
+            "source": "CoupledASDPointed24PostPeak20261231.zip/Studies/P24NativeTerminalCorridorProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24PostPeak_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "replayed_anchor": 123,
+            "terminal_field": 138,
+            "peak_factor": 66.06784844454653,
+            "terminal_factor": 46.09345906299385,
+            "concrete_use": 0.9930179627181089,
+            "terminal_relative_uncertainty_vba": 0.01904736972520454,
+            "reason": "OpenSees продолжил принятую историю ещё на 15 полей до локализации сжатия. VBA побайтно повторил все 138 полей и подтвердил локальную оценку 1.905 % при проверенном сужении абсолютного коридора. Предел с холодного старта не подтверждён."
+          },
+          {
+            "source": "CoupledASDPointed24PostPeak20261231.zip/Studies/P24PostPeakWindowColdProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24PostPeak_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": [107, 76],
+            "peak_factor": 66.06784844454653,
+            "reason": "Холодное окно после восстановления нагрузки открылось на поле №71 и за 70 проб приняло 42 поля. Первая ветвь вернулась к λ = 0. Повтор исчерпал общий срок 240 с. Обе истории подтверждены независимым повтором OpenSees."
           }
         ],
         "26": [
