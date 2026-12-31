@@ -1500,6 +1500,11 @@ Friend Property Get NativeSpectralTangentCalls() As Long
     If Not mFlatAssemblyKernel Is Nothing Then NativeSpectralTangentCalls = mFlatAssemblyKernel.SpectralTangents
 End Property
 
+' Возвращает число полей, для которых проверенная библиотека подготовила деформации точек.
+Friend Property Get NativePointStrainBatches() As Long
+    If Not mFlatAssemblyKernel Is Nothing Then NativePointStrainBatches = mFlatAssemblyKernel.PointStrainBatches
+End Property
+
 ' Запоминает место задания класса для сообщения при отсутствии его модели.
 Private Sub RegisterSteelClass(ByVal grade As String, ByVal inputLocation As String)
     If Len(grade) = 0 Then Err.Raise vbObjectError + 1780, "CCoupledSectionAnalysis", _

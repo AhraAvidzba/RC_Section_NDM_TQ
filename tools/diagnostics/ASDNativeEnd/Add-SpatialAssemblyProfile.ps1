@@ -33,10 +33,15 @@ $Source = Insert-Profile $Source '    mSection.StartEquations field, mExternal, 
         mTestAssemblyCalls(testAssemblyMode) = mTestAssemblyCalls(testAssemblyMode) + 1
     End If
 '@ -Before
-$Source = Insert-Profile $Source '        mFailureCode = EvaluatePointResponses(point, field, responseMode, recordTrial, failedSide)' @'
+$materialCall = '        mFailureCode = EvaluatePointResponses(point, field, responseMode, recordTrial, failedSide)'
+if (-not $Source.Contains($materialCall)) {
+    $materialCall = '        mFailureCode = EvaluatePointResponses(point, field, responseMode, recordTrial, failedSide, _' +
+        "`n" + '            preparedKinematics:=preparedKinematics)'
+}
+$Source = Insert-Profile $Source $materialCall @'
         If testAssemblyMode > 0 Then QueryPerformanceCounter testMaterialStart
 '@ -Before
-$Source = Insert-Profile $Source '        mFailureCode = EvaluatePointResponses(point, field, responseMode, recordTrial, failedSide)' @'
+$Source = Insert-Profile $Source $materialCall @'
         If testAssemblyMode > 0 Then
             QueryPerformanceCounter testProjectionStart
             mTestAssemblyMaterial(testAssemblyMode) = mTestAssemblyMaterial(testAssemblyMode) + (testProjectionStart - testMaterialStart)

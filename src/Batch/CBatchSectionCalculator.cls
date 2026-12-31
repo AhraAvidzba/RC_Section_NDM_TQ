@@ -960,11 +960,12 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
     If Not mCoupledAnalysis Is Nothing And numericalReady And capacityRequested Then _
         capacityPolicyReady = TryConfigureCoupledCapacityPolicy(capacityPolicyError)
     Dim calculationBudget As CCoupledWallBudget
-    Dim assemblyBatchesBefore As Long, projectionsBefore As Long, spectralBefore As Long
+    Dim assemblyBatchesBefore As Long, projectionsBefore As Long, spectralBefore As Long, strainBatchesBefore As Long
     If Not mCoupledAnalysis Is Nothing Then
         assemblyBatchesBefore = mCoupledAnalysis.FlatAssemblyBatches
         projectionsBefore = mCoupledAnalysis.NativeProjectionCalls
         spectralBefore = mCoupledAnalysis.NativeSpectralTangentCalls
+        strainBatchesBefore = mCoupledAnalysis.NativePointStrainBatches
     End If
     If Not mCoupledAnalysis Is Nothing And numericalReady And (profile.StrengthDirectStateEnabled Or capacityRequested) Then _
         Set calculationBudget = mCoupledAnalysis.NewCombinationBudget(includeCapacitySearch:=capacityPolicyReady)
@@ -1051,6 +1052,8 @@ Private Sub RunCoupledCombination(ByVal index As Long, ByVal profile As CCalcula
         If projections > 0 Then ReportValue "Проекций уравнений ASD в библиотеке", CStr(projections)
         Dim spectral As Long: spectral = mCoupledAnalysis.NativeSpectralTangentCalls - spectralBefore
         If spectral > 0 Then ReportValue "Спектральных касательных ASD в библиотеке", CStr(spectral)
+        Dim strainBatches As Long: strainBatches = mCoupledAnalysis.NativePointStrainBatches - strainBatchesBefore
+        If strainBatches > 0 Then ReportValue "Пакетных вычислений деформаций ASD", CStr(strainBatches)
     End If
 
     ReportCoupledTransverse acceptedState, capacity

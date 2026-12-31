@@ -12,7 +12,8 @@ Private mAssembly() As Double
 Private mFlatKernel As CCoupledFlatAssemblyKernel
 Private mNativeBatchEnabled As Boolean, mQueuedPointCount As Long
 Private mQueuedPoints() As Long, mQueuedCenter() As Double, mQueuedDerivative() As Double, mQueuedSlope() As Double
-Private Declare PtrSafe Sub CopyTangentBytes Lib "kernel32" Alias "RtlMoveMemory" (ByVal destination As LongPtr, _
+Private mPointKinematics() As Double ' Центральный тензор и три ненулевые продольные производные на точку.
+Private Declare PtrSafe Sub CopyTensorBytes Lib "kernel32" Alias "RtlMoveMemory" (ByVal destination As LongPtr, _
         ByVal source As LongPtr, ByVal size As LongPtr)
 
 ' ==========================================================================
@@ -29,6 +30,7 @@ Private Const SHAPE_COUNT As Long = 16
 Private Const GAUGES As Long = 4
 Private Const WARP_GAUGE_OFFSET As Long = 3
 Private Const LOCAL_DOF As Long = PLANE_DOF + 3 * SHAPE_COUNT
+Private Const STRAIN_BYTES As Long = STRESS_COMPONENTS * 8
 Private Const TANGENT_BYTES As Long = STRESS_COMPONENTS * STRESS_COMPONENTS * 8
 
 Private Type TOutputKinematicPoint
@@ -342,7 +344,7 @@ Private Sub BuildPointOperators(ByRef indices() As Long, ByRef dx() As Double, B
     Dim i As Long, k As Long, globalIndex As Long
     Set mFlatKernel = Nothing: mNativeBatchEnabled = False: mQueuedPointCount = 0
     Erase mQueuedPoints: Erase mQueuedCenter: Erase mQueuedDerivative: Erase mQueuedSlope
-    Erase mSteelMatrices
+    Erase mSteelMatrices: Erase mPointKinematics
     If mPointCount > mConcreteCount Then ReDim mSteelMatrices(mConcreteCount + 1 To mPointCount)
     ReDim mActiveCount(1 To mPointCount)
     ReDim mActiveLocal(1 To LOCAL_DOF, 1 To mPointCount), mActiveGlobal(1 To LOCAL_DOF, 1 To mPointCount)
@@ -603,6 +605,25 @@ Friend Sub PointStrain(ByVal point As Long, ByRef field() As Double, ByRef strai
             strain(6) = strain(6) + gy * w
         End If
     Next localIndex
+End Sub
+
+' Готовит деформации текущей пробы из тех же операторов. Силовая проба пропускает точки без веса.
+Friend Function PreparePointKinematics(ByRef field() As Double, ByVal onlyWeighted As Boolean) As Boolean
+    If mFlatKernel Is Nothing Then Exit Function
+    If Not mFlatKernel.PointStrainAvailable Then Exit Function
+    PreparePointKinematics = mFlatKernel.TryPointStrains(mPointCount, UBound(field), mGradientBase, onlyWeighted, _
+        VarPtr(field(1)), VarPtr(mx(1)), VarPtr(my(1)), VarPtr(mWeight(1)), VarPtr(mOperators(1, 1, 1)), _
+        VarPtr(mActiveCount(1)), VarPtr(mActiveLocal(1, 1)), VarPtr(mActiveGlobal(1, 1)), VarPtr(mPointKinematics(1, 1)))
+End Function
+
+' Читает центральный тензор после успешной подготовки текущей пробы.
+Friend Sub PreparedPointStrain(ByVal point As Long, ByRef strain() As Double)
+    CopyTensorBytes VarPtr(strain(1)), VarPtr(mPointKinematics(1, point)), STRAIN_BYTES
+End Sub
+
+' Заполняет три ненулевые компоненты градиента в изначально нулевом массиве точки.
+Friend Sub PreparedAxialGradient(ByVal point As Long, ByRef gradient() As Double)
+    gradient(3) = mPointKinematics(7, point): gradient(5) = mPointKinematics(8, point): gradient(6) = mPointKinematics(9, point)
 End Sub
 
 ' Добавляет произведение транспонированного оператора B на вектор v для центральной станции по тем же ненулевым коэффициентам, что PointStrain.
@@ -876,9 +897,9 @@ Friend Sub AddSpatialPointEquilibrium(ByVal point As Long, ByRef stress() As Dou
         If mNativeBatchEnabled Then
             mQueuedPointCount = mQueuedPointCount + 1
             mQueuedPoints(mQueuedPointCount) = point
-            CopyTangentBytes VarPtr(mQueuedCenter(1, 1, mQueuedPointCount)), VarPtr(centerTangent(1, 1)), TANGENT_BYTES
-            CopyTangentBytes VarPtr(mQueuedDerivative(1, 1, mQueuedPointCount)), VarPtr(strainTangent(1, 1)), TANGENT_BYTES
-            CopyTangentBytes VarPtr(mQueuedSlope(1, 1, mQueuedPointCount)), VarPtr(slopeTangent(1, 1)), TANGENT_BYTES
+            CopyTensorBytes VarPtr(mQueuedCenter(1, 1, mQueuedPointCount)), VarPtr(centerTangent(1, 1)), TANGENT_BYTES
+            CopyTensorBytes VarPtr(mQueuedDerivative(1, 1, mQueuedPointCount)), VarPtr(strainTangent(1, 1)), TANGENT_BYTES
+            CopyTensorBytes VarPtr(mQueuedSlope(1, 1, mQueuedPointCount)), VarPtr(slopeTangent(1, 1)), TANGENT_BYTES
         Else
             AddSpatialFlatTangent point, centerTangent, strainTangent, slopeTangent
         End If
@@ -1591,6 +1612,7 @@ Friend Sub UseFlatAssemblyKernel(ByVal kernel As CCoupledFlatAssemblyKernel)
     ReDim mQueuedPoints(1 To mPointCount)
     ReDim mQueuedCenter(1 To 6, 1 To 6, 1 To mPointCount)
     ReDim mQueuedDerivative(1 To 6, 1 To 6, 1 To mPointCount), mQueuedSlope(1 To 6, 1 To 6, 1 To mPointCount)
+    If kernel.PointStrainAvailable Then ReDim mPointKinematics(1 To 9, 1 To mPointCount)
 End Sub
 
 ' Даёт корректору уравнений тот же проверенный вычислительный модуль сечения.
@@ -1612,9 +1634,9 @@ Private Sub FlushFlatPoints()
     mNativeBatchEnabled = False
     Dim i As Long, center(1 To 6, 1 To 6) As Double, derivative(1 To 6, 1 To 6) As Double, slope(1 To 6, 1 To 6) As Double
     For i = 1 To mQueuedPointCount
-        CopyTangentBytes VarPtr(center(1, 1)), VarPtr(mQueuedCenter(1, 1, i)), TANGENT_BYTES
-        CopyTangentBytes VarPtr(derivative(1, 1)), VarPtr(mQueuedDerivative(1, 1, i)), TANGENT_BYTES
-        CopyTangentBytes VarPtr(slope(1, 1)), VarPtr(mQueuedSlope(1, 1, i)), TANGENT_BYTES
+        CopyTensorBytes VarPtr(center(1, 1)), VarPtr(mQueuedCenter(1, 1, i)), TANGENT_BYTES
+        CopyTensorBytes VarPtr(derivative(1, 1)), VarPtr(mQueuedDerivative(1, 1, i)), TANGENT_BYTES
+        CopyTensorBytes VarPtr(slope(1, 1)), VarPtr(mQueuedSlope(1, 1, i)), TANGENT_BYTES
         AddSpatialFlatTangent mQueuedPoints(i), center, derivative, slope
     Next i
     mQueuedPointCount = 0

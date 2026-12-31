@@ -4480,16 +4480,23 @@ Private Function EvaluateCore(ByRef field() As Double, ByVal withMatrix As Boole
     If useGradientTangent Then mGradientBuilds = mGradientBuilds + 1
     Dim differenceScale As Double, plusOk As Boolean, minusOk As Boolean, failedSide As Long
     ReDim mTrialResultants(1 To COMPONENT_COUNT)
+    Dim preparedKinematics As Boolean
+    If mUseSpatialHistory Then preparedKinematics = mSection.PreparePointKinematics(field, forceEquationsOnly)
     For point = 1 To mPointCount
         If point Mod 32 = 0 Then RequireWallTime ' Нулевой вес пропускает отклик, но не проверку срока.
         mMaterialPoint = point
         mSection.point point, pointX, pointY, pointArea
         If forceEquationsOnly And pointArea = 0# Then GoTo NextEquationPoint ' Только читающие уравнения ASD: граничный отклик не имеет силового веса.
-        mSection.PointStrain point, field, mPointStrain
+        If preparedKinematics Then
+            mSection.PreparedPointStrain point, mPointStrain
+        Else
+            mSection.PointStrain point, field, mPointStrain
+        End If
         responseMode = tangentMode
         If pointArea = 0# Then responseMode = ctmStressOnly ' Граничная история проверяет материал без вклада в силовые уравнения.
         If useGradientTangent And pointArea <> 0# Then TakeGradientProbes point, field, differenceScale, plusOk, minusOk
-        mFailureCode = EvaluatePointResponses(point, field, responseMode, recordTrial, failedSide)
+        mFailureCode = EvaluatePointResponses(point, field, responseMode, recordTrial, failedSide, _
+            preparedKinematics:=preparedKinematics)
         If mFailureCode <> sfcNone Then
             mMaterialFailures = mMaterialFailures + 1: mLastFailedPoint = point: mLastFailedSide = failedSide
             Exit Function
@@ -4572,7 +4579,8 @@ End Sub
 ' поскольку ранее различавшиеся истории могут давать разные напряжения.
 Private Function EvaluatePointResponses(ByVal point As Long, ByRef field() As Double, _
         ByVal tangentMode As ECoupledTangentMode, ByVal recordTrial As Boolean, _
-        ByRef failedSide As Long, Optional ByVal endStationsOnly As Boolean = False) As ESolverFailureCode
+        ByRef failedSide As Long, Optional ByVal endStationsOnly As Boolean = False, _
+        Optional ByVal preparedKinematics As Boolean = False) As ESolverFailureCode
     If Not endStationsOnly Then
         failedSide = 0
         EvaluatePointResponses = mResponse.EvaluatePoint(point, mPointStrain, mStress, mTangent, tangentMode, recordTrial)
@@ -4580,7 +4588,11 @@ Private Function EvaluatePointResponses(ByVal point As Long, ByRef field() As Do
     If EvaluatePointResponses <> sfcNone Or Not mUseSpatialHistory Then Exit Function
 
     Dim gradient(1 To COMPONENT_COUNT) As Double, i As Long, offset As Double
-    mSection.AxialGradientAtPoint point, field, gradient
+    If preparedKinematics Then
+        mSection.PreparedAxialGradient point, gradient
+    Else
+        mSection.AxialGradientAtPoint point, field, gradient
+    End If
     For i = 1 To COMPONENT_COUNT
         offset = SPATIAL_HALF_STEP * gradient(i) ' Приращение деформации от центра до продольной точки.
         mPlusStrain(i) = mPointStrain(i) + offset
@@ -8740,11 +8752,18 @@ Private Function CompleteMaterialTrial(ByRef field() As Double) As Boolean
     RequireWallTime
     mCompletionReady = False
     mEvaluations = mEvaluations + 1
+    Dim preparedKinematics As Boolean
+    If mUseSpatialHistory Then preparedKinematics = mSection.PreparePointKinematics(field, False)
     For point = 1 To mPointCount
         If point Mod 32 = 0 Then RequireWallTime
         mMaterialPoint = point
-        mSection.PointStrain point, field, mPointStrain
-        mFailureCode = EvaluatePointResponses(point, field, ctmStressOnly, True, failedSide)
+        If preparedKinematics Then
+            mSection.PreparedPointStrain point, mPointStrain
+        Else
+            mSection.PointStrain point, field, mPointStrain
+        End If
+        mFailureCode = EvaluatePointResponses(point, field, ctmStressOnly, True, failedSide, _
+            preparedKinematics:=preparedKinematics)
         If mFailureCode <> sfcNone Then
             mMaterialFailures = mMaterialFailures + 1: mLastFailedPoint = point: mLastFailedSide = failedSide
             Exit Function

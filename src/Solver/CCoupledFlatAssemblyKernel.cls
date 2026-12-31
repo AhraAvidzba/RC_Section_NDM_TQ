@@ -10,7 +10,7 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' ============================================================================
-' Необязательное ускорение спектральной касательной, сборки и проекции уравнений ASD
+' Необязательное ускорение кинематики, касательной, сборки и проекции уравнений ASD
 ' ============================================================================
 ' Загружает только проверенную библиотеку своей разрядности из папки книги.
 ' Геометрия, тензоры и накопитель принадлежат расчётному ядру. При отсутствии
@@ -29,12 +29,14 @@ Private Const PACK_SHA256_32 As String = "F48B2F00F46EFE64B2FCD295F50D583D75ADD7
 Private Const PACK_SHA256_64 As String = "968AD853EF69BF2837E37CEC50534E7271B122286978EED25A0B25B5EC4D4A05"
 Private Const KERNEL_SHA256_32 As String = "B3143CFB48996E53055B437A8AA60E622252F10322920C403E785B65BAEFEA6C"
 Private Const KERNEL_V2_SHA256_32 As String = "D04ACC89FF5B9645C0B69A6292653F9927C7AB0190529E185B02588A609600F9"
+Private Const KERNEL_V3_SHA256_32 As String = "48EE3C954A87673C03B219AF19755987C0D7F8BBCA259D1468594CF008D835B1"
 Private Const LOAD_PACK_DEPENDENCIES As Long = &H900 ' Зависимости ищутся в папке проверенного файла и System32.
 Private Const STDCALL As Long = 4
 Private Const ARGUMENT_COUNT As Long = 17
 
 Private mLibrary As LongPtr, mEntry As LongPtr, mProjectionEntry As LongPtr, mSpectralEntry As LongPtr
-Private mBatches As Long, mProjections As Long, mSpectralTangents As Long
+Private mPointStrainEntry As LongPtr
+Private mBatches As Long, mProjections As Long, mSpectralTangents As Long, mPointStrainBatches As Long
 
 ' Проверяет файл перед загрузкой. Блокировка записи сохраняется до открытия модуля системой.
 Friend Sub TryLoad(ByVal folder As String)
@@ -44,6 +46,14 @@ Friend Sub TryLoad(ByVal folder As String)
     #If Win64 Then
         LoadVerified folder & "\NdmAsdAssembly64.dll", "NdmAssemblePointsV1", PACK_SHA256_64, 8704
     #Else
+        LoadVerified folder & "\NdmAsdKernel32V3.dll", "_NdmAssemblePointsV1@68", KERNEL_V3_SHA256_32, 15360
+        If mLibrary <> 0 Then
+            mProjectionEntry = GetProcAddress(mLibrary, "_NdmProjectEquationsV1@76")
+            mSpectralEntry = GetProcAddress(mLibrary, "_NdmSpectralTangentV1@24")
+            mPointStrainEntry = GetProcAddress(mLibrary, "_NdmPointStrainV1@52")
+            If mProjectionEntry <> 0 And mSpectralEntry <> 0 And mPointStrainEntry <> 0 Then Exit Sub
+            ReleaseLibrary
+        End If
         LoadVerified folder & "\NdmAsdKernel32V2.dll", "_NdmAssemblePointsV1@68", KERNEL_V2_SHA256_32, 12800
         If mLibrary <> 0 Then
             mProjectionEntry = GetProcAddress(mLibrary, "_NdmProjectEquationsV1@76")
@@ -129,6 +139,34 @@ Friend Property Get SpectralTangents() As Long
     SpectralTangents = mSpectralTangents
 End Property
 
+' Сообщает о наличии пакетной кинематики сечения в проверенной библиотеке.
+Friend Property Get PointStrainAvailable() As Boolean
+    PointStrainAvailable = (mPointStrainEntry <> 0)
+End Property
+
+' Считает успешные вызовы пакетной кинематики, включая читающие пробы.
+Friend Property Get PointStrainBatches() As Long
+    PointStrainBatches = mPointStrainBatches
+End Property
+
+' Передаёт неизменяемые операторы и тензорный буфер текущей пробы. Буфер читается только после успеха.
+Friend Function TryPointStrains(ByVal count As Long, ByVal fieldCount As Long, ByVal gradientBase As Long, _
+        ByVal onlyWeighted As Boolean, ByVal field As LongPtr, ByVal x As LongPtr, ByVal y As LongPtr, _
+        ByVal weights As LongPtr, ByVal operators As LongPtr, ByVal activity As LongPtr, _
+        ByVal localDegrees As LongPtr, ByVal globalDegrees As LongPtr, ByVal strains As LongPtr) As Boolean
+    If mPointStrainEntry = 0 Then Exit Function
+    Dim arguments(0 To 12) As Variant
+    arguments(0) = count: arguments(1) = fieldCount: arguments(2) = gradientBase: arguments(3) = Abs(CLng(onlyWeighted))
+    arguments(4) = field: arguments(5) = x: arguments(6) = y: arguments(7) = weights: arguments(8) = operators
+    arguments(9) = activity: arguments(10) = localDegrees: arguments(11) = globalDegrees: arguments(12) = strains
+    TryPointStrains = TryInvoke(mPointStrainEntry, arguments)
+    If TryPointStrains Then
+        mPointStrainBatches = mPointStrainBatches + 1
+    Else
+        mPointStrainEntry = 0 ' Остальные операции библиотеки сохраняют собственные точки входа.
+    End If
+End Function
+
 ' Собирает матрицу из готовых спектральных величин. Напряжения и история материала остаются в VBA.
 Friend Function TryAssembleSpectral(ByVal elastic As LongPtr, ByVal initial As LongPtr, ByVal nominal As LongPtr, _
         ByVal jacobian As LongPtr, ByVal projectors As LongPtr, ByVal tangent As LongPtr) As Boolean
@@ -201,7 +239,7 @@ End Function
 
 ' Освобождает системный модуль после завершения расчёта или при отказе вызова.
 Private Sub ReleaseLibrary()
-    mEntry = 0: mProjectionEntry = 0: mSpectralEntry = 0
+    mEntry = 0: mProjectionEntry = 0: mSpectralEntry = 0: mPointStrainEntry = 0
     If mLibrary <> 0 Then FreeLibrary mLibrary
     mLibrary = 0
 End Sub
