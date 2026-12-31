@@ -18,6 +18,7 @@ Private mSource As CCoupledSectionAnalysis, mSpec As CMaterialModelSpec
 Private mPolicy As CCoupledSearchAccuracy, mBudget As CCoupledWallBudget
 Private mOffset() As Double, mDirection() As Double, mIterations As Long
 Private mDetails As String, mReady As Boolean, mUsed As Boolean
+Private mPeakPhaseDetails As String
 Private mPeak As Double, mError As Double, mActual() As Double, mDesign As Boolean, mByDrop As Boolean
 Private mPeakFields As Collection
 Private mCheckpointChecks As Long, mCheckpointHits As Long
@@ -81,6 +82,8 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
             mDetails = "Не проверено равновесие максимума принятой ветви."
             If Not ReadAcceptedPoint(branch, fields, peak, top, estimate, actual) Then Exit Function
             cachedPeak = peak
+            If material And Not mPolicy.StopAfterFirstPeak Then _
+                RefineMaterialBranchPeakPhase branch, fields, peak, top, estimate
         End If
         If material Then
             ' Материальный конец уже принят. При неопределённом положении расчётной нагрузки
@@ -145,6 +148,41 @@ Friend Function Confirm(ByVal branch As CCoupledFieldContinuation) As Boolean
     mPeak = top: mActual = actual: mError = estimate: mByDrop = Not material
     Confirm = True
 End Function
+
+' Уточняет погрешность сохранённого максимума после материального окончания в полном режиме.
+' Использует текущий наблюдатель опоры пика. Прибавляет к расчёту только короткую пробу в пределах общего срока.
+Private Sub RefineMaterialBranchPeakPhase(ByVal branch As CCoupledFieldContinuation, ByVal fields As Collection, _
+        ByVal index As Long, ByVal top As Double, ByRef estimate As Double)
+    Const PROBE_SECONDS As Double = 4#
+    Const REMAINING_RESERVE As Double = 2#
+    Dim allowance As Double, improved As Double, absolute As Double, relative As Double
+    Dim prior() As Double, field() As Double, child As New CCoupledWallBudget, measured As Boolean
+    Dim started As Double, number As Long, source As String, description As String
+    allowance = mPolicy.PeakTolerance(top)
+    If estimate <= allowance Or mObserver Is Nothing Then Exit Sub
+    If mBudget.SecondsRemainingAt(Timer) < PROBE_SECONDS + REMAINING_RESERVE Then Exit Sub
+    prior = fields(index - 1): field = fields(index)
+    branch.ReadEquilibriumTolerances absolute, relative
+    child.Initialize PROBE_SECONDS, mBudget
+    started = mBudget.ElapsedSeconds
+    mObserver.SetWallBudget child
+    On Error GoTo Interrupted
+    measured = mObserver.TryRecordedPeakPhaseBound(mOffset, mDirection, prior, field, top, absolute, relative, allowance, improved)
+Finished:
+    mObserver.SetWallBudget mBudget
+    If measured Then
+        mPeakPhaseDetails = " Оценка равновесия максимума на подобранной фазе " & CStr(improved) & _
+            " вместо " & CStr(estimate) & "; проверка за " & CStr(mBudget.ElapsedSeconds - started) & " с."
+        estimate = improved
+    End If
+    Exit Sub
+Interrupted:
+    number = Err.Number: source = Err.Source: description = Err.Description
+    mObserver.DiscardStep
+    If number = vbObjectError + 1874 And source = "CCoupledWallBudget" And child.IsExpired Then Resume Finished
+    mObserver.SetWallBudget mBudget
+    Err.Raise number, source, description
+End Sub
 
 ' Сохраняет правое усилие и принятую историю. Уточнение выполняется только у наблюдателя.
 ' Проба имеет смысл, когда даже при нулевой ошибке правого поля можно отделить требуемый спад от пика.
@@ -292,7 +330,7 @@ End Property
 
 ' Возвращает численные причины принятия или отказа без ввода-вывода и изменения состояния.
 Friend Property Get DiagnosticDetails() As String
-    DiagnosticDetails = mDetails
+    DiagnosticDetails = mDetails & mPeakPhaseDetails
     If mCheckpointChecks > 0 Then DiagnosticDetails = DiagnosticDetails & " Точных восстановлений материального префикса: " & _
         CStr(mCheckpointHits) & "/" & CStr(mCheckpointChecks) & "."
 End Property

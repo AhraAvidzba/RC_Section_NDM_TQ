@@ -397,6 +397,122 @@ Friend Function TryRecordedPhaseResponse(ByRef offset() As Double, ByRef directi
     TryRecordedPhaseResponse = True
 End Function
 
+' Проверяет другое условие фазы в том же равновесном поле. Приёмку истории и шаг решателя не выполняет.
+Friend Function TryRecordedPeakPhaseBound(ByRef offset() As Double, ByRef direction() As Double, ByRef prior() As Double, _
+        ByRef field() As Double, ByVal factor As Double, ByVal absolute As Double, ByVal relative As Double, _
+        ByVal allowance As Double, ByRef uncertainty As Double) As Boolean
+    Const MIN_ALIGNMENT As Double = 0.000001
+    Const MIN_WEIGHT_RATIO As Double = 0.000001
+    If mHybridActive Or Not mUseSpatialHistory Or Not HasPrincipalBoundaries Or WallTimeExpired Then Exit Function
+    If factor <= 0# Or absolute <= 0# Or allowance <= 0# Then Exit Function
+    Dim physical As Long, fieldCount As Long, rows As Long, i As Long, j As Long, pass As Long
+    Dim width As Double, incoming() As Double, jacobian() As Double, basis() As Double, bands() As Double
+    Dim heading() As Double, orientation As Double, alignment As Double, metricIncoming() As Double
+    Dim weights() As Double, dual() As Double, normal() As Double, motion() As Double, largest As Double
+    Dim candidateError As Double, fits As Boolean, revision As Long, phase As New CCoupledPeakDualPhase
+    physical = mGaugeStart - 1: fieldCount = physical - GAUGE_COUNT: rows = physical + COMPONENT_COUNT
+    width = SpatialFieldDistance(prior, field): revision = mAcceptedRevision
+    If fieldCount <= 0 Or width <= 0# Then Exit Function
+    If Not PrepareRecordedPeakJacobian(offset, direction, field, factor, width, absolute, relative, jacobian, bands, basis) Then Exit Function
+    If Not phase.TryTangent(jacobian, physical, fieldCount, heading, orientation) Then Exit Function
+    ReDim incoming(1 To mDegreeCount), weights(1 To rows)
+    For i = 1 To physical: incoming(i) = field(i) - prior(i): Next i
+    Call ArcPhysicalSquare(incoming, metricIncoming, True)
+    For j = 1 To fieldCount
+        For i = 1 To physical: alignment = alignment + heading(j) * basis(i, j) * metricIncoming(i): Next i
+    Next j
+    If Abs(alignment) < MIN_ALIGNMENT * width ^ 2 Then Exit Function
+    If alignment < 0# Then
+        For j = 1 To fieldCount: heading(j) = -heading(j): Next j
+        orientation = -orientation
+    End If
+    For i = 1 To rows: weights(i) = 1#: Next i
+    For pass = 1 To 3
+        If WallTimeExpired Then Exit For
+        If Not phase.TryNormal(jacobian, bands, weights, heading, orientation, mWallBudget, dual, normal) Then Exit For
+        ReDim motion(1 To mDegreeCount)
+        For j = 1 To fieldCount
+            For i = 1 To physical: motion(i) = motion(i) + normal(j) * basis(i, j): Next i
+        Next j
+        fits = CheckRecordedPeakPhase(offset, direction, field, factor, incoming, motion, width, absolute, relative, allowance, candidateError)
+        If mAcceptedRevision <> revision Then _
+            Err.Raise 5, "CCoupledNewtonSolver", "Проверка фазовой плоскости изменила принятую историю материала."
+        DiscardStep
+        If fits Then
+            uncertainty = candidateError: TryRecordedPeakPhaseBound = True
+            Exit Function
+        End If
+        largest = 0#
+        For i = 1 To rows: largest = GeomMax(largest, Abs(dual(i))): Next i
+        If largest <= 0# Then Exit For
+        For i = 1 To rows: weights(i) = Sqr(GeomMax(MIN_WEIGHT_RATIO, Abs(dual(i)) / largest)): Next i
+    Next pass
+End Function
+
+' Собирает слабые строки и шесть силовых проекций в тех же координатах без изменения предыстории.
+Private Function PrepareRecordedPeakJacobian(ByRef offset() As Double, ByRef direction() As Double, ByRef field() As Double, _
+        ByVal factor As Double, ByVal width As Double, ByVal absolute As Double, ByVal relative As Double, _
+        ByRef jacobian() As Double, ByRef bands() As Double, ByRef basis() As Double) As Boolean
+    Dim physical As Long, variables As Long, rows As Long, i As Long, j As Long, k As Long, tolerance As Double
+    Dim load(1 To COMPONENT_COUNT) As Double, direct(1 To COMPONENT_COUNT) As Double
+    Dim matrix() As Double, reduced() As Double, fieldScales() As Double, resultants() As Double, kin As New CCoupledMinimaxBasis
+    physical = mGaugeStart - 1: variables = physical + 1: rows = physical + COMPONENT_COUNT
+    DiscardStep
+    ReDim mControlProjection(1 To mDegreeCount), fieldScales(1 To mDegreeCount)
+    ConfigureControlledLoad offset, direction
+    mControlActive = False: mArcLoadProjection = 0#: mSpatialArcRadius = 0#: Set mFieldConstraint = Nothing
+    SetControlledLoad factor, load
+    If Not Evaluate(field, True, recordTrial:=False, consistentBranch:=True, refinedBranch:=True, forceEquationsOnly:=True) Then Exit Function
+    tolerance = EquilibriumTolerance(absolute, relative)
+    If EquilibriumNorm(load, field) > tolerance Or Not GaugesVerified(tolerance) Then Exit Function
+    mTrialLambda = factor
+    If Not ReadTerminalResultantResiduals(direct, resultants) Then Exit Function
+    BuildControlledMatrix matrix, mDegreeCount + 1, field
+    For i = 1 To mDegreeCount: fieldScales(i) = 1#: Next i
+    PrepareSpatialArcMetric
+    If Not kin.Prepare(physical, GAUGE_COUNT, matrix, mSpatialArcMetric, fieldScales) Then Exit Function
+    kin.Reduce matrix, width, reduced
+    kin.CopyFieldLoadProjection width, basis
+    ReDim jacobian(1 To rows, 1 To variables), bands(1 To rows)
+    For i = 1 To physical
+        bands(i) = GeomMax(absolute, Abs(mResidual(i)))
+        For j = 1 To variables
+            jacobian(i, j) = reduced(j, i)
+            For k = 1 To COMPONENT_COUNT
+                jacobian(physical + k, j) = jacobian(physical + k, j) + resultants(i, k) * reduced(j, i)
+            Next k
+        Next j
+    Next i
+    For k = 1 To COMPONENT_COUNT: bands(physical + k) = GeomMax(absolute, Abs(direct(k))): Next k
+    PrepareRecordedPeakJacobian = True
+End Function
+
+' Пригодность фазовой оценки проверяется исходными уравнениями без единой корректирующей итерации.
+Private Function CheckRecordedPeakPhase(ByRef offset() As Double, ByRef direction() As Double, ByRef field() As Double, _
+        ByVal factor As Double, ByRef incoming() As Double, ByRef motion() As Double, ByVal width As Double, _
+        ByVal absolute As Double, ByVal relative As Double, ByVal allowance As Double, ByRef candidateError As Double) As Boolean
+    Dim length As Double, coordinate As Double, phaseWidth As Double, reached As Double, i As Long
+    Dim projection() As Double, prediction() As Double
+    length = Sqr(ArcPhysicalSquare(motion, projection, True))
+    If length <= 0# Then Exit Function
+    For i = 1 To mGaugeStart - 1
+        projection(i) = projection(i) / length
+        coordinate = coordinate + projection(i) * field(i)
+        phaseWidth = phaseWidth + projection(i) * incoming(i)
+    Next i
+    If Abs(phaseWidth) < 0.000001 * width Then Exit Function
+    prediction = field
+    If Not TryGuidedEquilibrium(offset, direction, projection, coordinate, factor, reached, prediction, Abs(phaseWidth), _
+            absolute, relative, 0, checkSeed:=True, refinedControl:=True) Then Exit Function
+    If reached <> factor Then Exit Function
+    For i = 1 To mDegreeCount
+        If mCandidate(i) <> field(i) Then Exit Function
+    Next i
+    If CandidateEquilibriumUse(absolute, relative) > 1# Or GoverningMaterialUse(False) > 1# Then Exit Function
+    If Not TrialLambdaUncertainty(absolute, 0#, candidateError, componentwise:=True, projectedAllowance:=allowance) Then Exit Function
+    CheckRecordedPeakPhase = (candidateError > 0# And candidateError <= allowance)
+End Function
+
 ' Уточняет опору при том же lambda, фазе и предыстории; основная ветвь не меняется.
 Friend Function TryRefineRecordedPhaseSupport(ByRef origin() As Double, ByVal factor As Double, _
         ByVal width As Double, ByVal absolute As Double, ByVal relative As Double, _

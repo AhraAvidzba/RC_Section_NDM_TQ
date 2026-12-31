@@ -3335,6 +3335,15 @@
               "longitudinal": 0.11171298776731282
             },
             "confirmed_material_limit": false
+          },
+          {
+            "source": "CoupledASDRecordedPeakPhaseSource20270101.zip/Independent/P54FixedAxialTangent0101.zip",
+            "report": "Coupled6DASDRecordedPeakPhaseSource_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "checked_anchors": [31, 131, 164, 185, 199, 206],
+            "confirmed_material_limit": false,
+            "reason": "На поздних опорах фиксированная и масштабируемая производные N дают плато накопленного сжатия при общей исходной нагрузке. Рабочий путь не изменялся."
           }
         ],
         "56": [
@@ -3494,6 +3503,17 @@
             "automatic_peak_seconds": 1.282958984375,
             "terminal_factor": 99.16935872489258,
             "reason": "В холодной опытной сборке фазовая плоскость выбрана автоматически. Совпали все поля ранее подтверждённой ветви."
+          },
+          {
+            "source": "CoupledASDRecordedPeakPhaseSource20270101.zip/Verification.json",
+            "report": "Coupled6DASDRecordedPeakPhaseSource_2027-01-01.md",
+            "status": "OK",
+            "cold_confirmed": true,
+            "verified_cold_fields": 75,
+            "cold_factor": 112.71350119082794,
+            "automatic_peak_uncertainty": 0.005204006439224465,
+            "automatic_peak_seconds": 1.35009765625,
+            "reason": "Рабочий модуль оценки пика повторил результат опытной сборки на холодной ветви с подтверждённым окончанием по сжатию бетона."
           }
         ],
         "24": [
@@ -3716,6 +3736,15 @@
             "concrete_use": 0.9950210716006678,
             "solver_seconds": 183.3671875,
             "confirmed_cold": true
+          },
+          {
+            "source": "CoupledASDRecordedPeakPhaseSource20270101.zip/Verification.json",
+            "report": "Coupled6DASDRecordedPeakPhaseSource_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": [92, 92, 99],
+            "previous_confirmed_fields": 102,
+            "reason": "Два запуска с рабочим модулем и контроль на прежнем коде оценки пика исчерпали срок до материального окончания. Все поля совпадают с префиксом ранее подтверждённой ветви."
           }
         ],
         "49": [
