@@ -3359,6 +3359,20 @@
             "force_equilibrium_use": 0.9998999991804992,
             "joint_second_residual": 1.131550111627371,
             "confirmed_material_limit": false
+          },
+          {
+            "source": "CoupledASDPeakDualPlane20261231.zip/Verification.json",
+            "report": "Coupled6DASDPeakDualPlane_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "replayed_fields": 49,
+            "peak_factor": 112.71350119082794,
+            "peak_uncertainty_excel": 0.00510688061357475,
+            "peak_phase_angle_degrees": 45,
+            "terminal_factor": 93.4893707662602,
+            "terminal_concrete_use": 0.999874451170022,
+            "terminal_uncertainty_excel": 0.008676554708346081,
+            "reason": "Excel повторил одну историю из 49 полей. Оценки пика и материального окончания прошли допуск 2 %. Для проверки пика фазовая плоскость передана из численного опыта. Холодный поиск остаётся открытым."
           }
         ],
         "54": [
