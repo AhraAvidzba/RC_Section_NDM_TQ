@@ -1131,6 +1131,19 @@
             "tension_table_transition_point": 52,
             "tension_table_transition_z_over_l": 3.8926041373294246e-8,
             "first_rejected_ratio": 5.775462847325
+          },
+          {
+            "source": "CoupledASDContinuousKnotsCold20261231.zip/Cold/Continuous.zip/Verification.json",
+            "report": "Coupled6DASDContinuousKnotsCold_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "limit_seconds": 240,
+            "maximum_equilibrium_factor": 56.259370833975744,
+            "maximum_compression_use": 0.9157092138780156,
+            "identical_primary_fields": 90,
+            "identical_retry_prefix": 47,
+            "verified_fields_in_candidate": 138
           }
         ],
         "52": [
