@@ -3125,6 +3125,29 @@
             "concrete_use": 0.9998157737640946,
             "terminal_independent_uncertainty": 0.08773897891011748,
             "reason": "Секущая с более ранней опоры быстрее достигла материальной полосы, но оценка нагрузки на конечном поле существенно превысила 2 %."
+          },
+          {
+            "source": "CoupledASDPointed24FailedCorrectionProfile20261231.zip/Verification.json",
+            "report": "Coupled6DASDPointed24FailedCorrectionProfile_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": 100,
+            "profiled_correction_attempts": 195,
+            "profiled_rejected_correction_attempts": 117,
+            "profiled_rejected_correction_seconds": 156.80078125,
+            "reason": "В профилированном холодном опыте главные затраты пришлись на отклонённые коррекции после пика. OpenSees повторил 100 полей. Проверка расширения кэша не обнаружила подходящих полных чтений."
+          },
+          {
+            "source": "CoupledASDPointed24FailedCorrectionProfile20261231.zip/Studies/P24Secant112TerminalTangent.json",
+            "report": "Coupled6DASDPointed24FailedCorrectionProfile_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "fields": 155,
+            "phase_entry_field": 112,
+            "terminal_factor": 45.85264701850788,
+            "concrete_use": 0.9998234521899414,
+            "terminal_independent_uncertainty": 0.05207422400759851,
+            "reason": "Между предыдущими точками раннего и позднего входа сжатие достигло 99,982 % предельного, но независимая оценка нагрузки осталась выше 2 %."
           }
         ],
         "26": [
