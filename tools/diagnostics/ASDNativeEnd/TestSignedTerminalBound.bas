@@ -65,8 +65,32 @@ Public Function TestRunSignedTerminalBound(ByVal inputPath As String, ByVal outp
     If Seek(inputFile) <> LOF(inputFile) + 1 Then Err.Raise 5, , "Лишние данные после тестовых систем."
     Close #inputFile: Close #outputFile
     If TestNarrowSignedSupport() <> expectNarrowSupport Then Err.Raise 5, , "Неожиданный итог проверки узкой силовой полосы."
+    TestCenteredResultantSupport
     TestRunSignedTerminalBound = "OK"
 End Function
+
+' -------------------- ДЛЯ ТЕСТОВ --------------------
+' Проверяет аналитические верхние границы с силовой полосой и сохранённой управляющей невязкой.
+Private Sub TestCenteredResultantSupport()
+    Dim residual(1 To 4) As Double, weights(1 To 4) As Double, resultants(1 To 6) As Double
+    Dim projection(1 To 2, 1 To 6) As Double, upper As Double
+    Dim evaluator As New CCoupledSignedTerminalBound
+    weights(1) = 1#: weights(2) = 1#: weights(3) = 2#: weights(4) = 3#
+    projection(1, 1) = 1#: projection(2, 1) = 1#
+    residual(4) = 2#
+    If Not evaluator.TryCenteredUpper(1#, residual, weights, resultants, projection, upper) Then _
+        Err.Raise 5, , "Не найдена симметричная верхняя граница."
+    If upper < 9# - 0.000000001 Or upper > 9# + 0.000001 Then _
+        Err.Raise 5, , "Сумма слабых остатков ограничена полосой, управляющий вклад должен сохраниться."
+    residual(1) = 1.5: resultants(1) = 1.5
+    If Not evaluator.TryCenteredUpper(1#, residual, weights, resultants, projection, upper) Then _
+        Err.Raise 5, , "Не учтена измеренная слабая невязка."
+    If upper < 9.5 - 0.000000001 Or upper > 9.5 + 0.000001 Then _
+        Err.Raise 5, , "Силовая полоса не покрывает измеренную невязку."
+    resultants(1) = 1.51
+    If evaluator.TryCenteredUpper(1#, residual, weights, resultants, projection, upper) Then _
+        Err.Raise 5, , "Приняты несовместимые слабые остатки и остатки усилий."
+End Sub
 
 ' -------------------- ДЛЯ ТЕСТОВ --------------------
 ' Проверяет ненулевую ширину, меньшую порога улучшения прямого симплекса.

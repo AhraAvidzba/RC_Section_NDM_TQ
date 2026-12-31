@@ -19,6 +19,57 @@ Private Const RESULTANT_COUNT As Long = 6
 Private Const DUAL_CHECK_MARGIN As Double = 0.00000002 ' Допуск согласования прямой и двойственной задач CCoupledMinimaxStep.
 Private Const SUPPORT_ROUNDING As Double = 3.552713678800501E-15 ' Запас арифметики при нормировке линейной цели.
 
+' Ограничивает модуль поправки lambda внутри симметричных полос слабых уравнений и шести усилий.
+' Связи и управляющая строка сохраняют собственные покомпонентные полосы.
+Friend Function TryCenteredUpper(ByVal floor As Double, ByRef residual() As Double, ByRef weights() As Double, _
+        ByRef resultants() As Double, ByRef projection() As Double, ByRef upper As Double) As Boolean
+    If Not IsFiniteDouble(floor) Or floor <= 0# Then Exit Function
+    On Error GoTo FailedArithmetic
+    Dim weakCount As Long, count As Long, i As Long, forceIndex As Long
+    weakCount = UBound(projection, 1): count = UBound(residual)
+    If weakCount < 1 Or count <= weakCount Or LBound(projection, 1) <> 1 Or LBound(projection, 2) <> 1 Or _
+        UBound(projection, 2) <> RESULTANT_COUNT Or LBound(resultants) <> 1 Or UBound(resultants) <> RESULTANT_COUNT Or _
+        LBound(residual) <> 1 Or LBound(weights) <> 1 Or UBound(weights) <> count Then Exit Function
+
+    Dim rowWidth() As Double, objective() As Double, widths() As Double, planes() As Double, bounds() As Double
+    Dim objectiveScale As Double, projected As Double, gap As Double, coefficient As Double, forceWidth As Double
+    ReDim rowWidth(1 To weakCount), objective(1 To weakCount, 1 To 1), widths(1 To weakCount)
+    ReDim planes(1 To weakCount, 1 To 2 * RESULTANT_COUNT), bounds(1 To 2 * RESULTANT_COUNT)
+    Dim remainder As Double, support As Double
+    For i = 1 To count
+        If Not IsFiniteDouble(residual(i)) Or Not IsFiniteDouble(weights(i)) Then Exit Function
+        If i <= weakCount Then
+            rowWidth(i) = GeomMax(floor, Abs(residual(i))): widths(i) = 1#
+            objectiveScale = objectiveScale + Abs(weights(i)) * rowWidth(i)
+        Else
+            remainder = remainder + Abs(weights(i)) * GeomMax(floor, Abs(residual(i)))
+        End If
+    Next i
+    For forceIndex = 1 To RESULTANT_COUNT
+        If Not IsFiniteDouble(resultants(forceIndex)) Then Exit Function
+        projected = 0#
+        For i = 1 To weakCount
+            coefficient = projection(i, forceIndex)
+            If Not IsFiniteDouble(coefficient) Then Exit Function
+            projected = projected + coefficient * residual(i)
+            planes(i, forceIndex) = coefficient * rowWidth(i) / floor
+            planes(i, forceIndex + RESULTANT_COUNT) = -planes(i, forceIndex)
+        Next i
+        gap = Abs(projected - resultants(forceIndex))
+        If gap > 0.00001 * floor Then Exit Function ' Полосы должны описывать одну и ту же силовую сборку.
+        forceWidth = (GeomMax(floor, Abs(resultants(forceIndex))) + gap) / floor
+        bounds(forceIndex) = forceWidth: bounds(forceIndex + RESULTANT_COUNT) = forceWidth
+    Next forceIndex
+    If objectiveScale > 0# Then
+        If Not TrySupport(1#, 2# * objectiveScale, weights, rowWidth, objective, widths, planes, bounds, support) Then Exit Function
+    End If
+    upper = support + remainder
+    TryCenteredUpper = IsFiniteDouble(upper)
+    Exit Function
+FailedArithmetic:
+    If Err.Number <> 6 And Err.Number <> 11 Then Err.Raise Err.Number, Err.Source, Err.Description
+End Function
+
 ' Возвращает границы поправки к текущему lambda по проверенной сопряжённой строке.
 ' Граница учитывает проверяемый вклад остатка сопряжённого уравнения.
 Friend Function TryEvaluate(ByVal floor As Double, ByRef residual() As Double, ByRef weights() As Double, _

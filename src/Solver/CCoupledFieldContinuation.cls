@@ -2600,7 +2600,7 @@ End Function
 ' Считает единую оценку для проверки и уточнения стальной точки в выбранном режиме продолжения.
 Private Function EstimateMaterialUncertainty(ByVal material As CCoupledFieldMaterialControl, ByRef estimate As Double, _
         Optional ByVal useMeasuredResidual As Boolean = False, Optional ByVal resolutionThreshold As Double = -1#, _
-        Optional ByRef resolutionLower As Double = -1#) As Boolean
+        Optional ByRef resolutionLower As Double = -1#, Optional ByVal projectedAllowance As Double = -1#) As Boolean
     resolutionLower = -1#
     If mUseSignedSteelTerminal And material.Kind = cplSteel Then
         EstimateMaterialUncertainty = mSolver.TrySignedSteelTerminalBound(mAbsolute, material, estimate, _
@@ -2608,7 +2608,8 @@ Private Function EstimateMaterialUncertainty(ByVal material As CCoupledFieldMate
     ElseIf useMeasuredResidual Then
         EstimateMaterialUncertainty = mSolver.TrialMeasuredLambdaUncertainty(estimate)
     Else
-        EstimateMaterialUncertainty = mSolver.TrialLambdaUncertainty(mAbsolute, 0#, estimate, componentwise:=True)
+        EstimateMaterialUncertainty = mSolver.TrialLambdaUncertainty(mAbsolute, 0#, estimate, componentwise:=True, _
+            projectedAllowance:=projectedAllowance)
     End If
 End Function
 
@@ -2821,7 +2822,7 @@ Private Function MeasureMaterialStep(ByVal material As CCoupledFieldMaterialCont
         ByVal coordinate As Double, ByRef anchor() As Double, ByRef field() As Double, ByVal length As Double, _
         ByVal prior As Double, ByVal lower As Double, ByRef trial() As Double, ByVal factor As Double, _
         ByRef estimate As Double, ByRef remaining As Double, Optional ByVal resolutionThreshold As Double = -1#, _
-        Optional ByRef resolutionLower As Double = -1#) As Boolean
+        Optional ByRef resolutionLower As Double = -1#, Optional ByVal projectedTarget As Double = -1#) As Boolean
     If mBudget.IsExpired Or factor < lower Or factor > mMaximum Then Exit Function
     Dim value As Double, travel As Double, advance As Double, extent As Double, checked As Double
     Dim site As Long, station As Long, kind As ECoupledPhysicalLimitKind, use As Double
@@ -2841,7 +2842,7 @@ Private Function MeasureMaterialStep(ByVal material As CCoupledFieldMaterialCont
     If site <> material.Point Or station <> material.Side Or kind <> material.Kind Or use > 1# Then Exit Function
     If Not TryMaterialRemainder(material, trial, factor, prior, remaining) Then Exit Function
     MeasureMaterialStep = EstimateMaterialUncertainty(material, estimate, _
-        resolutionThreshold:=resolutionThreshold, resolutionLower:=resolutionLower)
+        resolutionThreshold:=resolutionThreshold, resolutionLower:=resolutionLower, projectedAllowance:=projectedTarget - remaining)
 End Function
 
 ' Уточняет пробное равновесие в предельной полосе, когда обычная поправка не прошла проверку точности.
@@ -3446,8 +3447,10 @@ Private Function TryConfirmPhaseMaterial(ByRef previous() As Double, ByRef ancho
     tolerance = mPolicy.MaterialTolerance(factor, factor)
     resolutionThreshold = -1#
     If mUseSteelResolutionFloor And kind = cplSteel Then resolutionThreshold = tolerance
+    Dim projectedTarget As Double: projectedTarget = -1#
+    If kind = cplConcreteCompression Then projectedTarget = tolerance ' Остаток до предельной деформации исключается из этого бюджета.
     If Not MeasureMaterialStep(material, phase, coordinate, anchor, field, width, prior, 0#, _
-        field, factor, estimate, remainder, resolutionThreshold, resolutionLower) Then Exit Function
+        field, factor, estimate, remainder, resolutionThreshold, resolutionLower, projectedTarget) Then Exit Function
     mUncertainty = estimate: mRemainder = remainder
     ' У бетонного окончания сначала проверяем уже найденное поле по более строгому допуску равновесия.
     ' Запас до предельной деформации и заданный допуск нагрузки остаются прежними.
