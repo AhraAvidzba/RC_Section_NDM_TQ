@@ -3042,6 +3042,24 @@
             "fields": [107, 76],
             "peak_factor": 66.06784844454653,
             "reason": "Холодное окно после восстановления нагрузки открылось на поле №71 и за 70 проб приняло 42 поля. Первая ветвь вернулась к λ = 0. Повтор исчерпал общий срок 240 с. Обе истории подтверждены независимым повтором OpenSees."
+          },
+          {
+            "source": "CoupledASDPointedRedistributionWindow20261231.zip/Studies/P24RedistributionGrowthSerialProof.zip/Verification.json",
+            "report": "Coupled6DASDPointedRedistributionWindow_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": 140,
+            "phase_entry_field": 113,
+            "phase_entry_seconds": 219.712890625,
+            "peak_factor": 66.06784844454653,
+            "last_factor": 45.815908091129664,
+            "last_recorded_material": {
+              "concrete": 0.9960482067961463,
+              "longitudinal": 0.05454341034728781,
+              "hoop": 0.2817505661710201
+            },
+            "terminal_independent_uncertainty": 0.03023967735159478,
+            "reason": "Холодный эксперимент с разгрузкой стали как признаком входа и увеличением фазовой ширины локализовал предельное сжатие. OpenSees повторил 140 полей. Допуск неопределённости нагрузки 2 % в последней точке не подтверждён до общего срока."
           }
         ],
         "26": [
