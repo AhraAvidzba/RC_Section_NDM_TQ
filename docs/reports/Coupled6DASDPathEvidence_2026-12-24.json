@@ -1160,6 +1160,20 @@
             "identical_retry_prefix": 47,
             "verified_fields_in_candidate": 138,
             "exact_projector_comparisons": 8192
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48RestoredProgress20270101.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48RestoredProgress_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 242,
+            "independent_verified_fields": 243,
+            "independent_field_factor": 47.85713624576189,
+            "independent_field_compression_use": 0.9783260686124633,
+            "independent_field_equilibrium_ratio": 0.9998841360922458,
+            "fixed_width_best_ratio_at_required_forward": 1.0003812116042177,
+            "shortened_width_ratio": 0.2531858546235019
           }
         ],
         "52": [
