@@ -3145,6 +3145,22 @@
             "source": "CoupledStandardSpatialTerminalConfirmation20261218.zip/Excel/PointedFull28/InputToResults.json",
             "status": "NumFail",
             "reason": "Сочетание Coupled71: Несущая способность: Достигнуто λ = 0 при постоянной нагрузке после пика: предел деформаций не достигнут. Эта проверка не получила подтверждённого численного результата; сам статус NumFail не доказывает физическое невыполнение. Проверьте исходные данные и диагностику расчёта. Исходная строка сочетания: Config!H71:V71."
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed28FrozenTransfer20270101.zip/Verification.json",
+            "report": "Coupled6DASDPointed28FrozenTransfer_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 61,
+            "independent_first_factor": 57.77504725760228,
+            "direct_continuation_fields": 67,
+            "balanced_anchor_field": 63,
+            "balanced_anchor_post_commit_ratio": 0.9718592400984026,
+            "balanced_continuation_fields": 66,
+            "balanced_continuation_factor": 58.485846404886416,
+            "last_concrete_use": 0.13290655217219952,
+            "excel_open_failures": 2
           }
         ],
         "30": [
