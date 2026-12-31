@@ -2573,6 +2573,16 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
             "reason": "Лимит 240 с на нисходящей ветви: предел деформаций не достигнут. Достигнуто λ = 161.490172."
+          },
+          {
+            "source": "CoupledASDFullShearTorsionReplay20261231.zip/Studies/C40KernelV2Cold1231Proof.zip/Verification.json",
+            "report": "Coupled6DASDFullShearTorsionReplay_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": 91,
+            "peak_factor": 160.24895800445657,
+            "last_factor": 90.0290923858025,
+            "reason": "Холодный повтор T+Qy на текущем ядре исчерпал 240 с после пика. OpenSees проверил все 91 поле. Максимальное использование продольной арматуры 23.5773 %."
           }
         ],
         "42": [
@@ -2985,6 +2995,31 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
             "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 66.067848."
+          },
+          {
+            "source": "CoupledASDFullShearTorsionReplay20261231.zip/Studies/P24KernelV2Cold1231Proof.zip/Verification.json",
+            "report": "Coupled6DASDFullShearTorsionReplay_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": [116, 43],
+            "peak_factor": 66.06784844454653,
+            "reason": "Текущий холодный T+Qx повторил максимум исходной серии. Первая попытка вернулась к λ = 0 при использовании предельного сжатия бетона 30.9396 %. Силовой повтор исчерпал оставшиеся 9 с. Поля обеих попыток проверены OpenSees."
+          },
+          {
+            "source": "CoupledASDFullShearTorsionReplay20261231.zip/Studies/P24OrdinaryDeparture1231Proof.zip/Verification.json",
+            "report": "Coupled6DASDFullShearTorsionReplay_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": 123,
+            "common_prefix_with_control_retry": 43,
+            "peak_factor": 66.06784844454653,
+            "last_factor": 42.99823302505799,
+            "last_recorded_material": {
+              "concrete": 0.4735449827705838,
+              "longitudinal": 0.04618139130427006,
+              "hoop": 0.05702892608798908
+            },
+            "reason": "Штатному силовому выходу дали 240 с с нулевой историей. К совпадающим первым 43 полям повтора добавлено 80 равновесий, все поля подтверждены OpenSees. Материальный предел не достигнут."
           }
         ],
         "26": [
