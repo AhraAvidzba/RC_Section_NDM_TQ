@@ -1086,6 +1086,26 @@
             "independent_conditioned_phase_verified_fields": 106,
             "relative_split_error_at_242": 9.905458057018945e-7,
             "relative_split_error_at_248": 0.0022301612826098086
+          },
+          {
+            "source": "CoupledASDRectangle48SpectralBranch20261231.zip/Independent/OneBoundary.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48SpectralBranch_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "late_from_saved_field": 242,
+            "independent_first_projection_control_per_mille": 0.000014351689269171988,
+            "independent_first_projection_spectral_per_mille": 0.000028703378538343977,
+            "independent_spectral_compression_use": 0.9783343772602621,
+            "independent_admissible_histories_with_zero_crossing_substep": 2,
+            "native_verified_sign_crossing_probes": 36,
+            "native_new_verified_fields": 0,
+            "native_minimum_trial_equilibrium_ratio": 1.00179842744821,
+            "equilibrium_center_audit": "CoupledASDRectangle48EquilibriumCenter20261231.zip",
+            "zero_projection_minimum_ratio_at_242": 0.9992420734550294,
+            "zero_projection_minimum_ratio_at_248": 0.9995634009794236,
+            "forward_rotated_minimum_ratio_at_242": 1.0006589130512251,
+            "forward_rotated_minimum_ratio_at_248": 1.0089434966755453
           }
         ],
         "52": [
