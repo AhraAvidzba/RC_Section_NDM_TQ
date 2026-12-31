@@ -1106,6 +1106,18 @@
             "zero_projection_minimum_ratio_at_248": 0.9995634009794236,
             "forward_rotated_minimum_ratio_at_242": 1.0006589130512251,
             "forward_rotated_minimum_ratio_at_248": 1.0089434966755453
+          },
+          {
+            "source": "CoupledASDAxialDifferenceHistory20261231.zip/Equilibrium/Rectangle48.zip/Verification.json",
+            "report": "Coupled6DASDAxialDifferenceHistory_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "stored_fields_replayed": 244,
+            "half_spacing_outside_equilibrium_tolerance": 208,
+            "half_spacing_fields_corrected_at_recorded_loads": 49,
+            "last_verified_factor": 39.407699533991604,
+            "first_rejected_ratio": 1.8142389031843444
           }
         ],
         "52": [
@@ -2704,6 +2716,18 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
             "reason": "Лимит 240 с: предел деформаций не достигнут; сохранена граница первой попытки. Достигнуто λ = 92.08976."
+          },
+          {
+            "source": "CoupledASDAxialDifferenceHistory20261231.zip/Equilibrium/Circle60.zip/Verification.json",
+            "report": "Coupled6DASDAxialDifferenceHistory_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "stored_fields_replayed": 160,
+            "half_spacing_outside_equilibrium_tolerance": 125,
+            "half_spacing_fields_corrected_at_recorded_loads": 40,
+            "last_verified_factor": 86.04743855370748,
+            "first_rejected_ratio": 1.9914408246915647
           }
         ],
         "62": [
