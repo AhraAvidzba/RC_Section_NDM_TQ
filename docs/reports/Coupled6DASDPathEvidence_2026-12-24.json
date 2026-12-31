@@ -1118,6 +1118,19 @@
             "half_spacing_fields_corrected_at_recorded_loads": 49,
             "last_verified_factor": 39.407699533991604,
             "first_rejected_ratio": 1.8142389031843444
+          },
+          {
+            "source": "CoupledASDAxialMaterialDerivative20261231.zip/Independent/Rectangle48.zip/Verification.json",
+            "report": "Coupled6DASDAxialMaterialDerivative_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "verified_fields_at_recorded_loads": 31,
+            "last_verified_factor": 25.374683719573174,
+            "native_ratio_at_finest_station_spacing": 0.6227286990024048,
+            "tension_table_transition_point": 52,
+            "tension_table_transition_z_over_l": 3.8926041373294246e-8,
+            "first_rejected_ratio": 5.775462847325
           }
         ],
         "52": [
@@ -2728,6 +2741,17 @@
             "half_spacing_fields_corrected_at_recorded_loads": 40,
             "last_verified_factor": 86.04743855370748,
             "first_rejected_ratio": 1.9914408246915647
+          },
+          {
+            "source": "CoupledASDAxialMaterialDerivative20261231.zip/Independent/Circle60.zip/Verification.json",
+            "report": "Coupled6DASDAxialMaterialDerivative_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "verified_fields_at_recorded_loads": 35,
+            "last_verified_factor": 73.84938317993614,
+            "native_ratio_at_finest_station_spacing": 0.30937352764837767,
+            "first_rejected_ratio": 6.547712337055882
           }
         ],
         "62": [
