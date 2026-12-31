@@ -3373,6 +3373,27 @@
             "terminal_concrete_use": 0.999874451170022,
             "terminal_uncertainty_excel": 0.008676554708346081,
             "reason": "Excel повторил одну историю из 49 полей. Оценки пика и материального окончания прошли допуск 2 %. Для проверки пика фазовая плоскость передана из численного опыта. Холодный поиск остаётся открытым."
+          },
+          {
+            "source": "CoupledASDPointed53FrozenCommitVBA20261231.zip/Verification.json",
+            "report": "Coupled6DASDPointed53FrozenCommitVBA_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "verified_cold_fields": 90,
+            "identical_reference_fields": 40,
+            "cold_factor": 112.71350119082794,
+            "admitted_commit_transition_factor": 93.91905425820615,
+            "commit_transition_seconds": 18.796875,
+            "last_factor": 3.7684345626374784,
+            "last_compression_use": 0.6927592384847643,
+            "independent_follow": {
+              "from_cold_field": 41,
+              "fields": 53,
+              "terminal_factor": 99.9974801341925,
+              "terminal_compression_use": 0.9986697752418728,
+              "terminal_uncertainty": 0.01000859905682459
+            },
+            "reason": "Холодный VBA самостоятельно прошёл переход после записи материала. OpenSees повторил все 90 полей. Дальнейшая штатная ветвь остановилась по времени без материального окончания."
           }
         ],
         "54": [
