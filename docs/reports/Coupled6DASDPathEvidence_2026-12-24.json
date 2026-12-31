@@ -3161,6 +3161,25 @@
             "balanced_continuation_factor": 58.485846404886416,
             "last_concrete_use": 0.13290655217219952,
             "excel_open_failures": 2
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed28ContinuedVba20270101.zip/Verification.json",
+            "report": "Coupled6DASDPointed28ContinuedVba_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "limit_seconds": 240,
+            "cold_fields": 71,
+            "maximum_equilibrium_factor": 74.04055016898685,
+            "last_equilibrium_factor": 52.120592753229424,
+            "last_concrete_use": 0.12747737076046978,
+            "last_post_commit_ratio": 1.056411291543538,
+            "cold_endpoint_auxiliary_removed_fraction": 0.8375,
+            "vba_replay_prefix": 61,
+            "vba_replay_fields": 62,
+            "vba_replay_next_factor": 58.89627838110406,
+            "vba_replay_next_equilibrium_ratio": 0.9629990418475483,
+            "independent_followed_fields_after_vba": 69
           }
         ],
         "30": [
