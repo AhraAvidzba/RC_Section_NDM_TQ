@@ -3148,6 +3148,29 @@
             "concrete_use": 0.9998234521899414,
             "terminal_independent_uncertainty": 0.05207422400759851,
             "reason": "Между предыдущими точками раннего и позднего входа сжатие достигло 99,982 % предельного, но независимая оценка нагрузки осталась выше 2 %."
+          },
+          {
+            "source": "CoupledASDPointed24ShortTransitions20261231.zip/Studies/P24ShortWalkTerminalNativeProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24ShortTransitions_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "fields": 165,
+            "phase_entry_field": 68,
+            "terminal_factor": 45.7428612060399,
+            "concrete_use": 0.999720283650628,
+            "terminal_relative_uncertainty_vba": 0.019782482542500444,
+            "reason": "Альтернативная секущая восстановила нагрузку. После уточнения равновесия при заданном сжатии VBA побайтно повторил все 165 полей и получил оценку 1,978 % при допуске 2 %."
+          },
+          {
+            "source": "CoupledASDPointed24ShortTransitions20261231.zip/Studies/P24ContractionHandoffColdProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24ShortTransitions_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": [77, 63],
+            "phase_entry_field": 68,
+            "phase_entry_seconds": 72.22265625,
+            "peak_factor": 66.06784844454653,
+            "reason": "Вход по сокращению шага дал девять холодных фазовых поправок. Из поля №77 пять коротких фаз отклонили и VBA, и OpenSees. При тех же деформациях слабый остаток в OpenSees вырос с 0,992 до 4,724 допуска после записи истории."
           }
         ],
         "26": [
