@@ -483,8 +483,8 @@ End Property
 Private Function FollowSegment(ByRef reached As Double, ByVal target As Double, ByVal offsetStage As Boolean) As Boolean
     Dim nominal As Double, minimum As Double, increment As Double, candidate As Double
     Dim attemptedIncrement As Double
-    Dim segmentStart As Double, triedExactTarget As Boolean, triedSecant As Boolean
-    segmentStart = reached
+    Dim segmentStart As Double, segmentAccepted As Long, triedExactTarget As Boolean, triedSecant As Boolean
+    segmentStart = reached: segmentAccepted = mAccepted
     nominal = (target - segmentStart) / mInitialSteps
     minimum = nominal * MIN_STEP_RATIO
     increment = nominal
@@ -499,7 +499,9 @@ Private Function FollowSegment(ByRef reached As Double, ByVal target As Double, 
             candidate = target ' Последняя проба должна получить нагрузку в запрошенной точке точно.
         Else
             candidate = reached + increment
-            If candidate > reached And target - candidate <= target * DOUBLE_RELATIVE_ROUNDING Then _
+            ' Учитываем накопление округлений при повторном сложении приращений.
+            If candidate > reached And target - candidate <= _
+                (mAccepted - segmentAccepted + 2#) * target * DOUBLE_RELATIVE_ROUNDING Then _
                 candidate = target ' Точная конечная нагрузка проверяется вместо отдельной пробы на остатке округления.
         End If
         If candidate <= reached Then
