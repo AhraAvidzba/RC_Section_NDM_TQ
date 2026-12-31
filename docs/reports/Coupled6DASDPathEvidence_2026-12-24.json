@@ -3356,6 +3356,18 @@
             "last_concrete_use": 0.40969204240061136,
             "confirmed_material_limit": false,
             "reason": "Прогноз возобновил рост сжатия с ранней опоры. Две ветви с общим префиксом до поля 186 дали по восемь независимо проверенных равновесий. Наиболее высокий результат получен при росте запрашиваемого прироста после успешной поправки."
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed54CompressionPredictors20270101.zip/Verification.json",
+            "report": "Coupled6DASDPointed54CompressionPredictors_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "continued_from_field": 194,
+            "independent_followed_fields": 197,
+            "observed_peak": 24.829620545471528,
+            "last_concrete_use": 0.4167368802521878,
+            "confirmed_material_limit": false,
+            "reason": "Касательная с шириной по своей производной добавила три равновесия за время опыта. Семь повторов до и после записи материала остались допустимыми. Уменьшение целевого прироста после первого отказа дало три равновесия быстрее при меньшем росте сжатия."
           }
         ],
         "56": [
