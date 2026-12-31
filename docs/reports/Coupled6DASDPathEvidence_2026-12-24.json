@@ -3089,6 +3089,42 @@
               "hoop": 0.2795230575102703
             },
             "reason": "Прогноз сразу вывел пробу к множителю из подтверждённой независимой точки. Проба закончилась через 240,99 с и не была принята. OpenSees повторил все 139 принятых полей."
+          },
+          {
+            "source": "CoupledASDPointed24ResultantBound20261231.zip/Verification.json",
+            "report": "Coupled6DASDPointed24ResultantBound_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "fields": 140,
+            "terminal_factor": 45.8510691185038,
+            "concrete_use": 0.999710432972902,
+            "terminal_relative_uncertainty_vba": 0.019655062143339487,
+            "reason": "На повторённом поле ограничения по шести усилиям уменьшили оценку VBA с 2,064 % до 1,966 %. Прямая и двойственная задачи SciPy подтвердили ту же границу."
+          },
+          {
+            "source": "CoupledASDPointed24ResultantBound20261231.zip/Studies/P24ProjectedColdProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24ResultantBound_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": 133,
+            "phase_entry_field": 113,
+            "phase_entry_seconds": 232.71875,
+            "peak_factor": 66.06784844454653,
+            "last_factor": 47.69566301645723,
+            "concrete_use": 0.673440367676328,
+            "reason": "Холодный повтор исчерпал лимит до проверки материального окончания. OpenSees повторил все 133 поля."
+          },
+          {
+            "source": "CoupledASDPointed24ResultantBound20261231.zip/Studies/P24Secant111TerminalTangent.json",
+            "report": "Coupled6DASDPointed24ResultantBound_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "fields": 161,
+            "phase_entry_field": 111,
+            "terminal_factor": 45.65589203634826,
+            "concrete_use": 0.9998157737640946,
+            "terminal_independent_uncertainty": 0.08773897891011748,
+            "reason": "Секущая с более ранней опоры быстрее достигла материальной полосы, но оценка нагрузки на конечном поле существенно превысила 2 %."
           }
         ],
         "26": [
