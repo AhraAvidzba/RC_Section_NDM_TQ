@@ -2892,6 +2892,7 @@
   "PointedSection": {
     "full": {
       "confirmed": {
+        "53": "CoupledASDPointed53ShortTail20261231.zip/Verification.json",
         "24": "CoupledASDPointed24BatchStrain20261231.zip/Cold/NativeRun.json",
         "16": "CoupledASDKernelV2Release20261230.zip/Excel/P16KV2Release1230/NativeRun.json",
         "8": "CoupledASDPointed08DepartureAndTightTerminal20261227.zip/Summary.json",
@@ -3280,6 +3281,92 @@
             "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 73.812484."
           }
         ],
+        "54": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "NumFail",
+            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          },
+          {
+            "source": "CoupledASDPointed54KernelV2Cold20261230.zip/Cold/NativeRun.json",
+            "report": "Coupled6DASDPointed54KernelV2Cold_2026-12-30.md",
+            "status": "TimeOut",
+            "fields": 131,
+            "observed_peak": 15.744331204313873,
+            "postpeak_minimum": 0.18300762465244624,
+            "last_recorded_factor": 11.690209891480732,
+            "last_recorded_material": {
+              "concrete": 0.3170512045394565,
+              "hoop": 0.05328678515874653,
+              "longitudinal": 0.05172529140301759
+            },
+            "independent_followed_fields": 180,
+            "independent_end_factor": 12.185429635546637,
+            "independent_concrete_use": 0.3567856301303557,
+            "confirmed_material_limit": false
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed54NormalPlaneRebalance20261230.zip/Sources.json",
+            "report": "Coupled6DASDPointed54NormalPlaneRebalance_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "continued_from_cold_field": 131,
+            "independent_followed_fields": 206,
+            "observed_peak": 21.363420304389486,
+            "last_recorded_material": {
+              "concrete": 0.38455101321860385,
+              "hoop": 0.06525372220617529,
+              "longitudinal": 0.11171212962545511
+            },
+            "confirmed_material_limit": false
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed54DirectionalTangent20261230.zip/Sources.json",
+            "report": "Coupled6DASDPointed54DirectionalTangent_2026-12-30.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "continued_from_field": 206,
+            "independent_followed_fields": 207,
+            "observed_peak": 21.363499408465703,
+            "equilibrium_ratio": 0.9997296598557533,
+            "last_recorded_material": {
+              "concrete": 0.38455101321860385,
+              "hoop": 0.06525382068636673,
+              "longitudinal": 0.11171298776731282
+            },
+            "confirmed_material_limit": false
+          }
+        ],
+        "56": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 62.462218."
+          }
+        ],
+        "58": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.940974."
+          }
+        ],
+        "60": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 83.224302."
+          }
+        ],
+        "62": [
+          {
+            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
+            "status": "TimeOut",
+            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.568919."
+          }
+        ]
+      },
+      "history": {
         "53": [
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
@@ -3396,92 +3483,6 @@
             "reason": "Холодный VBA самостоятельно прошёл переход после записи материала. OpenSees повторил все 90 полей. Дальнейшая штатная ветвь остановилась по времени без материального окончания."
           }
         ],
-        "54": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "NumFail",
-            "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
-          },
-          {
-            "source": "CoupledASDPointed54KernelV2Cold20261230.zip/Cold/NativeRun.json",
-            "report": "Coupled6DASDPointed54KernelV2Cold_2026-12-30.md",
-            "status": "TimeOut",
-            "fields": 131,
-            "observed_peak": 15.744331204313873,
-            "postpeak_minimum": 0.18300762465244624,
-            "last_recorded_factor": 11.690209891480732,
-            "last_recorded_material": {
-              "concrete": 0.3170512045394565,
-              "hoop": 0.05328678515874653,
-              "longitudinal": 0.05172529140301759
-            },
-            "independent_followed_fields": 180,
-            "independent_end_factor": 12.185429635546637,
-            "independent_concrete_use": 0.3567856301303557,
-            "confirmed_material_limit": false
-          },
-          {
-            "source": "../../tests/fixtures/CoupledASDPointed54NormalPlaneRebalance20261230.zip/Sources.json",
-            "report": "Coupled6DASDPointed54NormalPlaneRebalance_2026-12-30.md",
-            "status": "DiagnosticContinuation",
-            "cold_confirmed": false,
-            "continued_from_cold_field": 131,
-            "independent_followed_fields": 206,
-            "observed_peak": 21.363420304389486,
-            "last_recorded_material": {
-              "concrete": 0.38455101321860385,
-              "hoop": 0.06525372220617529,
-              "longitudinal": 0.11171212962545511
-            },
-            "confirmed_material_limit": false
-          },
-          {
-            "source": "../../tests/fixtures/CoupledASDPointed54DirectionalTangent20261230.zip/Sources.json",
-            "report": "Coupled6DASDPointed54DirectionalTangent_2026-12-30.md",
-            "status": "DiagnosticContinuation",
-            "cold_confirmed": false,
-            "continued_from_field": 206,
-            "independent_followed_fields": 207,
-            "observed_peak": 21.363499408465703,
-            "equilibrium_ratio": 0.9997296598557533,
-            "last_recorded_material": {
-              "concrete": 0.38455101321860385,
-              "hoop": 0.06525382068636673,
-              "longitudinal": 0.11171298776731282
-            },
-            "confirmed_material_limit": false
-          }
-        ],
-        "56": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 62.462218."
-          }
-        ],
-        "58": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.940974."
-          }
-        ],
-        "60": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 83.224302."
-          }
-        ],
-        "62": [
-          {
-            "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
-            "status": "TimeOut",
-            "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 15.568919."
-          }
-        ]
-      },
-      "history": {
         "24": [
           {
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
