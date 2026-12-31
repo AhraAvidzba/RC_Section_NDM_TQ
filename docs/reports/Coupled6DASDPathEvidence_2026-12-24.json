@@ -3344,6 +3344,18 @@
             "checked_anchors": [31, 131, 164, 185, 199, 206],
             "confirmed_material_limit": false,
             "reason": "На поздних опорах фиксированная и масштабируемая производные N дают плато накопленного сжатия при общей исходной нагрузке. Рабочий путь не изменялся."
+          },
+          {
+            "source": "CoupledASDPointed54CompressionReactivation20270101.zip/Verification.json",
+            "report": "Coupled6DASDPointed54CompressionReactivation_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "continued_from_field": 185,
+            "independent_followed_fields": 194,
+            "observed_peak": 24.68410105828193,
+            "last_concrete_use": 0.40969204240061136,
+            "confirmed_material_limit": false,
+            "reason": "Прогноз возобновил рост сжатия с ранней опоры. Две ветви с общим префиксом до поля 186 дали по восемь независимо проверенных равновесий. Наиболее высокий результат получен при росте запрашиваемого прироста после успешной поправки."
           }
         ],
         "56": [
