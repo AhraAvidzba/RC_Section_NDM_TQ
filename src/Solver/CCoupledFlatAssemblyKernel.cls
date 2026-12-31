@@ -30,13 +30,15 @@ Private Const PACK_SHA256_64 As String = "968AD853EF69BF2837E37CEC50534E7271B122
 Private Const KERNEL_SHA256_32 As String = "B3143CFB48996E53055B437A8AA60E622252F10322920C403E785B65BAEFEA6C"
 Private Const KERNEL_V2_SHA256_32 As String = "D04ACC89FF5B9645C0B69A6292653F9927C7AB0190529E185B02588A609600F9"
 Private Const KERNEL_V3_SHA256_32 As String = "48EE3C954A87673C03B219AF19755987C0D7F8BBCA259D1468594CF008D835B1"
+Private Const KERNEL_V4_SHA256_32 As String = "80930E580671128095CC95692D3DCFAD53B5B9203104D673381087F9F54B2CE4"
 Private Const LOAD_PACK_DEPENDENCIES As Long = &H900 ' Зависимости ищутся в папке проверенного файла и System32.
 Private Const STDCALL As Long = 4
 Private Const ARGUMENT_COUNT As Long = 17
 
 Private mLibrary As LongPtr, mEntry As LongPtr, mProjectionEntry As LongPtr, mSpectralEntry As LongPtr
-Private mPointStrainEntry As LongPtr
+Private mPointStrainEntry As LongPtr, mProjectorEntry As LongPtr
 Private mBatches As Long, mProjections As Long, mSpectralTangents As Long, mPointStrainBatches As Long
+Private mProjectorSets As Long
 
 ' Проверяет файл перед загрузкой. Блокировка записи сохраняется до открытия модуля системой.
 Friend Sub TryLoad(ByVal folder As String)
@@ -46,14 +48,8 @@ Friend Sub TryLoad(ByVal folder As String)
     #If Win64 Then
         LoadVerified folder & "\NdmAsdAssembly64.dll", "NdmAssemblePointsV1", PACK_SHA256_64, 8704
     #Else
-        LoadVerified folder & "\NdmAsdKernel32V3.dll", "_NdmAssemblePointsV1@68", KERNEL_V3_SHA256_32, 15360
-        If mLibrary <> 0 Then
-            mProjectionEntry = GetProcAddress(mLibrary, "_NdmProjectEquationsV1@76")
-            mSpectralEntry = GetProcAddress(mLibrary, "_NdmSpectralTangentV1@24")
-            mPointStrainEntry = GetProcAddress(mLibrary, "_NdmPointStrainV1@52")
-            If mProjectionEntry <> 0 And mSpectralEntry <> 0 And mPointStrainEntry <> 0 Then Exit Sub
-            ReleaseLibrary
-        End If
+        If LoadSpatialPackage(folder & "\NdmAsdKernel32V4.dll", KERNEL_V4_SHA256_32, 17920, True) Then Exit Sub
+        If LoadSpatialPackage(folder & "\NdmAsdKernel32V3.dll", KERNEL_V3_SHA256_32, 15360, False) Then Exit Sub
         LoadVerified folder & "\NdmAsdKernel32V2.dll", "_NdmAssemblePointsV1@68", KERNEL_V2_SHA256_32, 12800
         If mLibrary <> 0 Then
             mProjectionEntry = GetProcAddress(mLibrary, "_NdmProjectEquationsV1@76")
@@ -70,6 +66,20 @@ Friend Sub TryLoad(ByVal folder As String)
         LoadVerified folder & "\NdmAsdAssembly32.dll", "_NdmAssemblePointsV1@68", PACK_SHA256_32, 7168
     #End If
 End Sub
+
+' Проверяет полный набор операций выбранного пакета x86 перед передачей его расчётному ядру.
+Private Function LoadSpatialPackage(ByVal path As String, ByVal expected As String, ByVal fileSize As Long, _
+        ByVal withProjectors As Boolean) As Boolean
+    LoadVerified path, "_NdmAssemblePointsV1@68", expected, fileSize
+    If mLibrary = 0 Then Exit Function
+    mProjectionEntry = GetProcAddress(mLibrary, "_NdmProjectEquationsV1@76")
+    mSpectralEntry = GetProcAddress(mLibrary, "_NdmSpectralTangentV1@24")
+    mPointStrainEntry = GetProcAddress(mLibrary, "_NdmPointStrainV1@52")
+    If withProjectors Then mProjectorEntry = GetProcAddress(mLibrary, "_NdmPrepareProjectorsV1@36")
+    LoadSpatialPackage = (mProjectionEntry <> 0 And mSpectralEntry <> 0 And mPointStrainEntry <> 0 And _
+        (Not withProjectors Or mProjectorEntry <> 0))
+    If Not LoadSpatialPackage Then ReleaseLibrary
+End Function
 
 ' Проверяет конкретный выпуск и разрешает его вычислительную точку входа.
 Private Sub LoadVerified(ByVal path As String, ByVal symbol As String, ByVal expected As String, ByVal fileSize As Long)
@@ -138,6 +148,22 @@ End Property
 Friend Property Get SpectralTangents() As Long
     SpectralTangents = mSpectralTangents
 End Property
+
+' Возвращает число наборов полиномиальных проекторов, подготовленных библиотекой.
+Friend Property Get ProjectorSets() As Long
+    ProjectorSets = mProjectorSets
+End Property
+
+' Получает три проектора из готового тензора и его главных значений. Отказ передаёт пробу VBA.
+Friend Function TryPrepareProjectors(ByVal stress As LongPtr, ByVal values As LongPtr, ByVal projectors As LongPtr, _
+        ByVal signGapRatio As Double, ByVal principalGapRatio As Double, ByVal tolerance As Double) As Boolean
+    If mProjectorEntry = 0 Then Exit Function
+    Dim arguments(0 To 5) As Variant
+    arguments(0) = stress: arguments(1) = values: arguments(2) = projectors
+    arguments(3) = signGapRatio: arguments(4) = principalGapRatio: arguments(5) = tolerance
+    TryPrepareProjectors = TryInvoke(mProjectorEntry, arguments)
+    If TryPrepareProjectors Then mProjectorSets = mProjectorSets + 1
+End Function
 
 ' Сообщает о наличии пакетной кинематики сечения в проверенной библиотеке.
 Friend Property Get PointStrainAvailable() As Boolean
@@ -239,7 +265,7 @@ End Function
 
 ' Освобождает системный модуль после завершения расчёта или при отказе вызова.
 Private Sub ReleaseLibrary()
-    mEntry = 0: mProjectionEntry = 0: mSpectralEntry = 0: mPointStrainEntry = 0
+    mEntry = 0: mProjectionEntry = 0: mSpectralEntry = 0: mPointStrainEntry = 0: mProjectorEntry = 0
     If mLibrary <> 0 Then FreeLibrary mLibrary
     mLibrary = 0
 End Sub

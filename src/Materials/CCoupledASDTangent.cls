@@ -249,6 +249,13 @@ End Function
 ' Вычисляет полиномиальные проекторы простых корней и проверяет их полноту и идемпотентность.
 ' Близкие корни и знаковая граница требуют другого вычисления производной.
 Private Function PrepareProjectors(ByRef stress() As Double, ByRef values() As Double, ByRef projectors() As Double) As Boolean
+    If Not mKernel Is Nothing Then
+        If mKernel.TryPrepareProjectors(VarPtr(stress(1)), VarPtr(values(1)), VarPtr(projectors(1, 1, 1)), _
+                SIGN_GAP_RATIO, PRINCIPAL_GAP_RATIO, PROJECTOR_TOLERANCE) Then
+            PrepareProjectors = True
+            Exit Function
+        End If
+    End If
     Dim magnitude As Double, i As Long, j As Long, k As Long, a As Long, b As Long
     magnitude = 1#
     For i = 1 To 3: magnitude = GeomMax(magnitude, Abs(values(i))): Next i
