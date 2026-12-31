@@ -5375,6 +5375,18 @@
             "independent_spectral_follow_peak": 148.14748894245776,
             "native_matched_probes": 6,
             "native_accepted_probes": 0
+          },
+          {
+            "source": "CoupledASDAnnulus44JointEquilibria20261231.zip/Studies/A44JointFollow-88-joint.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44JointEquilibria_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "replayed_anchors": [52, 88],
+            "independently_verified_adaptive_fields": 60,
+            "adaptive_joint_peak_from_88": 155.50470761373785,
+            "adaptive_sequential_peak_from_88": 155.23901420857743,
+            "adaptive_joint_maximum_longitudinal_use_from_88": 0.2703374252393787,
+            "reason": "Совместная поправка принимает отдельные пары с точным обновлением истории, однако автономный поиск не ускорился и не приблизился к материальному пределу. Локально оптимальный поворот фазовой плоскости сохраняет слабую моду позднего равновесия."
           }
         ],
         "46": [
