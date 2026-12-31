@@ -3060,6 +3060,35 @@
             },
             "terminal_independent_uncertainty": 0.03023967735159478,
             "reason": "Холодный эксперимент с разгрузкой стали как признаком входа и увеличением фазовой ширины локализовал предельное сжатие. OpenSees повторил 140 полей. Допуск неопределённости нагрузки 2 % в последней точке не подтверждён до общего срока."
+          },
+          {
+            "source": "CoupledASDPointed24TerminalPrediction20261231.zip/Studies/P24LastPhaseNativeProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24TerminalPrediction_2026-12-31.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "fields": 140,
+            "terminal_factor": 45.8510691185038,
+            "concrete_use": 0.999710432972902,
+            "terminal_independent_uncertainty": 0.01964669295701118,
+            "terminal_relative_uncertainty_vba": 0.020637069224408187,
+            "reason": "OpenSees проверил заключительную пробу по прогнозируемому приросту сжатия. VBA побайтно повторил все поля. Оценка VBA осталась выше допуска 2 %."
+          },
+          {
+            "source": "CoupledASDPointed24TerminalPrediction20261231.zip/Studies/P24TerminalEstimateColdProof.zip/Verification.json",
+            "report": "Coupled6DASDPointed24TerminalPrediction_2026-12-31.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "fields": 139,
+            "phase_entry_field": 113,
+            "phase_entry_seconds": 228.8203125,
+            "peak_factor": 66.06784844454653,
+            "last_factor": 45.75596762383954,
+            "last_recorded_material": {
+              "concrete": 0.989805794969668,
+              "longitudinal": 0.054499850533729514,
+              "hoop": 0.2795230575102703
+            },
+            "reason": "Прогноз сразу вывел пробу к множителю из подтверждённой независимой точки. Проба закончилась через 240,99 с и не была принята. OpenSees повторил все 139 принятых полей."
           }
         ],
         "26": [
