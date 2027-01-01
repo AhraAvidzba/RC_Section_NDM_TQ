@@ -2786,6 +2786,19 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "NumFail",
             "reason": "Достигнуто λ = 0 при постоянной нагрузке на нисходящей ветви: предел деформаций не достигнут."
+          },
+          {
+            "source": "CoupledASDCircle54ColdZeroAudit20270101.zip/Verification.json",
+            "report": "Coupled6DASDCircle54ColdZeroAudit_2027-01-01.md",
+            "status": "NumFail",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "accepted_peak": 41.16205677796784,
+            "maximum_compression_use": 0.10876596915582215,
+            "independently_verified_cold_fields": [74, 75],
+            "independently_verified_new_fields": 25,
+            "maximum_after_origin": 0.1385363392185346,
+            "reason": "Обе холодные попытки дошли до λ = 0. Независимое продолжение в неотрицательной области дало дополнительные равновесия при малом росте λ без роста максимальной деформации сжатия."
           }
         ],
         "56": [
