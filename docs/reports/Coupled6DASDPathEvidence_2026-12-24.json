@@ -6517,6 +6517,36 @@
             "independent_last_equilibrium_ratio": 0.9963640045203142,
             "relative_terminal_uncertainty": 0.05615652050182173,
             "terminal_bound_source": "../../tests/fixtures/CoupledASDAnnulus44TerminalDualContributions20270101.zip/Verification.json"
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdTurningProjected20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TurningConstrainedRestart_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 79,
+            "independent_peak_factor": 151.04031567516188,
+            "common_material_prefix": 79,
+            "turning_trial_seconds": 5.9296875,
+            "turning_iterations": 20,
+            "projected_trials": 49,
+            "minimum_turning_trial_equilibrium_ratio": 6.20964586602053
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44TurningSoftAdvanced20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TurningConstrainedRestart_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 132,
+            "common_material_prefix": 77,
+            "independent_peak_factor": 157.348613033674,
+            "independent_last_factor": 157.34072885621464,
+            "independent_last_steel_use": 0.43816424109186586,
+            "independent_last_equilibrium_ratio": 0.9914656968570593,
+            "independent_maximum_equilibrium_ratio": 0.9988849494660197,
+            "initial_turning_source": "../../tests/fixtures/CoupledASDAnnulus44TurningPacedRestart20270101.zip/Verification.json",
+            "initial_turning_factor": 142.9835885221678
           }
         ],
         "46": [
