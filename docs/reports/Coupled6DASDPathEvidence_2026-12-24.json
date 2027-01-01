@@ -6680,6 +6680,55 @@
             "independent_last_steel_use": 0.9999802690969741,
             "independent_last_equilibrium_ratio": 0.9871481062634035,
             "relative_terminal_uncertainty": 0.018813822304607618
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NativeConfirmedPrefix20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44NativeConfirmedPrefix_2027-01-01.md",
+            "status": "DiagnosticReplay",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "native_replayed_material_end": true,
+            "native_replayed_capacity_status": 4,
+            "cold_excel_fields": 84,
+            "replayed_fields": 119,
+            "maximum_factor": 165.093049699736,
+            "maximum_equilibrium_uncertainty": 18.3887170000661,
+            "terminal_relative_uncertainty": 0.0188141213965967,
+            "native_gate_seconds": 6.3046875
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdQuarterBand20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44NativeConfirmedPrefix_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 73,
+            "independent_peak_factor": 148.14228300900746,
+            "field_70_transition_seconds": 6.22265625,
+            "field_72_transition_seconds": 107.40234375
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdReversalBand20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44NativeConfirmedPrefix_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 72,
+            "independent_peak_factor": 148.14228300900746,
+            "field_72_band_trials_seconds": 8.80859375
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ReversalEvidence20270101.zip/Sources.json",
+            "report": "Coupled6DASDAnnulus44NativeConfirmedPrefix_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_excel_fields": 84,
+            "independent_verified_fields": 108,
+            "independent_peak_factor": 171.18798444749356,
+            "independent_last_factor": 168.1959399481052,
+            "independent_last_steel_use": 0.9999899999999998,
+            "relative_terminal_uncertainty": 0.10032745825362743
           }
         ],
         "46": [
