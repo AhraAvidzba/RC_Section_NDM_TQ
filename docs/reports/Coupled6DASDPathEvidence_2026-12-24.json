@@ -3226,6 +3226,26 @@
             "last_concrete_use": 0.1274773707604513,
             "fixed_control_next_factor": 52.130564097295284,
             "fixed_candidate_next_factor": 46.11950359412386
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed28NativeShortWindow20270101.zip/Verification.json",
+            "report": "Coupled6DASDPointed28NativeShortWindow_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "limit_seconds": 240,
+            "common_prefix": 63,
+            "cold_fields": 91,
+            "cold_maximum_equilibrium_factor": 74.60453112846218,
+            "cold_last_equilibrium_factor": 56.96314898778328,
+            "cold_last_equilibrium_ratio": 0.999670971374635,
+            "cold_last_concrete_use": 0.12965434465491799,
+            "cold_adaptive_short_fields": 6,
+            "cold_adaptive_short_seconds": 1.662109375,
+            "warm_replay_prefix": 72,
+            "warm_vba_fields": 77,
+            "warm_vba_last_factor": 49.06911440264755,
+            "timed_gate_activated": false
           }
         ],
         "30": [
