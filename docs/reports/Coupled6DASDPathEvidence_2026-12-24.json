@@ -6373,6 +6373,83 @@
             "cold_maximum_independent_ratio": 0.9992238863045324,
             "refused_window_long_secant_trials": 5,
             "refused_window_long_secant_accepts": 4
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NativeTurningPhase20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TurningPhase_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_fields": [76, 77, 78],
+            "relative_width": 0.75,
+            "native_factor": 144.05266936060008,
+            "independent_equilibrium_ratio": 0.7542456584017937,
+            "correction_seconds": 4.89453125
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdTurningPhase20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TurningPhase_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_replayed_fields": 80,
+            "common_cold_prefix": 80,
+            "cold_peak_factor": 151.04031567516188,
+            "cold_last_factor": 146.4202526963213,
+            "cold_maximum_independent_ratio": 0.9864354524434951,
+            "cold_turning_phase_seconds": 5.47265625,
+            "cold_turning_phase_accepted": false
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NativeTurningOrder20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TurningPhase_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "local_acceptance": [false, false, true, false],
+            "accepted_correction_seconds": 5.5,
+            "native_factor": 144.05266940780047,
+            "independent_equilibrium_ratio": 0.7542456427272952
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44TurningPhaseRecoveredTail20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TurningPhase_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 141,
+            "independent_peak_factor": 167.54071114075887,
+            "independent_last_factor": 165.61658410931264,
+            "independent_maximum_longitudinal_use": 0.7980303315222873,
+            "independent_maximum_equilibrium_ratio": 0.9998069026081728
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44TurningPhaseSteelApproach20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TurningPhase_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 147,
+            "independent_peak_factor": 167.9220766691476,
+            "independent_last_factor": 167.9220766691476,
+            "independent_last_steel_use": 0.9961768304748266,
+            "independent_last_equilibrium_ratio": 0.9626762141228907,
+            "independent_maximum_equilibrium_ratio": 0.9998069026081728,
+            "terminal_bound_source": "../../tests/fixtures/CoupledASDAnnulus44TurningTerminalScaling20270101.zip/Verification.json",
+            "relative_terminal_uncertainty": 0.08124824889366358
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44TurningTerminalRefinement20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TurningPhase_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 147,
+            "common_material_prefix": 146,
+            "independent_last_factor": 168.23284421997903,
+            "independent_last_steel_use": 0.9995,
+            "independent_last_equilibrium_ratio": 0.9324327520026436,
+            "relative_terminal_uncertainty": 0.11663769077965203
           }
         ],
         "46": [
