@@ -6183,6 +6183,22 @@
             "event_independent_factor": 141.86011946880407,
             "event_independent_ratio": 0.9994457432076078,
             "postpeak_phase_confirmed_in_excel": false
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NativeLocalEvent20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44NativeLocalEvent_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_field": 78,
+            "event_replayed_in_excel": true,
+            "imported_excel_ratio": 0.999444291120209,
+            "new_fields_stock": 0,
+            "new_independent_excel_probes": 3,
+            "accepted_relative_widths": [1.0, 0.25, 0.125],
+            "autonomous_excel_factor": 144.66789733533068,
+            "autonomous_excel_independent_ratio": 0.9743256476301939,
+            "postpeak_phase_confirmed_in_excel": true
           }
         ],
         "46": [
