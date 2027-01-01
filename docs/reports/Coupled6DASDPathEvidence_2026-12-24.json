@@ -6856,6 +6856,18 @@
             "independent_last_steel_use": 0.9999900000000002,
             "relative_terminal_uncertainty": 0.09347677219710254,
             "best_reviewed_relative_terminal_uncertainty": 0.02251954164344818
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44TerminalRows20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TerminalRows_2027-01-01.md",
+            "status": "DiagnosticReplay",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "verified_terminal_field": 112,
+            "native_relative_terminal_uncertainty": 0.02251813740820856,
+            "best_reviewed_relative_terminal_uncertainty": 0.022420382234743973,
+            "frozen_field_conditional_uncertainty_lower_bound": 0.02043352851305266,
+            "frozen_field_excludes_two_percent": true
           }
         ],
         "46": [
