@@ -6868,6 +6868,25 @@
             "best_reviewed_relative_terminal_uncertainty": 0.022420382234743973,
             "frozen_field_conditional_uncertainty_lower_bound": 0.02043352851305266,
             "frozen_field_excludes_two_percent": true
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NativeMaterialTerminal20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44MaterialTerminalVerified_2027-01-01.md",
+            "status": "NativeContinuationMaterialCriterion",
+            "cold_confirmed": false,
+            "confirmed_material_limit_on_saved_history": true,
+            "input_fields": 105,
+            "automatically_accepted_fields": 7,
+            "verified_fields": 112,
+            "accepted_peak_factor": 165.640829847716,
+            "terminal_factor": 164.91143196260091,
+            "terminal_longitudinal_steel_use": 0.9915000000000003,
+            "independent_relative_terminal_uncertainty": 0.019870438855702714,
+            "native_terminal_estimate": 3.27622164319742,
+            "native_terminal_tolerance": 3.29822863925202,
+            "native_warm_baseline_seconds": 63.2890625,
+            "native_warm_short_projection_seconds": 47.390625,
+            "accepted_field_history_identical": true
           }
         ],
         "46": [
