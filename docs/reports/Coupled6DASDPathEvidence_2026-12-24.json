@@ -6619,6 +6619,67 @@
             "relative_terminal_uncertainty": 0.04424996781720463,
             "terminal_band_source": "../../tests/fixtures/CoupledASDAnnulus44LateWeakTerminalProbes20270101.zip/Verification.json",
             "minimum_terminal_band_uncertainty": 0.03908127498009985
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdTurningWeakRepeat20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44BandRecovery_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 84,
+            "matching_fields_with_first_run": 83,
+            "independent_peak_factor": 153.49927108880186,
+            "independent_maximum_equilibrium_ratio": 0.9864354524434951,
+            "turning_trial_seconds": 9.6875,
+            "turning_trial_factor": 145.50142909762235,
+            "field_70_transition_seconds": 42.7578125
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44PhaseAndTerminalChecks20270101.zip/Sources.json",
+            "report": "Coupled6DASDAnnulus44BandRecovery_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "tested_terminal_field": 191,
+            "independent_last_steel_use": 0.9979779087658865,
+            "minimum_terminal_band_uncertainty": 0.03513058467010826,
+            "accepted_fixed_steel_factors": [
+              170.17647127043585,
+              174.60679288084535,
+              175.56235244387486
+            ],
+            "early_phase_from_field": 70,
+            "early_phase_seconds": 0.557617700076662,
+            "early_phase_factor": 148.93585091525208
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdBandRecovery20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44BandRecovery_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 78,
+            "matching_fields_with_first_run": 76,
+            "independent_peak_factor": 151.1298209782967,
+            "field_70_transition_seconds": 50.0078125,
+            "local_vba_source": "../../tests/fixtures/CoupledASDAnnulus44NativeBandWidth70_20270101.zip/Verification.json",
+            "best_verified_local_phase_fraction": 0.25,
+            "best_verified_local_equilibrium_ratio": 0.619216926991519
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdAndWarmSteelEnds20270101.zip/Sources.json",
+            "report": "Coupled6DASDAnnulus44BandRecovery_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_terminal_criteria_met": true,
+            "cold_excel_fields": 84,
+            "independent_verified_fields": 119,
+            "independent_peak_factor": 165.0930496997355,
+            "independent_last_factor": 163.5227712275405,
+            "independent_last_steel_use": 0.9999802690969741,
+            "independent_last_equilibrium_ratio": 0.9871481062634035,
+            "relative_terminal_uncertainty": 0.018813822304607618
           }
         ],
         "46": [
