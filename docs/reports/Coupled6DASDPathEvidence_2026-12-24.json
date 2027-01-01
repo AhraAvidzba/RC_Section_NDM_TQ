@@ -5921,6 +5921,20 @@
             "recovered_factor_from_current_84": 145.06615241977048,
             "longitudinal_use_at_recovered_field": 0.19170262892895815,
             "reason": "Прямая коническая поправка самостоятельно восстановила широкий шаг от холодного префикса №84. Стадийное снятие избытка невязки на той же фазе не прошло равновесие. Последующие серии с меньшей общей первой шириной не дали материального окончания."
+          },
+          {
+            "source": "CoupledASDAnnulus44NativeFullBand20270101.zip/Cold/Verification.json",
+            "report": "Coupled6DASDAnnulus44NativeFullBand_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "accepted_peak": 145.53185846291618,
+            "independently_verified_fields": 91,
+            "common_prefix_with_adaptive_entry": 82,
+            "first_automatic_recovered_factor": 145.06321668195355,
+            "maximum_compression_use": 0.2272883751052458,
+            "maximum_longitudinal_use": 0.19873309193785785,
+            "reason": "Диагностическая поправка в Excel автоматически приняла три широких шага после холодного поля №82. Общий лимит 240 секунд исчерпан без материального окончания."
           }
         ],
         "46": [
