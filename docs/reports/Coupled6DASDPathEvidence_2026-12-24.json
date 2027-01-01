@@ -3564,6 +3564,17 @@
             "last_concrete_use": 0.4167368802521878,
             "confirmed_material_limit": false,
             "reason": "Касательная с шириной по своей производной добавила три равновесия за время опыта. Семь повторов до и после записи материала остались допустимыми. Уменьшение целевого прироста после первого отказа дало три равновесия быстрее при меньшем росте сжатия."
+          },
+          {
+            "source": "CoupledASDPointed54CompressionInequality20270101.zip/Verification.json",
+            "report": "Coupled6DASDPointed54CompressionInequality_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "continued_from_field": 197,
+            "new_confirmed_fields": 0,
+            "minimum_trial_residual_ratio": 1.5808680967886912,
+            "reason": "На двух сохранённых опорах проверены свободный рост сжатия и точный подбор стартовых реакций. У лучшей по равновесию пробы цель по сжатию не выполнена, а при выполненной цели невязка превышает рабочий допуск."
           }
         ],
         "56": [
@@ -6018,6 +6029,22 @@
             "external_steel_use": 0.9987499999999997,
             "external_terminal_uncertainty": 0.014074418876198565,
             "reason": "Внешний корректор подтвердил стальную полосу и оценку нагрузки ниже 2 процентов на той же истории. Пик прошёл проверку равновесия, но оценка точности по испытанной фазе осталась широкой. Excel не открыл проверочную копию."
+          },
+          {
+            "source": "CoupledASDAnnulus44NativeSteelClosure20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44NativeSteelClosure_2027-01-01.md",
+            "status": "NativeReplayMaterialCriterion",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "replayed_material_criterion": true,
+            "replayed_fields": 135,
+            "identical_initial_fields": 134,
+            "observed_peak": 172.669516689434,
+            "peak_bound_available": false,
+            "terminal_factor": 172.635993084685,
+            "steel_use": 0.9995,
+            "terminal_uncertainty": 0.0145141527364026,
+            "reason": "На сохранённой траектории штатная проверка VBA подтвердила материальное окончание при 99,95 процента предельной деформации стали и оценке 1,4514 процента. Оценка точности максимума и холодный поиск остаются открытыми."
           }
         ],
         "46": [
