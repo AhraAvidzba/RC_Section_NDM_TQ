@@ -6003,6 +6003,21 @@
             "refined_external_steel_use": 0.9946104390621975,
             "refined_external_load_uncertainty": 0.06835334805767636,
             "reason": "Повтор уменьшенной фазы ускорил один холодный переход. После спада внешний корректор подтвердил равновесие с деформацией стали в предельной полосе. Оценка неопределённости нагрузки после уточнения превышает 2 процента."
+          },
+          {
+            "source": "CoupledASDAnnulus44SteelClosure20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44SteelClosure_2027-01-01.md",
+            "status": "ExternalMaterialCriterion",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "external_material_criterion": true,
+            "external_verified_fields": 135,
+            "identical_initial_fields": 134,
+            "maximum_external_factor": 172.66951668943423,
+            "external_terminal_factor": 172.04618791999926,
+            "external_steel_use": 0.9987499999999997,
+            "external_terminal_uncertainty": 0.014074418876198565,
+            "reason": "Внешний корректор подтвердил стальную полосу и оценку нагрузки ниже 2 процентов на той же истории. Пик прошёл проверку равновесия, но оценка точности по испытанной фазе осталась широкой. Excel не открыл проверочную копию."
           }
         ],
         "46": [
