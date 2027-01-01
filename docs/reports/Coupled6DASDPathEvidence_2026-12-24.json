@@ -6153,6 +6153,20 @@
             "same_seed_independent_factor": 142.3360280834121,
             "same_seed_independent_ratio": 0.970349167584161,
             "postpeak_phase_confirmed_in_excel": false
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44BallBarrier20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44BallBarrier_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_field": 77,
+            "checked_ball_subproblems": 13,
+            "best_excel_trial_ratio": 1.15977973228913,
+            "best_fixed_field_independent_ratio": 1.1297052789526612,
+            "barrier_independent_factor": 143.09398799510507,
+            "barrier_independent_ratio": 0.8469695828105415,
+            "postpeak_phase_confirmed_in_excel": false
           }
         ],
         "46": [
