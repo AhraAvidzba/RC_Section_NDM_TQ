@@ -5842,6 +5842,16 @@
             "adaptive_sequential_peak_from_88": 155.23901420857743,
             "adaptive_joint_maximum_longitudinal_use_from_88": 0.2703374252393787,
             "reason": "Совместная поправка принимает отдельные пары с точным обновлением истории, однако автономный поиск не ускорился и не приблизился к материальному пределу. Локально оптимальный поворот фазовой плоскости сохраняет слабую моду позднего равновесия."
+          },
+          {
+            "source": "CoupledASDAnnulus44CurrentCold20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44CurrentCold_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "accepted_peak": 104.61723876788136,
+            "independently_verified_fields_per_distinct_attempt": [88, 58],
+            "common_prefix_with_material_end": 37,
+            "reason": "Первая холодная ветвь дошла до λ = 0. Повтор остановлен по лимиту времени. Расхождение с траекторией до предела по стали начинается в поле №38."
           }
         ],
         "46": [
