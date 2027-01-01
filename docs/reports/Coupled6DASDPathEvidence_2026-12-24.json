@@ -6045,6 +6045,21 @@
             "steel_use": 0.9995,
             "terminal_uncertainty": 0.0145141527364026,
             "reason": "На сохранённой траектории штатная проверка VBA подтвердила материальное окончание при 99,95 процента предельной деформации стали и оценке 1,4514 процента. Оценка точности максимума и холодный поиск остаются открытыми."
+          },
+          {
+            "source": "CoupledASDAnnulus44TerminalPeakSupport20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TerminalPeakSupport_2027-01-01.md",
+            "status": "NativeReplayCapacityWithTerminalSupport",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "replayed_material_criterion": true,
+            "replayed_capacity_confirmed": true,
+            "replayed_fields": 135,
+            "observed_peak": 172.669516689434,
+            "peak_own_uncertainty": 256.785425599805,
+            "signed_supported_lower": 170.130327913254,
+            "default_supported_lower": 171.063827488871,
+            "reason": "VBA подтвердил расчётное сочетание при опоре на принятое материальное окончание, сохранив максимум поля 126. Подтверждение проходит со знаковой и с покомпонентной оценкой стали. Контроли с поиском опоры перед максимумом исчерпали 25 секунд. Холодный поиск остаётся открытым."
           }
         ],
         "46": [
