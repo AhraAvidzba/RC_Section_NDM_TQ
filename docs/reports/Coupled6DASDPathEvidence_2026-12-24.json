@@ -3212,6 +3212,20 @@
             "outside_fixed_field_by_lower_bound": 25,
             "last_fixed_phase_trial_ratio": 1.007240049374943,
             "last_variable_phase_trial_ratio": 1.012575332520708
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed28ConsecutiveEquilibria20270101.zip/Verification.json",
+            "report": "Coupled6DASDPointed28ConsecutiveEquilibria_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "common_prefix": 70,
+            "independent_followed_fields": 78,
+            "last_equilibrium_factor": 54.32425864190987,
+            "last_equilibrium_ratio": 0.9875479426541245,
+            "last_concrete_use": 0.1274773707604513,
+            "fixed_control_next_factor": 52.130564097295284,
+            "fixed_candidate_next_factor": 46.11950359412386
           }
         ],
         "30": [
