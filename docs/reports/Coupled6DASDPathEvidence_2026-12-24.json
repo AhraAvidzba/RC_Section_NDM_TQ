@@ -5988,6 +5988,21 @@
             "maximum_cold_compression_use": 0.24975028540047153,
             "maximum_cold_longitudinal_use": 0.26662694730186237,
             "reason": "Производная нагрузочной нормировки позволила VBA принять широкую фазу после поля №68. Холодное равновесие совпало с предварительной пробой побайтно. Поиск прошёл спад и завершился по времени без материального предела."
+          },
+          {
+            "source": "CoupledASDAnnulus44ReducedFollow20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ReducedFollow_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independently_verified_fields": 79,
+            "identical_initial_fields": 70,
+            "maximum_cold_factor": 149.80318436546156,
+            "external_verified_fields": 135,
+            "maximum_external_factor": 172.66951668943423,
+            "refined_external_steel_use": 0.9946104390621975,
+            "refined_external_load_uncertainty": 0.06835334805767636,
+            "reason": "Повтор уменьшенной фазы ускорил один холодный переход. После спада внешний корректор подтвердил равновесие с деформацией стали в предельной полосе. Оценка неопределённости нагрузки после уточнения превышает 2 процента."
           }
         ],
         "46": [
