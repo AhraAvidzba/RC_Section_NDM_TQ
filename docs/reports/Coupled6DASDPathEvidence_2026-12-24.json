@@ -6477,6 +6477,46 @@
             "common_material_prefix": 80,
             "turning_trial_budget_seconds": 10,
             "turning_trial_seconds": 5.2109375
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdTurningMinimax20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TurningMetric_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 79,
+            "independent_peak_factor": 151.04031567516188,
+            "common_material_prefix": 79,
+            "turning_trial_seconds": 5.828125,
+            "turning_iterations": 20,
+            "minimum_turning_trial_equilibrium_ratio": 5.75121464115767
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdTurningMaximum20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TurningMetric_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 80,
+            "independent_peak_factor": 151.04031567516188,
+            "common_material_prefix": 80,
+            "turning_trial_seconds": 5.15234375,
+            "turning_iterations": 20,
+            "minimum_turning_trial_equilibrium_ratio": 4.52650845565504
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44TerminalResidualBudget20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44TurningMetric_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 147,
+            "common_material_prefix": 146,
+            "independent_last_factor": 169.49623403237604,
+            "independent_last_steel_use": 0.9999930860277739,
+            "independent_last_equilibrium_ratio": 0.9963640045203142,
+            "relative_terminal_uncertainty": 0.05615652050182173,
+            "terminal_bound_source": "../../tests/fixtures/CoupledASDAnnulus44TerminalDualContributions20270101.zip/Verification.json"
           }
         ],
         "46": [
