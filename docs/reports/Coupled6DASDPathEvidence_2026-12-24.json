@@ -6887,6 +6887,23 @@
             "native_warm_baseline_seconds": 63.2890625,
             "native_warm_short_projection_seconds": 47.390625,
             "accepted_field_history_identical": true
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ClippedDirection20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ClippedDirection_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "input_fields": 84,
+            "common_fields_until_divergence": 90,
+            "verified_fields": 110,
+            "maximum_recorded_factor": 164.52812116657057,
+            "terminal_factor": 163.24728452749744,
+            "terminal_longitudinal_steel_use": 0.99999,
+            "control_refused_trial_seconds": 122.3046875,
+            "clipped_refused_trial_seconds": 23.796875,
+            "independent_relative_terminal_uncertainty": 0.1001190651457885,
+            "refined_relative_terminal_uncertainty": 0.06953379521056548
           }
         ],
         "46": [
