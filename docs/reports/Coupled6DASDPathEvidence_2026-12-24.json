@@ -3575,6 +3575,18 @@
             "new_confirmed_fields": 0,
             "minimum_trial_residual_ratio": 1.5808680967886912,
             "reason": "На двух сохранённых опорах проверены свободный рост сжатия и точный подбор стартовых реакций. У лучшей по равновесию пробы цель по сжатию не выполнена, а при выполненной цели невязка превышает рабочий допуск."
+          },
+          {
+            "source": "CoupledASDPointed54ProjectedLineRecovery20270101.zip/Verification.json",
+            "report": "Coupled6DASDPointed54ProjectedLineRecovery_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "continued_from_field": 197,
+            "new_confirmed_fields": 0,
+            "minimum_trial_residual_ratio": 1.1373973907108315,
+            "trial_concrete_use": 0.4199592846478214,
+            "reason": "Отдельный подбор нагрузки и реакций на каждой пробе и последующее уточнение на фиксированной фазе уменьшили невязку. Точное равновесие по рабочему допуску пока не найдено."
           }
         ],
         "56": [
@@ -6060,6 +6072,19 @@
             "signed_supported_lower": 170.130327913254,
             "default_supported_lower": 171.063827488871,
             "reason": "VBA подтвердил расчётное сочетание при опоре на принятое материальное окончание, сохранив максимум поля 126. Подтверждение проходит со знаковой и с покомпонентной оценкой стали. Контроли с поиском опоры перед максимумом исчерпали 25 секунд. Холодный поиск остаётся открытым."
+          },
+          {
+            "source": "CoupledASDAnnulus44AdaptiveWindowGrowth20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44AdaptiveWindowGrowth_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "identical_initial_fields": 54,
+            "independently_verified_fields": 88,
+            "observed_peak": 144.6704607988972,
+            "control_peak": 149.80318436546156,
+            "maximum_steel_use": 0.19087715950490186,
+            "reason": "Холодная проба с удержанием принятой ширины после дорогого сокращения увеличила затраты на повторные окна и снизила максимум. Лимит исчерпан до материального окончания."
           }
         ],
         "46": [
