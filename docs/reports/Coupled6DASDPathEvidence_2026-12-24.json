@@ -6167,6 +6167,22 @@
             "barrier_independent_factor": 143.09398799510507,
             "barrier_independent_ratio": 0.8469695828105415,
             "postpeak_phase_confirmed_in_excel": false
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44LocalEvent20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44LocalEvent_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_field": 77,
+            "best_initial_vba_trial_ratio": 1.1597797766161388,
+            "event_station": 1,
+            "event_concrete_point": 57,
+            "event_step_fraction": 0.002073131620002522,
+            "replayed_states": 78,
+            "event_independent_factor": 141.86011946880407,
+            "event_independent_ratio": 0.9994457432076078,
+            "postpeak_phase_confirmed_in_excel": false
           }
         ],
         "46": [
