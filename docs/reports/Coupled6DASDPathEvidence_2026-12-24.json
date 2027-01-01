@@ -6729,6 +6729,45 @@
             "independent_last_factor": 168.1959399481052,
             "independent_last_steel_use": 0.9999899999999998,
             "relative_terminal_uncertainty": 0.10032745825362743
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NativeEarlySteel20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44EarlySteelPhase_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_excel_fields": 84,
+            "additional_native_fields": 1,
+            "independent_verified_fields": 85,
+            "independent_peak_factor": 153.730540810276,
+            "maximum_steel_use": 0.332178212901302
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44EarlySteelIndependent20270101.zip/Sources.json",
+            "report": "Coupled6DASDAnnulus44EarlySteelPhase_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_excel_fields": 84,
+            "additional_native_fields": 1,
+            "additional_independent_fields": 13,
+            "independent_verified_fields": 98,
+            "independent_peak_factor": 165.51496703123271,
+            "independent_last_factor": 163.58401964999024,
+            "independent_last_steel_use": 0.717178563078364
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NativeEarlySteelFullBand20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44EarlySteelPhase_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_excel_fields": 84,
+            "additional_native_fields": 21,
+            "independent_verified_fields": 105,
+            "independent_peak_factor": 165.19087613427902,
+            "independent_last_steel_use": 0.8253106339828993,
+            "independent_last_equilibrium_ratio": 0.968510070519614
           }
         ],
         "46": [
