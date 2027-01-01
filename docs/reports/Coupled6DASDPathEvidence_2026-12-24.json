@@ -6904,6 +6904,24 @@
             "clipped_refused_trial_seconds": 23.796875,
             "independent_relative_terminal_uncertainty": 0.1001190651457885,
             "refined_relative_terminal_uncertainty": 0.06953379521056548
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdClippedDirection20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ColdClippedDirection_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 88,
+            "unchanged_cold_prefix": 83,
+            "independent_peak_factor": 158.87634323750046,
+            "independent_last_steel_use": 0.36838250772458814,
+            "independent_maximum_equilibrium_ratio": 0.9864354524434951,
+            "cold_clipped_directions_used": 0,
+            "field_70_transition_seconds": 39.421875,
+            "terminal_affine_comparison": {
+              "reference_uncertainty": 0.06720925449034584,
+              "affine_uncertainty": 0.06753054643121412
+            }
           }
         ],
         "46": [
