@@ -5960,6 +5960,20 @@
             "maximum_compression_use": 0.2272883751052458,
             "maximum_longitudinal_use": 0.1979866158411717,
             "reason": "Изменение очереди исключило два отклонённых вызова и сохранило все достигнутые поля. Общий замер не показал ускорения. Лимит 240 секунд исчерпан без материального окончания."
+          },
+          {
+            "source": "CoupledASDAnnulus44ContractionStride20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ContractionStride_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independently_verified_fields": 81,
+            "identical_initial_fields": 74,
+            "maximum_cold_factor": 145.78677355194924,
+            "maximum_external_factor": 149.20009610495862,
+            "maximum_cold_compression_use": 0.23224801599554395,
+            "maximum_cold_longitudinal_use": 0.19818724575871355,
+            "reason": "В Excel прямая проба перед короткой секущей ускорила переход после поля №74. Независимый корректор подтвердил более широкую ветвь от №68, где VBA исчерпал бюджет пробы. Материального завершения нет."
           }
         ],
         "46": [
