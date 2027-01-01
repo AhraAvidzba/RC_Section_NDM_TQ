@@ -6244,6 +6244,24 @@
             "native_long_chord_factor": 144.1143626532602,
             "native_long_chord_independent_ratio": 0.9837863519850708,
             "native_long_chord_replayed_fields": 67
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdLongSecant20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ColdLongSecant_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_replayed_fields": 70,
+            "common_cold_prefix": 65,
+            "cold_peak_factor": 145.07467665528742,
+            "cold_last_factor": 145.07467665528742,
+            "cold_maximum_independent_ratio": 0.9992238863045324,
+            "cold_maximum_compression_use": 0.21888321017070198,
+            "native_long_chord_from_field": 57,
+            "native_long_chord_anchor": 65,
+            "native_long_chord_factor": 144.11410894040577,
+            "native_long_chord_correction_seconds": 0.7265625,
+            "native_long_chord_independent_ratio": 0.9838380057912602
           }
         ],
         "46": [
