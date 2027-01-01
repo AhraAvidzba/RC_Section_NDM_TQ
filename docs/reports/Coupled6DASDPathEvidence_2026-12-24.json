@@ -1370,6 +1370,24 @@
             "native_early_phase_equilibrium_ratio": 0.9715588139353829,
             "native_early_phase_movement": 0.011569674724869958,
             "native_early_phase_verified_fields": 54
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48EarlyCommittedCold20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48EarlyCommittedCold_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "shared_original_fields": 32,
+            "early_correction_fields": 103,
+            "early_correction_transition_seconds": 1.46875,
+            "early_correction_peak_factor": 57.4471096559093,
+            "early_correction_last_compression_use": 0.3724836785728111,
+            "narrow_correction_fields": 108,
+            "narrow_correction_transition_seconds": 2.1103515625,
+            "narrow_correction_peak_factor": 54.71353182726513,
+            "narrow_correction_last_compression_use": 0.34314993696861806,
+            "full_step_equilibrium_ratio": 0.9715588219574763,
+            "full_step_ratio_after_intermediate_commit": 9.512072467359735
           }
         ],
         "52": [
