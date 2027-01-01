@@ -1189,6 +1189,16 @@
             "work_phase_final_factor": 47.85750549330457,
             "work_phase_final_compression_use": 0.978332120130228,
             "work_gradient_cosine_at_anchor": 0.00008123842293607459
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48AuxiliaryShear20270101.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48AuxiliaryShear_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_fields": [97, 242],
+            "additional_verified_fields": 0,
+            "reason": "Фиксированная и свободная вспомогательные поперечные силы не дали равновесия после возврата к заданной траектории. Требуемая касательная поправка поля на поздней опоре осталась существенно шире допустимого окна."
           }
         ],
         "52": [
