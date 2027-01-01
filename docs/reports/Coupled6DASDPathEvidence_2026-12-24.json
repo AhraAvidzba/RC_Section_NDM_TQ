@@ -6124,6 +6124,22 @@
             "control_peak": 149.80318436546156,
             "maximum_steel_use": 0.19087715950490186,
             "reason": "Холодная проба с удержанием принятой ширины после дорогого сокращения увеличила затраты на повторные окна и снизила максимум. Лимит исчерпан до материального окончания."
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ScaledPairs20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ScaledPairs_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "identical_initial_fields": 68,
+            "independently_verified_fields": 85,
+            "observed_peak": 151.04031567534145,
+            "control_peak": 151.04031567516188,
+            "maximum_steel_use": 0.2666513338501917,
+            "last_factor": 146.63710569946812,
+            "paired_qp_calls": 43,
+            "same_history_local_seconds_before_after": [2.99609375, 2.04296875],
+            "postpeak_phase_confirmed_in_excel": false
           }
         ],
         "46": [
