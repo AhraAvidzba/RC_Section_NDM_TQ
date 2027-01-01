@@ -1290,6 +1290,24 @@
             "independent_last_equilibrium_ratio": 0.9999972602813872,
             "independent_last_compression_use": 0.9783343746953936,
             "current_compression_after_untargeted_246": 0.9779956921803535
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48EarlyCompression20270102.zip/Cold/Verification.json",
+            "report": "Coupled6DASDRectangle48EarlyCompression_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "identical_cold_prefix": 87,
+            "independent_verified_fields": 92,
+            "early_compression_probes": 3,
+            "early_compression_accepted": 2,
+            "peak_factor": 56.259370833975744,
+            "independent_last_factor": 49.197977171053374,
+            "independent_last_equilibrium_ratio": 0.9030399928849847,
+            "independent_last_compression_use": 0.9187670634777936,
+            "control_last_compression_use": 0.9157092138777979,
+            "independent_restart_after_field_89": 5,
+            "independent_restart_after_field_90": 0
           }
         ],
         "52": [
