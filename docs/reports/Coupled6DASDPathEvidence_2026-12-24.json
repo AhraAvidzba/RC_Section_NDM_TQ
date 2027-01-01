@@ -1308,6 +1308,27 @@
             "control_last_compression_use": 0.9157092138777979,
             "independent_restart_after_field_89": 5,
             "independent_restart_after_field_90": 0
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48EarlyTurn20270102.zip/VBAReplay/Verification.json",
+            "report": "Coupled6DASDRectangle48EarlyTurn_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "identical_cold_prefix": 91,
+            "independent_departure_factor": 49.42885800427696,
+            "independent_departure_equilibrium_ratio": 0.9880061705098931,
+            "independent_departure_movement": 0.0890086992100998,
+            "independent_departure_fields": 6,
+            "vba_replayed_fields": 96,
+            "vba_continued_fields": 4,
+            "independent_verified_fields": 100,
+            "independent_last_factor": 49.93512072193577,
+            "independent_last_equilibrium_ratio": 0.9429718059392147,
+            "independent_last_compression_use": 0.9185429199531066,
+            "independent_last_hoop_use": 0.6848657656780412,
+            "independent_last_longitudinal_use": 0.7263293249901361
           }
         ],
         "52": [
