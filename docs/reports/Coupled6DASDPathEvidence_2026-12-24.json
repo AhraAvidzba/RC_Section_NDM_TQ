@@ -6316,6 +6316,63 @@
             "cold_last_factor": 145.1347732608387,
             "cold_maximum_compression_use": 0.2220349126503579,
             "cold_maximum_independent_ratio": 0.9992238863045324
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NativeTrustCompare20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44BalancedSecant_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_fields": [57, 62, 63],
+            "accepted_corrector": "BalancedLinearPhase",
+            "independent_field_factor": 144.34730886579212,
+            "independent_ratio": 0.8720212711834684,
+            "correction_seconds": 3.38671875
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdBalancedSecant20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44BalancedSecant_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_replayed_fields": 69,
+            "common_cold_prefix": 62,
+            "cold_peak_factor": 145.16181817376918,
+            "seconds_to_cold_peak": 130.24609375,
+            "cold_last_factor": 144.5760522715425,
+            "cold_maximum_compression_use": 0.23032320468923992,
+            "cold_maximum_independent_ratio": 0.9992238863045324,
+            "correction_at_recovery_seconds": 3.1484375,
+            "late_refused_window_seconds": 50.95703125
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NativeBalancedDirections20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44BalancedSecant_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_fields": [57, 65, 66, 67],
+            "relative_width_last_chord": 0.0078125,
+            "relative_width_long_chord": 0.03125,
+            "independent_field_factor": 144.8091344682687,
+            "independent_ratio": 0.4648609945266409,
+            "correction_seconds": 2.9765625
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdBalancedWindow20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44BalancedSecant_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_replayed_fields": 81,
+            "common_cold_prefix": 66,
+            "same_anchor_transition_seconds": [62.74609375, 8.25],
+            "cold_peak_factor": 145.16181817376918,
+            "cold_last_factor": 145.02405463089522,
+            "cold_maximum_compression_use": 0.22604972738182452,
+            "cold_maximum_independent_ratio": 0.9992238863045324,
+            "refused_window_long_secant_trials": 5,
+            "refused_window_long_secant_accepts": 4
           }
         ],
         "46": [
