@@ -3180,6 +3180,25 @@
             "vba_replay_next_factor": 58.89627838110406,
             "vba_replay_next_equilibrium_ratio": 0.9629990418475483,
             "independent_followed_fields_after_vba": 69
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed28PostCommitReserve20270101.zip/Verification.json",
+            "report": "Coupled6DASDPointed28PostCommitReserve_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "limit_seconds": 240,
+            "common_prefix": 37,
+            "cold_fields": 72,
+            "maximum_equilibrium_factor": 74.60453112846218,
+            "last_equilibrium_factor": 45.04967932942241,
+            "last_concrete_use": 0.12965434465491799,
+            "triggered_before_ratio": 0.252587594284361,
+            "triggered_after_ratio": 14.9006930326823,
+            "accepted_recovery_factor": 58.42698526073428,
+            "accepted_recovery_equilibrium_ratio": 0.2099705947137054,
+            "accepted_recovery_seconds": 2.06640625,
+            "last_post_commit_ratio": 1.29654051662399
           }
         ],
         "30": [
