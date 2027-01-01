@@ -6816,6 +6816,31 @@
             "independent_peak_factor": 151.04031567516188,
             "independent_last_steel_use": 0.31267272771893484,
             "combined_full_width_calls": 120
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdQpAssembly20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44SteelSwitch_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "unchanged_cold_prefix": 83,
+            "independent_verified_fields": 83,
+            "independent_peak_factor": 152.56283803828845,
+            "independent_last_steel_use": 0.3236661157332484,
+            "matching_qp_samples": 44
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NativeSteelQpAssembly20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44SteelSwitch_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_excel_fields": 84,
+            "additional_native_fields": 20,
+            "independent_verified_fields": 104,
+            "independent_peak_factor": 164.95945894386736,
+            "independent_last_steel_use": 0.7784356339828996,
+            "matching_qp_samples": 200
           }
         ],
         "46": [
