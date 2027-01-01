@@ -5935,6 +5935,18 @@
             "maximum_compression_use": 0.2272883751052458,
             "maximum_longitudinal_use": 0.19873309193785785,
             "reason": "Диагностическая поправка в Excel автоматически приняла три широких шага после холодного поля №82. Общий лимит 240 секунд исчерпан без материального окончания."
+          },
+          {
+            "source": "CoupledASDAnnulus44EarlyBandWindow20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44EarlyBandWindow_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independently_verified_fields_per_run": [92, 76, 90],
+            "maximum_trial_factor": 145.71404753399278,
+            "maximum_trial_longitudinal_use": 0.18264623062653548,
+            "accepted_peak_after_exhausted_direct": 145.53185846291618,
+            "reason": "Раннее включение повысило стоимость оконных проб и снизило достигнутые деформации. Включение после исчерпания прямой пробы добавило 5,02 секунды без нового равновесия и сохранило 90 общих полей холодного контроля."
           }
         ],
         "46": [
