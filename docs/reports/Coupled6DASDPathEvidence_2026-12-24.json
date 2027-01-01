@@ -5947,6 +5947,19 @@
             "maximum_trial_longitudinal_use": 0.18264623062653548,
             "accepted_peak_after_exhausted_direct": 145.53185846291618,
             "reason": "Раннее включение повысило стоимость оконных проб и снизило достигнутые деформации. Включение после исчерпания прямой пробы добавило 5,02 секунды без нового равновесия и сохранило 90 общих полей холодного контроля."
+          },
+          {
+            "source": "CoupledASDAnnulus44OrderedWindow20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44OrderedWindow_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independently_verified_fields": 87,
+            "identical_initial_fields": 87,
+            "maximum_factor": 145.53185846291618,
+            "maximum_compression_use": 0.2272883751052458,
+            "maximum_longitudinal_use": 0.1979866158411717,
+            "reason": "Изменение очереди исключило два отклонённых вызова и сохранило все достигнутые поля. Общий замер не показал ускорения. Лимит 240 секунд исчерпан без материального окончания."
           }
         ],
         "46": [
