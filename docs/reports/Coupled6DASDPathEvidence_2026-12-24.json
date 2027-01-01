@@ -5852,6 +5852,16 @@
             "independently_verified_fields_per_distinct_attempt": [88, 58],
             "common_prefix_with_material_end": 37,
             "reason": "Первая холодная ветвь дошла до λ = 0. Повтор остановлен по лимиту времени. Расхождение с траекторией до предела по стали начинается в поле №38."
+          },
+          {
+            "source": "CoupledASDAnnulus44AdaptiveEntry20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44AdaptiveEntry_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "accepted_peak": 143.7729621702844,
+            "independently_verified_fields": 88,
+            "common_prefix_with_material_end": 52,
+            "reason": "Половина первой ширины при допустимой кривизне восстановила более длинный общий префикс. Последующие участки с сокращением длины шага снова ограничили продвижение."
           }
         ],
         "46": [
