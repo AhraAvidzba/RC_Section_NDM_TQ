@@ -6841,6 +6841,21 @@
             "independent_peak_factor": 164.95945894386736,
             "independent_last_steel_use": 0.7784356339828996,
             "matching_qp_samples": 200
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44SteelWorkLimit20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44SteelWorkLimit_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "warm_start_fields": 105,
+            "additional_native_fields": 8,
+            "independent_verified_fields": 113,
+            "independent_peak_factor": 165.64082984771642,
+            "independent_last_factor": 164.07686778346016,
+            "independent_last_steel_use": 0.9999900000000002,
+            "relative_terminal_uncertainty": 0.09347677219710254,
+            "best_reviewed_relative_terminal_uncertainty": 0.02251954164344818
           }
         ],
         "46": [
