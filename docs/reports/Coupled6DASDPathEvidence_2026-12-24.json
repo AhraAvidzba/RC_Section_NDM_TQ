@@ -1329,6 +1329,25 @@
             "independent_last_compression_use": 0.9185429199531066,
             "independent_last_hoop_use": 0.6848657656780412,
             "independent_last_longitudinal_use": 0.7263293249901361
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48DistributedTurn20270102.zip/VBACold/Verification.json",
+            "report": "Coupled6DASDRectangle48DistributedTurn_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "identical_control_prefix": 90,
+            "independent_verified_fields": 95,
+            "cold_departure_factor": 49.254359751861706,
+            "cold_departure_equilibrium_ratio": 0.7385013954702189,
+            "cold_departure_movement": 0.08012969002363853,
+            "cold_last_factor": 49.25737157661562,
+            "cold_last_compression_use": 0.9202009348492383,
+            "peak_factor": 56.259370833975744,
+            "verified_vba_fields_from_accepted_anchor": 108,
+            "vba_fields_after_shared_anchor": 18,
+            "independent_larger_step_after_field_99": 0.08013941482618747,
+            "independent_larger_step_after_field_99_compression_use": 0.9239623926783219
           }
         ],
         "52": [
