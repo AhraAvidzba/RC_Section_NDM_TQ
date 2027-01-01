@@ -1199,6 +1199,18 @@
             "saved_fields": [97, 242],
             "additional_verified_fields": 0,
             "reason": "Фиксированная и свободная вспомогательные поперечные силы не дали равновесия после возврата к заданной траектории. Требуемая касательная поправка поля на поздней опоре осталась существенно шире допустимого окна."
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48EnvelopePhase20270101.zip/Follow/Follow.json",
+            "report": "Coupled6DASDRectangle48EnvelopePhase_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_fields": [97, 193, 242],
+            "additional_verified_fields": 17,
+            "envelope_follow_maximum_compression_use": 0.9783330451460085,
+            "secant_follow_maximum_compression_use": 0.9783333737097775,
+            "reason": "Управление по работе одноосных огибающих и по секущей дали одинаковое число продолжений на проверенных ширинах. На поздней опоре 91–93 % прироста работы пришлось на одну бетонную точку. Максимум архивной траектории не улучшен."
           }
         ],
         "52": [
