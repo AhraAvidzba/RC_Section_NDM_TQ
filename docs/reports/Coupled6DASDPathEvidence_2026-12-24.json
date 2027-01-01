@@ -1348,6 +1348,28 @@
             "vba_fields_after_shared_anchor": 18,
             "independent_larger_step_after_field_99": 0.08013941482618747,
             "independent_larger_step_after_field_99_compression_use": 0.9239623926783219
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48EarlyStepCost20270102.zip/VBAEarlyPhase/Verification.json",
+            "report": "Coupled6DASDRectangle48EarlyStepCost_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_profile_independent_fields": 91,
+            "cold_identical_base_prefix": 91,
+            "cold_seconds_to_field_90": 218.9189453125,
+            "cold_seconds_to_field_91": 226.02490234375,
+            "retained_phase_attempts": 2,
+            "retained_phase_accepted": 0,
+            "slowest_early_transition_anchor": 32,
+            "slowest_early_transition_seconds": 22.88623046875,
+            "post_commit_equilibrium_ratio": 20.5184348848187,
+            "native_early_phase_seconds": 1.89404296875,
+            "native_early_phase_factor": 26.64779983298562,
+            "native_early_phase_equilibrium_ratio": 0.9715588139353829,
+            "native_early_phase_movement": 0.011569674724869958,
+            "native_early_phase_verified_fields": 54
           }
         ],
         "52": [
