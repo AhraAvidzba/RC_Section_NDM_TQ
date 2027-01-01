@@ -6937,6 +6937,21 @@
             "field_70_control_transition_seconds": 39.421875,
             "field_71_difference_per_mille": 0.17262820926750197,
             "field_72_cross_weak_ratios": [18.33496231859682, 60.190685437466655]
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdTransitionProfile20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ColdTransitionProfile_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 84,
+            "unchanged_cold_prefix": 84,
+            "independent_peak_factor": 153.49927108880186,
+            "independent_last_steel_use": 0.3303032129013018,
+            "field_70_control_transition_seconds": 39.421875,
+            "field_70_profile_transition_seconds": 41.75,
+            "field_70_transition_seconds": 22.5234375,
+            "field_70_two_rejected_material_trials_seconds": 20.4958735
           }
         ],
         "46": [
