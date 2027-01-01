@@ -1250,6 +1250,18 @@
             "late_smooth_best_ratio": 1.0141894021184528,
             "late_batch_best_ratio": 1.0120587002108474,
             "batch_tangent_equal_comparisons": 18
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48LongSecant20270101.zip/Verification.json",
+            "report": "Coupled6DASDLongSecantTransfer_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_fields": [232, 242, 243],
+            "independent_field_factor": 47.8569044994133,
+            "independent_equilibrium_ratio": 0.9995938056290236,
+            "independent_compression_use": 0.9783235309242816,
+            "short_chord_same_width_ratio": 1.0107433917086868
           }
         ],
         "52": [
@@ -6262,6 +6274,48 @@
             "native_long_chord_factor": 144.11410894040577,
             "native_long_chord_correction_seconds": 0.7265625,
             "native_long_chord_independent_ratio": 0.9838380057912602
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44EarlyLongSecant20270101.zip/Verification.json",
+            "report": "Coupled6DASDLongSecantTransfer_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_fields": [57, 62, 63],
+            "independent_field_factor": 144.09055360235652,
+            "independent_equilibrium_ratio": 0.9981543971621275,
+            "independent_compression_use": 0.21283710164207634,
+            "short_chord_same_width_ratio": 1.132801614085399
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdShortBarrier20270101.zip/Verification.json",
+            "report": "Coupled6DASDLongSecantTransfer_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_replayed_fields": 72,
+            "common_cold_prefix": 62,
+            "cold_peak_factor": 144.756749471345,
+            "cold_last_factor": 137.34835715881866,
+            "cold_maximum_compression_use": 0.22218570904177756,
+            "cold_maximum_independent_ratio": 0.9992238863045324,
+            "short_barrier_seconds": 1.5,
+            "same_field_transition_seconds": [[28.453125, 9.9765625], [31.94140625, 12.6875]],
+            "divergent_field_previous_step_cosine": [0.9999921871797303, 0.506608479161974]
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdRecoveryPriority20270101.zip/Verification.json",
+            "report": "Coupled6DASDLongSecantTransfer_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_replayed_fields": 76,
+            "common_cold_prefix": 70,
+            "same_last_control_field_seconds": [235.296875, 206.61328125],
+            "cold_peak_factor": 145.45896005368527,
+            "cold_last_factor": 145.1347732608387,
+            "cold_maximum_compression_use": 0.2220349126503579,
+            "cold_maximum_independent_ratio": 0.9992238863045324
           }
         ],
         "46": [
