@@ -1262,6 +1262,21 @@
             "independent_equilibrium_ratio": 0.9995938056290236,
             "independent_compression_use": 0.9783235309242816,
             "short_chord_same_width_ratio": 1.0107433917086868
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48ReducedPhase20270101.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48ReducedPhase_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 246,
+            "new_fields_after_reference_242": 4,
+            "independent_last_factor": 47.85690738684093,
+            "independent_last_equilibrium_ratio": 0.999981844062269,
+            "independent_last_compression_use": 0.9783209435904181,
+            "matched_full_projection_ratio": 1.0103460957079122,
+            "matched_reduced_projection_ratio": 0.9989864819580343,
+            "matched_reduced_independent_ratio": 0.9989864277965868
           }
         ],
         "52": [
