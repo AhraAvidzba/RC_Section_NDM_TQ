@@ -5908,6 +5908,19 @@
             "independently_verified_fields": 88,
             "common_prefix_with_material_end": 52,
             "reason": "Половина первой ширины при допустимой кривизне восстановила более длинный общий префикс. Последующие участки с сокращением длины шага снова ограничили продвижение."
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ClippedDefect20270101.zip/Phase/Verification.json",
+            "report": "Coupled6DASDAnnulus44ClippedDefect_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_fields": [52, 79, 84, 88],
+            "independently_verified_first_phase_trials": 16,
+            "independently_verified_follow_fields": 19,
+            "recovered_factor_from_current_84": 145.06615241977048,
+            "longitudinal_use_at_recovered_field": 0.19170262892895815,
+            "reason": "Прямая коническая поправка самостоятельно восстановила широкий шаг от холодного префикса №84. Стадийное снятие избытка невязки на той же фазе не прошло равновесие. Последующие серии с меньшей общей первой шириной не дали материального окончания."
           }
         ],
         "46": [
