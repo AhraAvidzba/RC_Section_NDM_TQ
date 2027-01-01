@@ -580,6 +580,18 @@
             "independent_field_compression_use": 0.41577003712357635,
             "affine_rebalance_verified_fields": 120,
             "affine_rebalance_peak_factor": 96.52112294973905
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle32CurrentCold20270101.zip/Verification.json",
+            "report": "Coupled6DASDRectangle32CurrentCold_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "direct_status": "OK",
+            "independent_verified_fields": 104,
+            "peak_factor": 97.54940678139086,
+            "maximum_compression_use": 0.4059686660602415,
+            "common_prefix_fields": 43
           }
         ],
         "48": [
@@ -1211,6 +1223,18 @@
             "envelope_follow_maximum_compression_use": 0.9783330451460085,
             "secant_follow_maximum_compression_use": 0.9783333737097775,
             "reason": "Управление по работе одноосных огибающих и по секущей дали одинаковое число продолжений на проверенных ширинах. На поздней опоре 91–93 % прироста работы пришлось на одну бетонную точку. Максимум архивной траектории не улучшен."
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48SmoothSpectralSplit20270101.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48SmoothSpectralSplit_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_fields": [193, 242],
+            "additional_verified_fields": 1,
+            "independent_field_factor": 47.70932234343107,
+            "independent_field_compression_use": 0.9671127501412932,
+            "independent_equilibrium_ratio": 0.9999356633352064
           }
         ],
         "52": [
