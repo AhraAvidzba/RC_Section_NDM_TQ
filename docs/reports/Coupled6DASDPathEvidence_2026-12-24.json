@@ -1235,6 +1235,21 @@
             "independent_field_factor": 47.70932234343107,
             "independent_field_compression_use": 0.9671127501412932,
             "independent_equilibrium_ratio": 0.9999356633352064
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48SpectralFollow20270101.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48SpectralFollow_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_fields": [193, 194, 242],
+            "follow_additional_verified_fields": 1,
+            "follow_independent_field_factor": 47.7307701562354,
+            "follow_independent_field_compression_use": 0.9671826498075333,
+            "follow_independent_equilibrium_ratio": 0.9983307347280899,
+            "late_smooth_best_ratio": 1.0141894021184528,
+            "late_batch_best_ratio": 1.0120587002108474,
+            "batch_tangent_equal_comparisons": 18
           }
         ],
         "52": [
