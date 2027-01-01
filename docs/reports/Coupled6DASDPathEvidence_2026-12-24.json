@@ -6228,6 +6228,22 @@
             "same_anchor_transition_seconds": [45.96484375, 19.91015625],
             "field_refusals_reserve_first_factor": 143.774022017367,
             "rejected_window_seconds_after_field_refusals": 143.9375
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdBoundedWindow20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ColdBoundedWindow_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_replayed_fields": 66,
+            "common_cold_prefix": 59,
+            "same_anchor_window_seconds": [53.96875, 28.67578125],
+            "cold_rejected_bounded_window_seconds": 125.63671875,
+            "native_long_chord_from_field": 57,
+            "native_long_chord_anchor": 66,
+            "native_long_chord_factor": 144.1143626532602,
+            "native_long_chord_independent_ratio": 0.9837863519850708,
+            "native_long_chord_replayed_fields": 67
           }
         ],
         "46": [
