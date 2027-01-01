@@ -2799,6 +2799,17 @@
             "independently_verified_new_fields": 25,
             "maximum_after_origin": 0.1385363392185346,
             "reason": "Обе холодные попытки дошли до λ = 0. Независимое продолжение в неотрицательной области дало дополнительные равновесия при малом росте λ без роста максимальной деформации сжатия."
+          },
+          {
+            "source": "CoupledASDInvariantEvidence20270101.zip/Verification.json",
+            "report": "Coupled6DASDInvariantPreparation_2027-01-01.md",
+            "status": "NumFail",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "same_accepted_branches": true,
+            "original_seconds": 150.865234375,
+            "direct_native_preparation_seconds": 155.89453125,
+            "reason": "Экспериментальная подготовка инвариантов сохранила обе холодные ветви побайтно. Выигрыш времени отдельной операции не воспроизвёлся на полном сочетании."
           }
         ],
         "56": [
