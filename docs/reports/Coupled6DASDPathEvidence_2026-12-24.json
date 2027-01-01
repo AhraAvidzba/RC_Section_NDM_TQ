@@ -5974,6 +5974,20 @@
             "maximum_cold_compression_use": 0.23224801599554395,
             "maximum_cold_longitudinal_use": 0.19818724575871355,
             "reason": "В Excel прямая проба перед короткой секущей ускорила переход после поля №74. Независимый корректор подтвердил более широкую ветвь от №68, где VBA исчерпал бюджет пробы. Материального завершения нет."
+          },
+          {
+            "source": "CoupledASDAnnulus44ConicNormalized20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ConicNormalized_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independently_verified_fields": 84,
+            "identical_initial_fields": 68,
+            "first_wide_factor": 146.11008963318088,
+            "maximum_cold_factor": 151.04031567516188,
+            "maximum_cold_compression_use": 0.24975028540047153,
+            "maximum_cold_longitudinal_use": 0.26662694730186237,
+            "reason": "Производная нагрузочной нормировки позволила VBA принять широкую фазу после поля №68. Холодное равновесие совпало с предварительной пробой побайтно. Поиск прошёл спад и завершился по времени без материального предела."
           }
         ],
         "46": [
