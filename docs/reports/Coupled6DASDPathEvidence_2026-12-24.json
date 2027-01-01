@@ -6450,6 +6450,33 @@
             "independent_last_steel_use": 0.9995,
             "independent_last_equilibrium_ratio": 0.9324327520026436,
             "relative_terminal_uncertainty": 0.11663769077965203
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44TurningFixedSteelEnd20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44FixedSteelLoad_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 147,
+            "common_material_prefix": 146,
+            "independent_last_factor": 169.4966934621816,
+            "independent_last_steel_use": 0.99999,
+            "independent_last_equilibrium_ratio": 0.9383653560434353,
+            "terminal_bound_source": "../../tests/fixtures/CoupledASDAnnulus44TurningTerminalSteelEndBounds20270101.zip/Verification.json",
+            "relative_terminal_uncertainty": 0.060643902648191216
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdTurningBudget20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44FixedSteelLoad_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 80,
+            "independent_peak_factor": 151.04031567516188,
+            "independent_maximum_equilibrium_ratio": 0.9864354524434951,
+            "common_material_prefix": 80,
+            "turning_trial_budget_seconds": 10,
+            "turning_trial_seconds": 5.2109375
           }
         ],
         "46": [
