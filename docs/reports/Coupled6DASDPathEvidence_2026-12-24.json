@@ -6215,6 +6215,19 @@
             "native_recovery_independent_ratio": 0.9798739666519289,
             "native_recovery_replayed_fields": 94,
             "postpeak_phase_confirmed_in_excel": true
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ColdPhaseRecovery20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ColdPhaseRecovery_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_replayed_fields": [66, 68],
+            "common_cold_prefix": 58,
+            "cold_peak_factor": 144.756749471345,
+            "same_anchor_transition_seconds": [45.96484375, 19.91015625],
+            "field_refusals_reserve_first_factor": 143.774022017367,
+            "rejected_window_seconds_after_field_refusals": 143.9375
           }
         ],
         "46": [
