@@ -3199,6 +3199,19 @@
             "accepted_recovery_equilibrium_ratio": 0.2099705947137054,
             "accepted_recovery_seconds": 2.06640625,
             "last_post_commit_ratio": 1.29654051662399
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed28PairedEquilibrium20270101.zip/Verification.json",
+            "report": "Coupled6DASDPointed28PairedEquilibrium_2027-01-01.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "replayed_checkpoints": 83,
+            "jumps_above_tolerance": 64,
+            "balanced_fixed_fields": 5,
+            "outside_fixed_field_by_lower_bound": 25,
+            "last_fixed_phase_trial_ratio": 1.007240049374943,
+            "last_variable_phase_trial_ratio": 1.012575332520708
           }
         ],
         "30": [
