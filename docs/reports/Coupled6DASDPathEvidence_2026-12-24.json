@@ -6199,6 +6199,22 @@
             "autonomous_excel_factor": 144.66789733533068,
             "autonomous_excel_independent_ratio": 0.9743256476301939,
             "postpeak_phase_confirmed_in_excel": true
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NativeLocalChain20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44NativeLocalChain_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_field": 78,
+            "native_chain_new_fields": 15,
+            "native_chain_stop": "TimeOut",
+            "native_chain_last_width": 8.19405918905013e-08,
+            "native_recovery_width": 8.99641953168385e-05,
+            "native_recovery_factor": 145.94277895434226,
+            "native_recovery_independent_ratio": 0.9798739666519289,
+            "native_recovery_replayed_fields": 94,
+            "postpeak_phase_confirmed_in_excel": true
           }
         ],
         "46": [
