@@ -6140,6 +6140,19 @@
             "paired_qp_calls": 43,
             "same_history_local_seconds_before_after": [2.99609375, 2.04296875],
             "postpeak_phase_confirmed_in_excel": false
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44ConeComparison20270101.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44ConeComparison_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "saved_field": 77,
+            "excel_correction_before_stall": 177.775052764075,
+            "best_excel_trial_ratio": 4.40352085636992,
+            "same_seed_independent_factor": 142.3360280834121,
+            "same_seed_independent_ratio": 0.970349167584161,
+            "postpeak_phase_confirmed_in_excel": false
           }
         ],
         "46": [
