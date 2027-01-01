@@ -1174,6 +1174,21 @@
             "independent_field_equilibrium_ratio": 0.9998841360922458,
             "fixed_width_best_ratio_at_required_forward": 1.0003812116042177,
             "shortened_width_ratio": 0.2531858546235019
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48WorkPhase20270101.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48WorkPhase_2027-01-01.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 242,
+            "accepted_late_phase_probes": 3,
+            "independent_verified_fields": 244,
+            "independent_field_factor": 47.85750928580336,
+            "independent_field_compression_use": 0.9783321468751424,
+            "work_phase_final_factor": 47.85750549330457,
+            "work_phase_final_compression_use": 0.978332120130228,
+            "work_gradient_cosine_at_anchor": 0.00008123842293607459
           }
         ],
         "52": [
