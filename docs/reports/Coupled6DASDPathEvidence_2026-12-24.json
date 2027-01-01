@@ -1277,6 +1277,19 @@
             "matched_full_projection_ratio": 1.0103460957079122,
             "matched_reduced_projection_ratio": 0.9989864819580343,
             "matched_reduced_independent_ratio": 0.9989864277965868
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48CompressionDrive20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48CompressionDrive_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 244,
+            "new_fields_after_reference_242": 2,
+            "independent_last_factor": 47.85707555575211,
+            "independent_last_equilibrium_ratio": 0.9999972602813872,
+            "independent_last_compression_use": 0.9783343746953936,
+            "current_compression_after_untargeted_246": 0.9779956921803535
           }
         ],
         "52": [
