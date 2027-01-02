@@ -769,6 +769,22 @@
             "local_target_last_field_shorter_prefix_follow_last_field": 107,
             "local_target_last_field_shorter_prefix_follow_maximum_factor": 98.45830387805401,
             "local_target_last_field_shorter_prefix_follow_last_compression_use": 0.4177411158094093
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle32EarlyCorrectionProfile20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle32EarlyCorrectionProfile_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_profile_fields": 104,
+            "cold_profile_rejected_correction_count": 50,
+            "independent_width_probe_count": 33,
+            "independent_width_probe_confirmed_count": 12,
+            "early_short_cold_exact_prefix": 93,
+            "early_short_cold_fields": 104,
+            "early_short_cold_peak": 94.48136728769138,
+            "early_short_cold_compression_use": 0.400973212232013,
+            "early_short_cold_probe_seconds": 1.5625
           }
         ],
         "48": [
