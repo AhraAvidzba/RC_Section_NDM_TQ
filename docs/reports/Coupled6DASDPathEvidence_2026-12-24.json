@@ -7500,6 +7500,24 @@
             "native_pivot_updates": 64314,
             "native_pivot_seconds": 1.9421919,
             "primary_simplex_seconds": 23.3629061
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44AdaptivePivot20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44AdaptivePivot_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 87,
+            "exact_adaptive_full_band_prefix": 87,
+            "shared_prefix_with_material_limit_branch": 68,
+            "first_window_curvature_ratio": 0.03095084102369747,
+            "adaptive_first_phase_per_mille": 0.003233250650046701,
+            "stock_first_phase_per_mille": 0.0016166253250233166,
+            "reached_factor": 145.53185846291618,
+            "last_factor": 145.4389047754281,
+            "native_pivot_updates": 25493,
+            "native_pivot_seconds": 0.8287153,
+            "field_74_transition_seconds": 29.4765625
           }
         ],
         "46": [
