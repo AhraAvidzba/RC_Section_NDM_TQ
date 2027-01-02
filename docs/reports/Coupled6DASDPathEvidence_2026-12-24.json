@@ -4117,6 +4117,20 @@
             "cold_maximum_compression_use": 0.05511297818890496,
             "two_transitions_after_common_field_seconds": 24.65234375,
             "transition_41_seconds": 55.40625
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed52PeakDirections20270102.zip/Verification.json",
+            "report": "Coupled6DASDPointed52PeakDirections_2027-01-02.md",
+            "status": "IndependentContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "anchor_index": 41,
+            "anchor_factor": 77.2746133017754,
+            "best_independent_factor": 77.2857244879344,
+            "best_independent_compression_use": 0.0554792560057769,
+            "new_fields_per_direction": 3,
+            "local_raw_tangent_verified_fields": 2,
+            "raw_tangent_follow_steps": 0
           }
         ],
         "54": [
