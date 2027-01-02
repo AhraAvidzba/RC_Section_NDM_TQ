@@ -7704,6 +7704,21 @@
             "cold_early_phase_factor": 145.82362217122767,
             "cold_early_phase_movement_per_mille": 0.9229083260607931,
             "cold_early_phase_independent_equilibrium_use": 0.9738187040014523
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44AdaptiveExactWidths20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44AdaptiveExactWidths_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "exact_pair_prefix": 70,
+            "cold_verified_fields": 77,
+            "cold_reached_factor": 150.54550761322398,
+            "cold_maximum_equilibrium_use": 0.9743116893661168,
+            "cold_field_71_phase_share": 0.125,
+            "cold_field_71_phase_seconds": 0.3984375,
+            "cold_field_71_equilibrium_use": 0.9569850290617044,
+            "cold_evidence_source": "ExcelStrengthSnapshotAndExecutionReport"
           }
         ],
         "46": [
