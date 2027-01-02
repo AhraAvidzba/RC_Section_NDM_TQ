@@ -336,6 +336,23 @@
             "independent_followed_fields": 118,
             "last_recorded_factor": 19.225061118429224,
             "last_compression_use": 0.4279595067779849
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle20MaterialControl20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle20MaterialControl_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 123,
+            "independent_verified_fields": 137,
+            "new_confirmed_fields": 14,
+            "steel_control_fields": 7,
+            "concrete_control_directional_fields": 7,
+            "observed_maximum_factor": 19.423865907445773,
+            "last_equilibrium_ratio": 0.9727605635804095,
+            "last_compression_use": 0.47219824416546347,
+            "last_longitudinal_steel_use": 0.364687460528517,
+            "last_factor": 19.12795919218764
           }
         ],
         "32": [
