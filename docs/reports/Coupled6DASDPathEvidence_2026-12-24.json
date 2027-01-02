@@ -1626,6 +1626,24 @@
             "last_recorded_factor": 17.695866690149263,
             "maximum_compression_use": 0.3848779157962501,
             "supported_by": "../../tests/fixtures/CoupledASDRectangle52AutomaticDirectPhase20270102.zip/Verification.json"
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle52CurvedSeed20270102.zip/ColdQuadratic/Excel/NativeRun.json",
+            "report": "Coupled6DASDRectangle52CurvedSeed_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "direct_status": "OK",
+            "independent_verified_fields": 73,
+            "common_prefix_fields": 30,
+            "curved_phase_width": 0.0000218699249481749,
+            "transition_seconds": 3.193359375,
+            "control_transition_seconds": 19.984375,
+            "peak_factor": 18.424963592091267,
+            "last_recorded_factor": 18.19534204392796,
+            "maximum_compression_use": 0.3992221291651539,
+            "late_window_rejection_seconds": 57.845703125,
+            "supported_by": "../../tests/fixtures/CoupledASDRectangle52CurvedSeed20270102.zip/Verification.json"
           }
         ]
       }
