@@ -7719,6 +7719,21 @@
             "cold_field_71_phase_seconds": 0.3984375,
             "cold_field_71_equilibrium_use": 0.9569850290617044,
             "cold_evidence_source": "ExcelStrengthSnapshotAndExecutionReport"
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44AdaptiveExit20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44AdaptiveExit_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "exact_cold_prefix": 77,
+            "fixed_first_phase_share": 0.0625,
+            "fixed_first_factor": 150.56087401431375,
+            "restored_first_factor": 150.5507640200713,
+            "verified_follow_fields": 97,
+            "verified_follow_maximum_factor": 151.315085861243,
+            "verified_follow_last_longitudinal_steel_use": 0.23861382607757792,
+            "verified_follow_last_equilibrium_use": 0.9967216481607332
           }
         ],
         "46": [
