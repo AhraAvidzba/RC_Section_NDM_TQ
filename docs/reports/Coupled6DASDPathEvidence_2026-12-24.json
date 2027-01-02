@@ -4084,6 +4084,23 @@
             "independent_follow_added": 4,
             "independent_follow_reached_factor": 77.5488850429946,
             "independent_follow_last_compression_use": 0.05540934918871849
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed52DecelerationPhase20270102.zip/Verification.json",
+            "report": "Coupled6DASDPointed52DecelerationPhase_2027-01-02.md",
+            "status": "NumFail",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_seconds": 189.62890625,
+            "cold_verified_fields": 118,
+            "retry_fields": 67,
+            "common_retry_prefix": 37,
+            "cold_reached_factor": 77.50423334072154,
+            "cold_last_factor": 0.0,
+            "cold_maximum_compression_use": 0.055438191620601936,
+            "transition_37_seconds": 6.17578125,
+            "transition_39_seconds": 53.1875,
+            "short_phase_trigger_point": 37
           }
         ],
         "54": [
