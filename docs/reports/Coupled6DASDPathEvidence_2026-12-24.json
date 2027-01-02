@@ -1707,6 +1707,22 @@
             "last_equilibrium_ratio": 0.9945923598446307,
             "last_compression_use": 0.9326977515152335,
             "last_factor": 49.25809287375346
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48PivotProfile20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48PivotProfile_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 90,
+            "exact_v4_control_prefix": 90,
+            "reached_factor": 56.259370833975744,
+            "last_factor": 48.9265976355927,
+            "maximum_compression_use": 0.9157092138777979,
+            "last_accepted_seconds": 192.9140625,
+            "native_pivot_updates": 2083,
+            "native_pivot_seconds": 0.0534659,
+            "primary_simplex_seconds": 0.4800003
           }
         ],
         "52": [
