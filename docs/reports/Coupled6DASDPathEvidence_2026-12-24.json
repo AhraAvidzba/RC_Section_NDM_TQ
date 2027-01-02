@@ -1506,6 +1506,23 @@
             "tested_projected_phases": 14,
             "smallest_equilibrium_ratio": 1.0262344649724762,
             "new_confirmed_fields": 0
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48BoundaryTargets20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48BoundaryTargets_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 245,
+            "independent_verified_fields": 246,
+            "new_confirmed_fields": 1,
+            "last_factor": 47.8565131954701,
+            "last_equilibrium_ratio": 0.9999426301090283,
+            "last_compression_use": 0.9783354351793467,
+            "reconstructed_boundary_compression_use": 0.9791441783672472,
+            "target_cases": 12,
+            "unloading_cases": 8,
+            "smallest_equilibrium_ratio_at_forced_projection": 1.0007843282225923
           }
         ],
         "52": [
