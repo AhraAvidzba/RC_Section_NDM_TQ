@@ -7833,6 +7833,23 @@
             "historical_common_prefix_with_cold": 52,
             "historical_common_prefix_with_material_branch": 88,
             "historical_fork_probe_practical_accepts": 8
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44WindowAcceptanceFork20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44WindowAcceptanceFork_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "pairwise_exact_cold_prefix": 82,
+            "pairwise_cold_verified_fields": 84,
+            "pairwise_cold_reached_factor": 151.6641460691817,
+            "fork_support": 52,
+            "fork_current_projected_equilibrium_use": 1.160719987898429,
+            "fork_current_rebalanced_equilibrium_use": 0.8373563598156432,
+            "projected_historical_common_prefix": 61,
+            "projected_cold_verified_fields": 75,
+            "projected_cold_reached_factor": 143.78697768154714,
+            "projected_cold_elapsed_seconds": 240.2265625
           }
         ],
         "46": [
