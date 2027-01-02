@@ -731,6 +731,25 @@
             "earlier_external_last_compression_use": 0.7322169059425427,
             "matched_secant_equilibrium_ratio": 1.0259826840596908,
             "matched_curved_equilibrium_ratio": 0.9327727330288809
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle32CompressionWindowGate20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle32CompressionWindowGate_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "native_prefix_field": 115,
+            "cross_solver_witness_field": 116,
+            "cross_solver_witness_native_ratio": 0.977291389765898,
+            "guarded_single_equilibria": 5,
+            "guarded_time_capped_last_field": 127,
+            "guarded_time_capped_probe_seconds": 40.8515625,
+            "guarded_time_capped_last_compression_use": 0.41675689723665055,
+            "material_target_band_last_field": 129,
+            "material_target_band_probe_seconds": 47.21875,
+            "material_target_band_last_factor": 99.2164449920749,
+            "material_target_band_last_compression_use": 0.4233282093951679,
+            "material_target_band_max_equilibrium_ratio": 0.9948827592359076
           }
         ],
         "48": [
