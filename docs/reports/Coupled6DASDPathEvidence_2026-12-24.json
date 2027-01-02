@@ -1753,6 +1753,23 @@
             "exact_chain_jacobian_match": true,
             "chain_jacobian_updates_before_reuse": 255,
             "chain_jacobian_updates_after_reuse": 171
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48CausalPointwise20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48CausalPointwise_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "early_saved_support": 93,
+            "full_space_field_coordinates": 52,
+            "full_space_new_verified_fields": 13,
+            "full_space_last_verified_field": 106,
+            "full_space_last_compression_use": 0.924533952226722,
+            "full_space_last_equilibrium_ratio": 0.9361390523529323,
+            "late_saved_support": 245,
+            "late_new_verified_fields": 0,
+            "late_chain_jacobian_updates_global": 171,
+            "late_chain_jacobian_updates_local": 72
           }
         ],
         "52": [
