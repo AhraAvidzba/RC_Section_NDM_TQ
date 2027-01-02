@@ -785,6 +785,25 @@
             "early_short_cold_peak": 94.48136728769138,
             "early_short_cold_compression_use": 0.400973212232013,
             "early_short_cold_probe_seconds": 1.5625
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle32PivotProfile20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle32PivotProfile_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "native_pivot_exact_prefix_fields": 103,
+            "vba_prefix_end_seconds": 221.1328125,
+            "native_prefix_end_seconds": 193.6328125,
+            "vba_pivot_prefix_seconds": 28.8685047,
+            "native_pivot_prefix_seconds": 1.7225911,
+            "native_last_field": 105,
+            "native_peak_factor": 97.56364631945226,
+            "native_maximum_compression_use": 0.4059686660602415,
+            "combined_exact_prefix_fields": 99,
+            "combined_last_field": 105,
+            "combined_peak_factor": 97.29818125875896,
+            "combined_maximum_compression_use": 0.41152089453682994
           }
         ],
         "48": [
