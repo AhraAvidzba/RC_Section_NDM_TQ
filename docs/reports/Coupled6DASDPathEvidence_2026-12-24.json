@@ -690,6 +690,24 @@
             "tangent_phase_trials": 12,
             "accepted_tangent_phase_trials": 0,
             "best_tangent_phase_ratio": 1.122518066144252
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle32PairedTransport20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle32PairedTransport_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 155,
+            "independent_verified_fields": 200,
+            "new_confirmed_fields": 45,
+            "observed_maximum_factor": 116.0302000642528,
+            "last_factor": 115.90927911996961,
+            "last_equilibrium_ratio": 0.8747503924309452,
+            "last_compression_use": 0.6945293127201719,
+            "last_longitudinal_steel_use": 0.3484064827435416,
+            "late_alternative_last_field": 1483,
+            "late_alternative_last_compression_use": 0.9154364968764861,
+            "cross_history_comparisons": 3
           }
         ],
         "48": [
