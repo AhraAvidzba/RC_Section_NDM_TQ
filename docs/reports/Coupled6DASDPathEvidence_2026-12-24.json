@@ -7642,6 +7642,21 @@
             "field_75_probe_seconds": 33.91796875,
             "field_80_probe_seconds": 21.57421875,
             "field_80_best_equilibrium_use": 6.77038118623768
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44HalfFollowingBand20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44HalfFollowingBand_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "exact_pair_prefix": 80,
+            "cold_verified_fields": 86,
+            "cold_reached_factor": 150.78696169611086,
+            "cold_maximum_longitudinal_steel_use": 0.23412822181043805,
+            "half_following_phase_seconds": 1.66015625,
+            "next_following_phase_seconds": 3.18359375,
+            "independent_next_phase_factor": 151.05990873650674,
+            "independent_next_phase_longitudinal_steel_use": 0.2349958184308103
           }
         ],
         "46": [
