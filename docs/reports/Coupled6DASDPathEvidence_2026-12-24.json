@@ -7783,6 +7783,22 @@
             "control_window_seconds": 116.7109375,
             "cold_warm_defect_attempts": 16,
             "cold_warm_defect_accepts": 8
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44OutgoingLookahead20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44OutgoingLookahead_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "compared_cold_prefixes": [69, 72, 77],
+            "support_69_best_width_share": 0.5,
+            "support_69_extended_last_field": 83,
+            "support_69_extended_last_longitudinal_steel_use": 0.3396099529168892,
+            "support_72_best_width_share": 0.25,
+            "support_72_best_maximum_factor": 151.69793633262347,
+            "support_72_best_last_equilibrium_ratio": 0.9754748172115999,
+            "support_72_best_last_longitudinal_steel_use": 0.23807210609737847,
+            "support_72_time_rule_width_share": 0.125
           }
         ],
         "46": [
