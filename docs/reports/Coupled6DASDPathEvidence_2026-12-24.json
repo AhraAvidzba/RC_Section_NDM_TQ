@@ -353,6 +353,22 @@
             "last_compression_use": 0.47219824416546347,
             "last_longitudinal_steel_use": 0.364687460528517,
             "last_factor": 19.12795919218764
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle20PrincipalCluster20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle20PrincipalCluster_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 137,
+            "switch_confirmed_fields": 7,
+            "switch_last_compression_use": 0.4725919941680836,
+            "event_branch_confirmed_fields": 3,
+            "largest_observed_compression_use": 0.4725974026675503,
+            "weighted_branch_confirmed_fields": 11,
+            "weighted_branch_last_field": 148,
+            "weighted_branch_last_equilibrium_ratio": 0.8986974301533928,
+            "weighted_branch_last_compression_use": 0.47219824416546347
           }
         ],
         "32": [
