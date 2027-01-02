@@ -592,6 +592,21 @@
             "peak_factor": 97.54940678139086,
             "maximum_compression_use": 0.4059686660602415,
             "common_prefix_fields": 43
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDMaterialStepResolution20270102.zip/QyCold/Verification.json",
+            "report": "Coupled6DASDMaterialStepResolution_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "direct_status": "OK",
+            "independent_verified_fields": 104,
+            "common_prefix_fields": 104,
+            "peak_factor": 97.54940678139086,
+            "maximum_compression_use": 0.4059686660602415,
+            "reordered_transition_anchor": 79,
+            "transition_seconds": 3.3017578125,
+            "previous_transition_seconds": 4.796875
           }
         ],
         "48": [
@@ -1405,6 +1420,19 @@
             "native_phase_89_last_compression_use": 0.26625698909466156,
             "field_70_ratio_on_own_history": 0.9680695351899337,
             "field_70_ratio_on_exchanged_history": 2.6193883501329687
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDMaterialStepResolution20270102.zip/Verification.json",
+            "report": "Coupled6DASDMaterialStepResolution_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields_with_subdivision": 245,
+            "subdivided_chord_end_equilibrium_ratio": 0.9999983178926667,
+            "subdivided_chord_end_compression_use": 0.9783343746953451,
+            "reconstructed_upper_boundary_compression_use": 0.979143115355893,
+            "reconstructed_upper_boundary_point": [202.5, 500.0],
+            "reconstructed_upper_boundary_station": 1
           }
         ],
         "52": [
