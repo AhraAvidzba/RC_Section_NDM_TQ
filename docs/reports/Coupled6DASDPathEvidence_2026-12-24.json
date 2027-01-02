@@ -1723,6 +1723,19 @@
             "native_pivot_updates": 2083,
             "native_pivot_seconds": 0.0534659,
             "primary_simplex_seconds": 0.4800003
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48PairedProgress20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48PairedProgress_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "early_saved_support": 93,
+            "early_pair_verified_fields": 2,
+            "early_pair_last_compression_use": 0.9211927503311308,
+            "late_saved_support": 245,
+            "late_affine_last_compression_use": 0.9783352442241923,
+            "late_affine_equilibrium_ratio": 0.9999966706168806
           }
         ],
         "52": [
@@ -4056,6 +4069,21 @@
             "source": "Coupled6DASDStandardCampaign_2026-12-18.json",
             "status": "TimeOut",
             "reason": "Лимит 240 с после пика: предел деформаций не достигнут. Достигнуто λ = 73.812484."
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed52ColdAndFollow20270102.zip/Verification.json",
+            "report": "Coupled6DASDPointed52ColdAndFollow_2027-01-02.md",
+            "status": "NumFail",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_seconds": 220.8828125,
+            "cold_verified_fields": 88,
+            "cold_reached_factor": 75.14710799144274,
+            "cold_maximum_compression_use": 0.04932810241002159,
+            "late_failed_transition_seconds": 147.72265625,
+            "independent_follow_added": 4,
+            "independent_follow_reached_factor": 77.5488850429946,
+            "independent_follow_last_compression_use": 0.05540934918871849
           }
         ],
         "54": [
