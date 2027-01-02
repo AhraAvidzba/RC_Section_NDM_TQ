@@ -7814,6 +7814,25 @@
             "cold_maximum_equilibrium_use": 0.9865973990235244,
             "cold_maximum_longitudinal_steel_use": 0.23723153763122667,
             "cold_elapsed_seconds": 240.296875
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44EarlyBandRestore20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44EarlyBandRestore_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "exact_cold_prefix": 78,
+            "first_adaptive_width_share": 0.5,
+            "first_adaptive_seconds": 0.2421875,
+            "cold_verified_fields": 82,
+            "cold_reached_factor": 151.66413366530037,
+            "cold_maximum_equilibrium_use": 0.9943584318678195,
+            "cold_maximum_longitudinal_steel_use": 0.23802416109592572,
+            "cold_elapsed_seconds": 240.234375,
+            "historical_cold_factor": 154.7130125627042,
+            "historical_common_prefix_with_cold": 52,
+            "historical_common_prefix_with_material_branch": 88,
+            "historical_fork_probe_practical_accepts": 8
           }
         ],
         "46": [
