@@ -708,6 +708,29 @@
             "late_alternative_last_field": 1483,
             "late_alternative_last_compression_use": 0.9154364968764861,
             "cross_history_comparisons": 3
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle32MaterialFromCold20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle32MaterialFromCold_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_reference_last_field": 104,
+            "cold_prefix_field": 103,
+            "cold_prefix_native_last_field": 115,
+            "cold_prefix_native_last_factor": 98.64445197301156,
+            "cold_prefix_native_last_compression_use": 0.41456188372753766,
+            "native_prefix_external_last_field": 124,
+            "native_prefix_external_last_factor": 99.14126946157812,
+            "native_prefix_external_last_compression_use": 0.42202764753378164,
+            "cold_prefix_external_last_field": 128,
+            "cold_prefix_external_last_factor": 102.52508195487093,
+            "cold_prefix_external_last_compression_use": 0.49669872355588884,
+            "earlier_external_last_field": 225,
+            "earlier_external_last_factor": 117.89948251032237,
+            "earlier_external_last_compression_use": 0.7322169059425427,
+            "matched_secant_equilibrium_ratio": 1.0259826840596908,
+            "matched_curved_equilibrium_ratio": 0.9327727330288809
           }
         ],
         "48": [
