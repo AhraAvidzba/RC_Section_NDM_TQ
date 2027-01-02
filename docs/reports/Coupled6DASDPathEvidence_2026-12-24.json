@@ -4101,6 +4101,22 @@
             "transition_37_seconds": 6.17578125,
             "transition_39_seconds": 53.1875,
             "short_phase_trigger_point": 37
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPointed52CarryShortWidth20270102.zip/Comparison.json",
+            "report": "Coupled6DASDPointed52CarryShortWidth_2027-01-02.md",
+            "status": "NumFail",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "cold_seconds": 196.26171875,
+            "cold_verified_fields": 108,
+            "retry_fields": 57,
+            "common_retry_prefix": 38,
+            "cold_reached_factor": 77.2746133017754,
+            "cold_last_factor": 0.0,
+            "cold_maximum_compression_use": 0.05511297818890496,
+            "two_transitions_after_common_field_seconds": 24.65234375,
+            "transition_41_seconds": 55.40625
           }
         ],
         "54": [
