@@ -750,6 +750,25 @@
             "material_target_band_last_factor": 99.2164449920749,
             "material_target_band_last_compression_use": 0.4233282093951679,
             "material_target_band_max_equilibrium_ratio": 0.9948827592359076
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle32ColdCompressionSwitch20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle32ColdCompressionSwitch_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "global_target_last_field": 97,
+            "global_target_last_factor": 93.86623491214837,
+            "global_target_exact_prefix": 91,
+            "local_target_last_field": 104,
+            "local_target_exact_prefix": 103,
+            "local_target_last_factor": 97.77320649622521,
+            "local_target_last_compression_use": 0.40643929133445367,
+            "local_target_last_equilibrium_ratio": 0.8719099613412877,
+            "local_target_admitted_probe_seconds": 2.4140625,
+            "local_target_last_field_shorter_prefix_follow_last_field": 107,
+            "local_target_last_field_shorter_prefix_follow_maximum_factor": 98.45830387805401,
+            "local_target_last_field_shorter_prefix_follow_last_compression_use": 0.4177411158094093
           }
         ],
         "48": [
