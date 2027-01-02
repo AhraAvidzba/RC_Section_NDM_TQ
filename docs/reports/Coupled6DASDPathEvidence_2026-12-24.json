@@ -7734,6 +7734,21 @@
             "verified_follow_maximum_factor": 151.315085861243,
             "verified_follow_last_longitudinal_steel_use": 0.23861382607757792,
             "verified_follow_last_equilibrium_use": 0.9967216481607332
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44WindowDefectWarmStart20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44WindowDefectWarmStart_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "exact_pair_prefix": 40,
+            "cold_verified_fields": 86,
+            "cold_reached_factor": 140.60032741392308,
+            "cold_maximum_equilibrium_use": 0.985220569477992,
+            "cold_window_seconds": 215.37109375,
+            "control_window_seconds": 116.7109375,
+            "cold_warm_defect_attempts": 16,
+            "cold_warm_defect_accepts": 8
           }
         ],
         "46": [
