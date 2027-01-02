@@ -7518,6 +7518,24 @@
             "native_pivot_updates": 25493,
             "native_pivot_seconds": 0.8287153,
             "field_74_transition_seconds": 29.4765625
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44BeforeShortSecant20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44BeforeShortSecant_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "exact_pair_prefix": 68,
+            "shared_prefix_with_material_limit_branch": 69,
+            "independent_verified_fields": 81,
+            "independent_verified_legacy_fields": 87,
+            "field_68_frozen_load_column_relative_error": 0.12526581305716888,
+            "field_68_consistent_load_column_relative_error": 4.2985636420625464e-11,
+            "field_69_reached_factor": 146.11008963318088,
+            "field_69_direct_probe_seconds": 2.97265625,
+            "reached_factor": 150.42180898239852,
+            "legacy_reached_factor": 146.61883097202576,
+            "maximum_longitudinal_steel_use": 0.23114703397601485
           }
         ],
         "46": [
