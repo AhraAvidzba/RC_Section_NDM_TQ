@@ -639,6 +639,24 @@
             "independent_exact_phase_cases": 10,
             "native_exact_phase_cases": 2,
             "native_largest_phase_seconds": 11.91015625
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle32ArchivedLongWindow20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle32ArchivedLongWindow_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 136,
+            "native_final_status": "NumFail",
+            "native_independent_verified_fields": 153,
+            "native_peak_factor": 110.79062971600854,
+            "native_maximum_compression_use": 0.506102956454057,
+            "projected_independent_verified_fields": 155,
+            "projected_peak_factor": 107.77361568545547,
+            "projected_maximum_compression_use": 0.5110518170864401,
+            "tangent_phase_trials": 12,
+            "accepted_tangent_phase_trials": 0,
+            "best_tangent_phase_ratio": 1.122518066144252
           }
         ],
         "48": [
