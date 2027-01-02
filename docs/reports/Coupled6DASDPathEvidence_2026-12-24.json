@@ -7799,6 +7799,21 @@
             "support_72_best_last_equilibrium_ratio": 0.9754748172115999,
             "support_72_best_last_longitudinal_steel_use": 0.23807210609737847,
             "support_72_time_rule_width_share": 0.125
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44QuarterAfterRejectedCold20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44QuarterAfterRejectedCold_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "exact_cold_prefix": 72,
+            "first_adaptive_width_share": 0.25,
+            "first_adaptive_seconds": 0.5234375,
+            "cold_verified_fields": 83,
+            "cold_reached_factor": 151.50250796690534,
+            "cold_maximum_equilibrium_use": 0.9865973990235244,
+            "cold_maximum_longitudinal_steel_use": 0.23723153763122667,
+            "cold_elapsed_seconds": 240.296875
           }
         ],
         "46": [
