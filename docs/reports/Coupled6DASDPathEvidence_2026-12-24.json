@@ -7611,6 +7611,22 @@
             "reached_factor": 150.42180898239852,
             "legacy_reached_factor": 146.61883097202576,
             "maximum_longitudinal_steel_use": 0.23114703397601485
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NormalizedFollowingBand20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44NormalizedFollowingBand_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "exact_pair_prefix": 68,
+            "cold_verified_fields": 81,
+            "cold_reached_factor": 145.48053231434852,
+            "cold_maximum_longitudinal_steel_use": 0.19665042368383234,
+            "following_band_trial_reached": false,
+            "independent_probe_fields": 6,
+            "independent_follow_fields": 13,
+            "independent_follow_maximum_factor": 150.74044654452186,
+            "independent_follow_maximum_longitudinal_steel_use": 0.2629750109505154
           }
         ],
         "46": [
