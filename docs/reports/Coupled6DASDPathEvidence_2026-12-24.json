@@ -1543,6 +1543,23 @@
             "sustained_near_tolerance_fields": 152,
             "early_alternative_confirmed_fields": 8,
             "early_alternative_last_compression_use": 0.9766897772502702
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48InteriorContinuation20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48InteriorContinuation_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 93,
+            "independent_verified_fields": 108,
+            "new_confirmed_fields": 15,
+            "low_residual_alternative_ratio": 0.6420154560163911,
+            "material_guided_alternative_ratio": 0.794822318640896,
+            "material_guided_alternative_compression_use": 0.9226082798400297,
+            "material_guided_alternative_confirmed_fields": 6,
+            "last_equilibrium_ratio": 0.9945923598446307,
+            "last_compression_use": 0.9326977515152335,
+            "last_factor": 49.25809287375346
           }
         ],
         "52": [
