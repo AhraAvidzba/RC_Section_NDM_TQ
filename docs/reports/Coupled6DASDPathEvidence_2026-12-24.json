@@ -1644,6 +1644,24 @@
             "maximum_compression_use": 0.3992221291651539,
             "late_window_rejection_seconds": 57.845703125,
             "supported_by": "../../tests/fixtures/CoupledASDRectangle52CurvedSeed20270102.zip/Verification.json"
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle52WindowSeedPrecheck20270102.zip/Excel/NativeRun.json",
+            "report": "Coupled6DASDRectangle52WindowSeedPrecheck_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "direct_status": "OK",
+            "independent_verified_fields": 94,
+            "common_prefix_fields": 64,
+            "prechecked_windows": 19,
+            "accepted_precheck_trials": 5,
+            "maximum_compression_use": 0.39296364799106004,
+            "peak_factor": 18.424963592091267,
+            "last_recorded_factor": 18.272486678082814,
+            "movement_after_shared_per_mille": 0.0626063881060821,
+            "control_movement_after_shared_per_mille": 0.2468545705320232,
+            "supported_by": "../../tests/fixtures/CoupledASDRectangle52WindowSeedPrecheck20270102.zip/Comparison.json"
           }
         ]
       }
