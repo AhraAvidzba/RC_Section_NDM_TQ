@@ -1608,6 +1608,24 @@
             "maximum_compression_use": 0.3804254733516515,
             "ordinary_control_fields": 84,
             "ordinary_control_peak_factor": 18.553955010120454
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle52AutomaticDirectPhase20270102.zip/Excel/NativeRun.json",
+            "report": "Coupled6DASDRectangle52AutomaticDirectPhase_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "direct_status": "OK",
+            "independent_verified_fields": 96,
+            "common_prefix_fields": 64,
+            "automatic_direct_phase_index": 64,
+            "automatic_direct_phase_width": 0.0000467812219302826,
+            "transition_seconds": 0.416015625,
+            "control_transition_seconds": 22.322265625,
+            "peak_factor": 18.541152412958862,
+            "last_recorded_factor": 17.695866690149263,
+            "maximum_compression_use": 0.3848779157962501,
+            "supported_by": "../../tests/fixtures/CoupledASDRectangle52AutomaticDirectPhase20270102.zip/Verification.json"
           }
         ]
       }
