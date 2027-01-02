@@ -7657,6 +7657,22 @@
             "next_following_phase_seconds": 3.18359375,
             "independent_next_phase_factor": 151.05990873650674,
             "independent_next_phase_longitudinal_steel_use": 0.2349958184308103
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44AdaptiveBandContinuation20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44AdaptiveBandContinuation_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "exact_pair_prefix": 82,
+            "cold_verified_fields": 87,
+            "cold_reached_factor": 150.7626851311982,
+            "cold_maximum_longitudinal_steel_use": 0.23416485245247456,
+            "third_band_phase_seconds": 1.7421875,
+            "next_band_phase_accepted": false,
+            "follow_from_83_independent_factor": 150.76193127445353,
+            "follow_from_83_independent_equilibrium_use": 0.9981731798565738,
+            "follow_from_83_independent_movement_per_mille": 0.0397461516913897
           }
         ],
         "46": [
