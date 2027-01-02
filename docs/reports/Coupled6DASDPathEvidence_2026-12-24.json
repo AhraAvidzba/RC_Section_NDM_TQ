@@ -7482,6 +7482,24 @@
             "field_70_profile_transition_seconds": 41.75,
             "field_70_transition_seconds": 22.5234375,
             "field_70_two_rejected_material_trials_seconds": 20.4958735
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44PivotProfile20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44PivotProfile_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "independent_verified_fields": 88,
+            "independent_verified_retry_fields": 57,
+            "exact_cold_control_prefix": 88,
+            "exact_retry_control_prefix": 57,
+            "shared_prefix_with_material_limit_branch": 37,
+            "reached_factor": 104.61723876788136,
+            "primary_final_factor": 0.0,
+            "primary_final_seconds": 188.12109375,
+            "native_pivot_updates": 64314,
+            "native_pivot_seconds": 1.9421919,
+            "primary_simplex_seconds": 23.3629061
           }
         ],
         "46": [
