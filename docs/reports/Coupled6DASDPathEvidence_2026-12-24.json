@@ -622,6 +622,23 @@
             "reordered_transition_anchor": 103,
             "transition_seconds": 10.8359375,
             "previous_transition_seconds": 24.2734375
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle32WindowResume20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle32WindowResume_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 106,
+            "independent_verified_fields": 123,
+            "peak_factor": 97.54940678139086,
+            "last_factor": 95.59896790857202,
+            "maximum_compression_use": 0.4059686660602415,
+            "last_compression_drive": 0.3910373147022015,
+            "rejected_window_trials_seconds": 100.357421875,
+            "independent_exact_phase_cases": 10,
+            "native_exact_phase_cases": 2,
+            "native_largest_phase_seconds": 11.91015625
           }
         ],
         "48": [
