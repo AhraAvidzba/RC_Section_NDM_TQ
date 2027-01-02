@@ -1495,6 +1495,17 @@
             "tested_fields_at_material_target": 8,
             "smallest_equilibrium_ratio_at_material_target": 29.874381202614707,
             "new_confirmed_fields": 0
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle52NearPeakWindow20270102.zip/Boundary48/Verification.json",
+            "report": "Coupled6DASDRectangle52NearPeakWindow_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 245,
+            "tested_projected_phases": 14,
+            "smallest_equilibrium_ratio": 1.0262344649724762,
+            "new_confirmed_fields": 0
           }
         ],
         "52": [
@@ -1582,6 +1593,21 @@
             "last_recorded_factor": 18.43727310902963,
             "last_compression_use": 0.38054959132363614,
             "solver_seconds": 240.11328125
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle52NearPeakWindow20270102.zip/ColdNearPeakWindow/Verification.json",
+            "report": "Coupled6DASDRectangle52NearPeakWindow_2027-01-02.md",
+            "status": "TimeOut",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "direct_status": "OK",
+            "independent_verified_fields": 87,
+            "common_prefix_fields": 82,
+            "near_peak_window_entry": 82,
+            "peak_factor": 18.561093231884975,
+            "maximum_compression_use": 0.3804254733516515,
+            "ordinary_control_fields": 84,
+            "ordinary_control_peak_factor": 18.553955010120454
           }
         ]
       }
