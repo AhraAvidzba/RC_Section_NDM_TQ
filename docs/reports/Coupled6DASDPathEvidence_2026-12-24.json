@@ -1523,6 +1523,26 @@
             "target_cases": 12,
             "unloading_cases": 8,
             "smallest_equilibrium_ratio_at_forced_projection": 1.0007843282225923
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48ActiveBalance20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48ActiveBalance_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "from_saved_field": 245,
+            "independent_verified_fields": 251,
+            "new_confirmed_fields": 6,
+            "first_outside_weak_row": 41,
+            "last_outside_weak_row": 53,
+            "first_new_movement": 0.000012859947884964511,
+            "last_movement": 0.000000010046805662882356,
+            "last_equilibrium_ratio": 0.9999996923203438,
+            "last_compression_use": 0.9783343746953451,
+            "sustained_near_tolerance_from_field": 94,
+            "sustained_near_tolerance_fields": 152,
+            "early_alternative_confirmed_fields": 8,
+            "early_alternative_last_compression_use": 0.9766897772502702
           }
         ],
         "52": [
