@@ -1388,6 +1388,23 @@
             "narrow_correction_last_compression_use": 0.34314993696861806,
             "full_step_equilibrium_ratio": 0.9715588219574763,
             "full_step_ratio_after_intermediate_commit": 9.512072467359735
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDPhaseTransitionDiagnostics20270102.zip/Verification.json",
+            "report": "Coupled6DASDPhaseTransitionDiagnostics_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "native_phase_68_seconds": 0.9384765625,
+            "native_phase_68_verified_fields": 90,
+            "native_phase_68_last_factor": 0,
+            "native_phase_68_last_compression_use": 0.09580984514836449,
+            "native_phase_89_seconds": 1.8310546875,
+            "native_phase_89_verified_fields": 97,
+            "native_phase_89_last_factor": 49.13209266435653,
+            "native_phase_89_last_compression_use": 0.26625698909466156,
+            "field_70_ratio_on_own_history": 0.9680695351899337,
+            "field_70_ratio_on_exchanged_history": 2.6193883501329687
           }
         ],
         "52": [
