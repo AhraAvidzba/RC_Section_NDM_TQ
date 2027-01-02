@@ -7673,6 +7673,20 @@
             "follow_from_83_independent_factor": 150.76193127445353,
             "follow_from_83_independent_equilibrium_use": 0.9981731798565738,
             "follow_from_83_independent_movement_per_mille": 0.0397461516913897
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDAnnulus44NativeExactBandReplay20270102.zip/Verification.json",
+            "report": "Coupled6DASDAnnulus44NativeExactBandReplay_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "verified_replayed_prefix_fields": 83,
+            "native_phase_pass_limit": 32,
+            "native_half_phase_seconds": 5.36328125,
+            "native_half_phase_factor": 150.83266644270176,
+            "native_half_phase_independent_equilibrium_use": 0.9850320085386588,
+            "native_half_phase_movement_per_mille": 0.020175686595772173,
+            "native_half_phase_longitudinal_steel_use": 0.23471364612762144
           }
         ],
         "46": [
