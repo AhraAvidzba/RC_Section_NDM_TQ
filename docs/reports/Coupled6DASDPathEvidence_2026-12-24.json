@@ -1736,6 +1736,23 @@
             "late_saved_support": 245,
             "late_affine_last_compression_use": 0.9783352442241923,
             "late_affine_equilibrium_ratio": 0.9999966706168806
+          },
+          {
+            "source": "../../tests/fixtures/CoupledASDRectangle48FlexibleMaterialChain20270102.zip/Verification.json",
+            "report": "Coupled6DASDRectangle48FlexibleMaterialChain_2027-01-02.md",
+            "status": "DiagnosticContinuation",
+            "cold_confirmed": false,
+            "confirmed_material_limit": false,
+            "early_saved_support": 93,
+            "early_verified_chain_fields": 3,
+            "early_chain_last_compression_use": 0.9202134176685401,
+            "late_saved_support": 245,
+            "late_new_verified_fields": 0,
+            "late_rejected_chain_compression_use": 0.9783543692962821,
+            "late_rejected_chain_equilibrium_ratio": 1.0096711376619476,
+            "exact_chain_jacobian_match": true,
+            "chain_jacobian_updates_before_reuse": 255,
+            "chain_jacobian_updates_after_reuse": 171
           }
         ],
         "52": [
